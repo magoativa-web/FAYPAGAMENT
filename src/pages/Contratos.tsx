@@ -1,0 +1,607 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  Ban,
+  CalendarClock,
+  Eye,
+  FileText,
+  MessageCircle,
+  Percent,
+  Plus,
+  Trash2,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
+import type { Contract, Frequency, Installment } from '../types'
+import { ConfirmDialog, Modal } from '../components/Modal'
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardHeading,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  PageTitle,
+  Progress,
+  SearchInput,
+  Select,
+  StatCard,
+  Textarea,
+} from '../components/ui'
+import { ChargeModal } from '../components/ChargeModal'
+import { useData } from '../store/DataContext'
+import { useToast } from '../components/Toast'
+import {
+  addFrequency,
+  contractDerivedStatus,
+  contractNextDue,
+  contractOpenValue,
+  contractProgress,
+  contractStatusLabel,
+  contractTotalValue,
+  contractTotals,
+  contractPaidValue,
+  FREQUENCIES,
+  installmentStatus,
+  totalPortfolio,
+} from '../lib/loan'
+import { brl, classNames, frequencyLabel } from '../lib/format'
+import { addDays, dueDescription, formatDate, todayISO } from '../lib/dates'
+
+interface ContractForm {
+  clientId: string
+  principal: string
+  rate: string
+  count: string
+  frequency: Frequency
+  periodDays: string
+  firstDueDate: string
+  fine: string
+  dailyInterest: string
+  notes: string
+}
+
+const STATUS_FILTERS = [
+  { value: 'todos', label: 'Todos os contratos' },
+  { value: 'ativo', label: 'Ativos' },
+  { value: 'atrasado', label: 'Em atraso' },
+  { value: 'concluido', label: 'Concluídos' },
+  { value: 'cancelado', label: 'Cancelados' },
+]
+
+export function Contratos(): ReactNode {
+  const { db, saveContract, cancelContract, deleteContract } = useData()
+  const { push } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('busca') ?? '')
+  const [statusFilter, setStatusFilter] = useState('todos')
+  const [formOpen, setFormOpen] = useState(false)
+  const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Contract | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<Contract | null>(null)
+  const [chargeTarget, setChargeTarget] = useState<Installment | null>(null)
+  const [error, setError] = useState('')
+  const [form, setForm] = useState<ContractForm>({
+    clientId: '',
+    principal: '',
+    rate: String(db.settings.defaultRate),
+    count: '',
+    frequency: 'mensal',
+    periodDays: '20',
+    firstDueDate: addDays(todayISO(), 30),
+    fine: String(db.settings.defaultFine),
+    dailyInterest: String(db.settings.defaultDailyInterest),
+    notes: '',
+  })
+
+  const openForm = (clientId = '') => {
+    setForm({
+      clientId,
+      principal: '',
+      rate: String(db.settings.defaultRate),
+      count: '',
+      frequency: 'mensal',
+      periodDays: '20',
+      firstDueDate: addDays(todayISO(), 30),
+      fine: String(db.settings.defaultFine),
+      dailyInterest: String(db.settings.defaultDailyInterest),
+      notes: '',
+    })
+    setError('')
+    setFormOpen(true)
+  }
+
+  useEffect(() => {
+    if (searchParams.get('novo') === '1') {
+      openForm(searchParams.get('cliente') ?? '')
+      setSearchParams({}, { replace: true })
+    }
+    const busca = searchParams.get('busca')
+    if (busca !== null) setSearch(busca)
+  }, [searchParams, setSearchParams])
+
+  const enriched = useMemo(
+    () =>
+      db.contracts.map((contract) => {
+        const client = db.clients.find((item) => item.id === contract.clientId)
+        const installments = db.installments.filter((item) => item.contractId === contract.id)
+        const derived = contractDerivedStatus(contract, db.installments)
+        const next = derived === 'cancelado' ? undefined : contractNextDue(contract, db.installments)
+        return {
+          contract,
+          client,
+          installments,
+          derived,
+          next,
+          open: contractOpenValue(contract, db.installments),
+          total: contractTotalValue(contract),
+          paid: contractPaidValue(contract, db.installments),
+          progress: contractProgress(contract, db.installments),
+        }
+      }),
+    [db.clients, db.contracts, db.installments],
+  )
+
+  const filtered = enriched
+    .filter((item) => {
+      const term = search.trim().toLowerCase()
+      const matchesTerm =
+        !term ||
+        `${item.client?.name ?? ''} ${item.contract.id}`.toLowerCase().includes(term)
+      const matchesStatus = statusFilter === 'todos' || item.derived === statusFilter
+      return matchesTerm && matchesStatus
+    })
+    .sort((a, b) => b.contract.createdAt.localeCompare(a.contract.createdAt))
+
+  const active = enriched.filter((item) => item.derived !== 'cancelado' && item.derived !== 'concluido')
+  const overdue = enriched.filter((item) => item.derived === 'atrasado')
+  const averageTicket = active.length
+    ? active.reduce((total, item) => total + item.contract.principal, 0) / active.length
+    : 0
+  const averageRate = active.length
+    ? active.reduce((total, item) => total + item.contract.rate, 0) / active.length
+    : 0
+
+  const details = enriched.find((item) => item.contract.id === detailsId) ?? null
+
+  const principal = Number(form.principal) || 0
+  const rate = Number(form.rate) || 0
+  const count = Number(form.count) || 0
+  const periodDays = Math.max(1, Number(form.periodDays) || 1)
+  const totals = contractTotals(principal, rate, count, form.frequency, periodDays)
+  const lastDue =
+    form.firstDueDate && count > 0
+      ? addFrequency(form.firstDueDate, form.frequency, count - 1, periodDays)
+      : ''
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.clientId) {
+      setError('Selecione o cliente do contrato.')
+      return
+    }
+    if (principal <= 0) {
+      setError('Informe um valor de empréstimo maior que zero.')
+      return
+    }
+    if (count < 1 || count > 60) {
+      setError('A quantidade de parcelas deve estar entre 1 e 60.')
+      return
+    }
+    if (!form.firstDueDate) {
+      setError('Informe a data do primeiro vencimento.')
+      return
+    }
+    if (form.frequency === 'personalizado' && (periodDays < 1 || periodDays > 365)) {
+      setError('Informe um intervalo entre 1 e 365 dias para o prazo personalizado.')
+      return
+    }
+    const contract = saveContract({
+      clientId: form.clientId,
+      principal,
+      rate,
+      installmentsCount: count,
+      frequency: form.frequency,
+      periodDays: form.frequency === 'personalizado' ? periodDays : undefined,
+      firstDueDate: form.firstDueDate,
+      finePercent: Number(form.fine) || 0,
+      dailyInterest: Number(form.dailyInterest) || 0,
+      notes: form.notes,
+    })
+    push(`Contrato criado com ${count} parcelas de ${brl(totals.installment)}.`, 'success')
+    setFormOpen(false)
+    setDetailsId(contract.id)
+  }
+
+  const confirmCancel = () => {
+    if (cancelTarget) {
+      cancelContract(cancelTarget.id)
+      push('Contrato cancelado. As parcelas deixaram de entrar na cobrança.', 'info')
+    }
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    deleteContract(deleteTarget.id)
+    push('Contrato e parcelas excluídos definitivamente.', 'success')
+    if (detailsId === deleteTarget.id) setDetailsId(null)
+    setDeleteTarget(null)
+  }
+
+  return (
+    <>
+      <PageTitle
+        eyebrow="Crédito"
+        title="Contratos"
+        subtitle="Gerencie empréstimos, simule parcelas e acompanhe o desempenho da sua carteira."
+        actions={
+          <Button icon={<Plus size={16} />} onClick={() => openForm()}>
+            Novo contrato
+          </Button>
+        }
+      />
+
+      <section className="stats-grid">
+        <StatCard label="Carteira em aberto" value={brl(totalPortfolio(db.contracts, db.installments))} icon={<Wallet size={18} />} tone="emerald" hint={`${active.length} contratos em andamento`} />
+        <StatCard label="Ticket médio" value={brl(averageTicket)} icon={<TrendingUp size={18} />} tone="blue" hint="Valor médio emprestado" />
+        <StatCard label="Taxa média" value={`${averageRate.toFixed(1).replace('.', ',')}% a.m.`} icon={<Percent size={18} />} tone="gold" hint="Juros dos contratos ativos" />
+        <StatCard label="Contratos em atraso" value={String(overdue.length)} icon={<CalendarClock size={18} />} tone="red" hint={overdue.length ? 'Priorize a régua de cobrança' : 'Nenhuma parcela atrasada'} />
+      </section>
+
+      <Card className="table-card">
+        <div className="table-toolbar">
+          <SearchInput value={search} onChange={setSearch} placeholder="Buscar por cliente ou código do contrato..." />
+          <div className="table-toolbar__filters">
+            <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filtrar por status">
+              {STATUS_FILTERS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </Select>
+            <span className="table-toolbar__count">{filtered.length} {filtered.length === 1 ? 'contrato' : 'contratos'}</span>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={<FileText size={22} />}
+            title="Nenhum contrato encontrado"
+            description="Cadastre um novo contrato ou ajuste os filtros de busca."
+            action={<Button size="sm" variant="secondary" icon={<Plus size={15} />} onClick={() => openForm()}>Novo contrato</Button>}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th className="num">Emprestado</th>
+                  <th>Parcelas</th>
+                  <th className="num">Saldo devedor</th>
+                  <th>Próximo venc.</th>
+                  <th>Status</th>
+                  <th className="actions-col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(({ contract, client, next, derived, progress, installments }) => {
+                  const paidCount = installments.filter((item) => installmentStatus(item) === 'paga').length
+                  return (
+                    <tr key={contract.id}>
+                      <td>
+                        <button type="button" className="client-cell client-cell--button" onClick={() => setDetailsId(contract.id)}>
+                          <Avatar name={client?.name ?? 'Cliente'} size="sm" />
+                          <div>
+                            <strong>{client?.name ?? 'Cliente removido'}</strong>
+                            <span>{contract.id.replace('ct-', 'CT-').toUpperCase()} · {frequencyLabel(contract.frequency, contract.periodDays)}</span>
+                          </div>
+                        </button>
+                      </td>
+                      <td className="num">
+                        <strong className="money">{brl(contract.principal)}</strong>
+                        <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% a.m.</span>
+                      </td>
+                      <td>
+                        <div className="progress-cell">
+                          <div className="progress-cell__top">
+                            <span>{paidCount}/{contract.installmentsCount} pagas</span>
+                            <strong>{progress}%</strong>
+                          </div>
+                          <Progress value={progress} tone={derived === 'atrasado' ? 'red' : 'emerald'} />
+                        </div>
+                      </td>
+                      <td className="num"><strong className="money">{brl(contractOpenValue(contract, db.installments))}</strong></td>
+                      <td>
+                        {next ? (
+                          <div className={classNames('date-cell', installmentStatus(next) === 'atrasada' && 'date-cell--late')}>
+                            <strong>{formatDate(next.dueDate, 'numeric')}</strong>
+                            <span>{dueDescription(next.dueDate)}</span>
+                          </div>
+                        ) : (
+                          <div className="date-cell"><strong>—</strong><span>Finalizado</span></div>
+                        )}
+                      </td>
+                      <td>
+                        <Badge
+                          tone={
+                            derived === 'ativo' ? 'emerald' : derived === 'atrasado' ? 'red' : derived === 'concluido' ? 'blue' : 'neutral'
+                          }
+                          dot
+                        >
+                          {contractStatusLabel(derived)}
+                        </Badge>
+                      </td>
+                      <td className="actions-col">
+                        <div className="row-actions">
+                          <IconButton label="Ver contrato" onClick={() => setDetailsId(contract.id)}><Eye size={15} /></IconButton>
+                          {next ? (
+                            <IconButton label="Cobrar pelo WhatsApp" onClick={() => setChargeTarget(next)}><MessageCircle size={15} /></IconButton>
+                          ) : null}
+                          <IconButton label="Excluir contrato" className="icon-btn--danger" onClick={() => setDeleteTarget(contract)}><Trash2 size={15} /></IconButton>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="table-footer">
+          <span>Exibindo {filtered.length} de {db.contracts.length} contratos</span>
+          <span className="table-footer__hint">Juros simples por período, calculados na criação do contrato.</span>
+        </div>
+      </Card>
+
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        title="Novo contrato"
+        description="Defina os valores e o sistema gera as parcelas automaticamente."
+        icon={<FileText size={18} />}
+        size="xl"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancelar</Button>
+            <Button type="submit" form="contract-form" icon={<Plus size={15} />}>Criar contrato</Button>
+          </>
+        }
+      >
+        <form id="contract-form" onSubmit={submit} className="contract-form">
+          <div className="contract-form__fields">
+            <div className="form-grid form-grid--2">
+              <Field label="Cliente" required htmlFor="contract-client" className="field--span-2">
+                <Select id="contract-client" value={form.clientId} onChange={(event) => setForm({ ...form, clientId: event.target.value })} autoFocus>
+                  <option value="">Selecione um cliente</option>
+                  {db.clients.map((client) => (
+                    <option key={client.id} value={client.id}>{client.name}{client.status === 'inativo' ? ' (inativo)' : ''}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Valor emprestado" required htmlFor="contract-principal">
+                <div className="input-prefix">
+                  <span>R$</span>
+                  <Input id="contract-principal" type="number" min="1" step="0.01" value={form.principal} onChange={(event) => setForm({ ...form, principal: event.target.value })} />
+                </div>
+              </Field>
+              <Field label="Juros ao mês" required htmlFor="contract-rate" hint="Aplicado sobre o valor principal.">
+                <div className="input-suffix">
+                  <Input id="contract-rate" type="number" min="0" step="0.01" value={form.rate} onChange={(event) => setForm({ ...form, rate: event.target.value })} />
+                  <span>% a.m.</span>
+                </div>
+              </Field>
+              <Field label="Número de parcelas" required htmlFor="contract-count">
+                <Input id="contract-count" type="number" min="1" max="60" step="1" value={form.count} onChange={(event) => setForm({ ...form, count: event.target.value })} />
+              </Field>
+              <Field label="Frequência" required htmlFor="contract-frequency">
+                <Select id="contract-frequency" value={form.frequency} onChange={(event) => {
+                  const frequency = event.target.value as Frequency
+                  const days = Math.max(1, Number(form.periodDays) || 20)
+                  setForm({
+                    ...form,
+                    frequency,
+                    firstDueDate: addFrequency(todayISO(), frequency, 1, days),
+                  })
+                }}>
+                  {FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </Select>
+              </Field>
+              {form.frequency === 'personalizado' ? (
+                <Field label="Intervalo entre parcelas" required htmlFor="contract-period-days" hint="Ex.: 20 dias entre cada pagamento.">
+                  <div className="input-suffix">
+                    <Input
+                      id="contract-period-days"
+                      type="number"
+                      min="1"
+                      max="365"
+                      step="1"
+                      value={form.periodDays}
+                      onChange={(event) => setForm({ ...form, periodDays: event.target.value })}
+                    />
+                    <span>dias</span>
+                  </div>
+                </Field>
+              ) : null}
+              <Field label="Prazo do 1º vencimento" required htmlFor="contract-first-due" hint="Use um atalho ou escolha uma data específica.">
+                <div className="due-quick">
+                  {[7, 15, 20, 30].map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      className={classNames('due-quick__btn', form.firstDueDate === addDays(todayISO(), days) && 'due-quick__btn--active')}
+                      onClick={() => setForm({ ...form, firstDueDate: addDays(todayISO(), days) })}
+                    >
+                      {days} dias
+                    </button>
+                  ))}
+                </div>
+                <Input id="contract-first-due" type="date" value={form.firstDueDate} onChange={(event) => setForm({ ...form, firstDueDate: event.target.value })} />
+              </Field>
+              <Field label="Multa por atraso" htmlFor="contract-fine">
+                <div className="input-suffix">
+                  <Input id="contract-fine" type="number" min="0" step="0.01" value={form.fine} onChange={(event) => setForm({ ...form, fine: event.target.value })} />
+                  <span>%</span>
+                </div>
+              </Field>
+              <Field label="Juros de mora ao dia" htmlFor="contract-daily">
+                <div className="input-suffix">
+                  <Input id="contract-daily" type="number" min="0" step="0.01" value={form.dailyInterest} onChange={(event) => setForm({ ...form, dailyInterest: event.target.value })} />
+                  <span>% ao dia</span>
+                </div>
+              </Field>
+              <Field label="Observações" htmlFor="contract-notes" className="field--span-2">
+                <Textarea id="contract-notes" rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="Finalidade do empréstimo, garantias, combinados..." />
+              </Field>
+            </div>
+            {error ? <p className="form-error">{error}</p> : null}
+            {db.clients.length === 0 ? (
+              <p className="form-note">Cadastre um cliente antes de criar um contrato. <Link to="/clientes">Ir para clientes</Link></p>
+            ) : null}
+          </div>
+
+          <aside className="contract-sim">
+            <div className="contract-sim__head">
+              <span>Simulação do contrato</span>
+              <Badge tone="emerald" dot>Atualizada</Badge>
+            </div>
+            <div className="contract-sim__big">
+              <span>Valor total a receber</span>
+              <strong>{brl(totals.total)}</strong>
+            </div>
+            <div className="contract-sim__rows">
+              <div><span>Valor emprestado</span><strong>{brl(principal)}</strong></div>
+              <div><span>Juros totais</span><strong>{brl(totals.interest)}</strong></div>
+              <div><span>Parcelas</span><strong>{count}x de {brl(totals.installment)}</strong></div>
+              <div><span>Último vencimento</span><strong>{lastDue ? formatDate(lastDue, 'numeric') : '—'}</strong></div>
+              <div><span>Frequência</span><strong>{frequencyLabel(form.frequency, form.frequency === 'personalizado' ? periodDays : undefined)}</strong></div>
+            </div>
+            <p className="contract-sim__note">
+              O cálculo utiliza juros simples sobre o valor emprestado. Você poderá acompanhar cada parcela na aba Parcelas.
+            </p>
+          </aside>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(details)}
+        onClose={() => setDetailsId(null)}
+        title="Detalhes do contrato"
+        description={details ? `${details.client?.name ?? 'Cliente'} · ${details.contract.id.replace('ct-', 'CT-').toUpperCase()}` : undefined}
+        icon={<FileText size={18} />}
+        size="xl"
+        footer={
+          details ? (
+            <>
+              {details.derived !== 'cancelado' && details.derived !== 'concluido' ? (
+                <Button variant="ghost" className="btn--danger-text" icon={<Ban size={15} />} onClick={() => setCancelTarget(details.contract)}>
+                  Cancelar contrato
+                </Button>
+              ) : null}
+              <span className="modal-footer-spacer" />
+              <Button variant="ghost" onClick={() => setDetailsId(null)}>Fechar</Button>
+              {details.next ? (
+                <Button icon={<MessageCircle size={15} />} onClick={() => setChargeTarget(details.next ?? null)}>Cobrar parcela</Button>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        {details ? (
+          <div className="contract-detail">
+            <div className="contract-detail__top">
+              <div className="contract-detail__client">
+                <Avatar name={details.client?.name ?? 'Cliente'} size="md" />
+                <div>
+                  <strong>{details.client?.name ?? 'Cliente'}</strong>
+                  <span>{details.contract.notes || 'Sem observações.'}</span>
+                </div>
+                <Badge
+                  tone={details.derived === 'ativo' ? 'emerald' : details.derived === 'atrasado' ? 'red' : details.derived === 'concluido' ? 'blue' : 'neutral'}
+                  dot
+                >
+                  {contractStatusLabel(details.derived)}
+                </Badge>
+              </div>
+              <div className="contract-detail__stats">
+                <div><span>Valor emprestado</span><strong>{brl(details.contract.principal)}</strong></div>
+                <div><span>Total do contrato</span><strong>{brl(details.total)}</strong></div>
+                <div><span>Total recebido</span><strong>{brl(details.paid)}</strong></div>
+                <div><span>Saldo devedor</span><strong>{brl(details.open)}</strong></div>
+              </div>
+              <div className="contract-detail__progress">
+                <div><span>{details.progress}% concluído</span><span>{details.installments.filter((item) => installmentStatus(item) === 'paga').length} de {details.contract.installmentsCount} parcelas pagas</span></div>
+                <Progress value={details.progress} tone={details.derived === 'atrasado' ? 'red' : 'emerald'} />
+              </div>
+            </div>
+
+            <div className="detail-meta-row">
+              <div><span>Taxa mensal</span><strong>{details.contract.rate.toString().replace('.', ',')}%</strong></div>
+              <div><span>Frequência</span><strong>{frequencyLabel(details.contract.frequency, details.contract.periodDays)}</strong></div>
+              <div><span>Primeiro vencimento</span><strong>{formatDate(details.contract.firstDueDate, 'numeric')}</strong></div>
+              <div><span>Multa / mora</span><strong>{details.contract.finePercent}% / {details.contract.dailyInterest}% ao dia</strong></div>
+            </div>
+
+            <CardHeading title="Cronograma de parcelas" subtitle="Acompanhe o status de cada vencimento" />
+            <div className="table-wrap">
+              <table className="table table--compact">
+                <thead>
+                  <tr>
+                    <th>Parcela</th>
+                    <th>Vencimento</th>
+                    <th className="num">Valor</th>
+                    <th className="num">Recebido</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {details.installments
+                    .sort((a, b) => a.number - b.number)
+                    .map((item) => {
+                      const status = installmentStatus(item)
+                      return (
+                        <tr key={item.id}>
+                          <td><strong>{item.number}/{details.contract.installmentsCount}</strong></td>
+                          <td>{formatDate(item.dueDate, 'numeric')}</td>
+                          <td className="num">{brl(item.amount)}</td>
+                          <td className="num">{brl(item.paidAmount)}</td>
+                          <td>
+                            <Badge tone={status === 'paga' ? 'emerald' : status === 'atrasada' ? 'red' : 'amber'} dot>
+                              {status === 'paga' ? 'Paga' : status === 'atrasada' ? `Atrasada · ${dueDescription(item.dueDate)}` : 'Em aberto'}
+                            </Badge>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
+        title="Cancelar contrato"
+        message="As parcelas em aberto deste contrato deixarão de ser cobradas e o contrato será marcado como cancelado. Os recebimentos já registrados serão mantidos."
+        confirmLabel="Cancelar contrato"
+        icon={<Ban size={18} />}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Excluir contrato"
+        message="O contrato, todas as parcelas e os recebimentos vinculados serão removidos definitivamente. Esta ação não pode ser desfeita."
+        confirmLabel="Excluir contrato"
+        icon={<Trash2 size={18} />}
+      />
+
+      <ChargeModal installment={chargeTarget} onClose={() => setChargeTarget(null)} />
+    </>
+  )
+}

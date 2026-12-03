@@ -1,0 +1,69 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppLayout } from './components/AppLayout'
+import { Login } from './pages/Login'
+import { Dashboard } from './pages/Dashboard'
+import { Clientes } from './pages/Clientes'
+import { Contratos } from './pages/Contratos'
+import { Parcelas } from './pages/Parcelas'
+import { Recebimentos } from './pages/Recebimentos'
+import { Despesas } from './pages/Despesas'
+import { Financeiro } from './pages/Financeiro'
+import { Notificacoes } from './pages/Notificacoes'
+import { FeedbackPage } from './pages/Feedback'
+import { Relatorios } from './pages/Relatorios'
+import { Configuracoes } from './pages/Configuracoes'
+import { Revenda } from './pages/Revenda'
+import { SubClientes } from './pages/SubClientes'
+import { Cobrancas } from './pages/Cobrancas'
+import { WhatsAppPage } from './pages/WhatsApp'
+import { useAuth } from './context/AuthContext'
+
+function App() {
+  const { authed, loading } = useAuth()
+
+  if (loading) {
+    return (
+      <div className="app-loading">
+        <div className="app-loading__mark">
+          <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+            <rect x="1" y="1" width="46" height="46" rx="13" fill="#0b3829" />
+            <path d="M16.5 34V14h16v4.8H21.6v4h9.2v4.6h-9.2V34z" fill="#f2f8f5" />
+            <circle cx="35" cy="13.5" r="3.8" fill="#e9b964" />
+          </svg>
+        </div>
+        <span>Verificando sua sessão...</span>
+      </div>
+    )
+  }
+
+  return (
+    <BrowserRouter>
+      {authed ? (
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="/clientes" element={<Clientes />} />
+            <Route path="/contratos" element={<Contratos />} />
+            <Route path="/parcelas" element={<Parcelas />} />
+            <Route path="/recebimentos" element={<Recebimentos />} />
+            <Route path="/despesas" element={<Despesas />} />
+            <Route path="/financeiro" element={<Financeiro />} />
+            <Route path="/notificacoes" element={<Notificacoes />} />
+            <Route path="/feedback" element={<FeedbackPage />} />
+            <Route path="/relatorios" element={<Relatorios />} />
+            <Route path="/configuracoes" element={<Configuracoes />} />
+            <Route path="/revenda" element={<Revenda />} />
+            <Route path="/sub-clientes" element={<SubClientes />} />
+            <Route path="/cobrancas" element={<Cobrancas />} />
+            <Route path="/whatsapp" element={<WhatsAppPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      ) : (
+        <Login />
+      )}
+    </BrowserRouter>
+  )
+}
+
+export default App

@@ -1,0 +1,529 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type {
+  AppNotification,
+  Client,
+  Contract,
+  ContractInput,
+  Db,
+  Expense,
+  Feedback,
+  Installment,
+  NewClient,
+  NewExpense,
+  NewSubClient,
+  Payment,
+  PaymentInput,
+  Settings,
+  SubClient,
+} from '../types'
+import { seedDb } from '../data/seed'
+import { buildInstallments } from '../lib/loan'
+import { brl, firstName } from '../lib/format'
+import { timestampNow, todayISO } from '../lib/dates'
+import { useAuth } from '../context/AuthContext'
+import { supabase, supabaseEnabled } from '../lib/supabase'
+
+const STORAGE_KEY = 'faypagament.db.v2'
+
+function uid(prefix: string): string {
+  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID().slice(0, 8)
+    : Math.random().toString(36).slice(2, 10)
+  return `${prefix}-${random}`
+}
+
+function normalizeDb(parsed: Partial<Db>): Db {
+  const fallback = seedDb()
+  return {
+    ...fallback,
+    ...parsed,
+    version: 2,
+    settings: {
+      ...fallback.settings,
+      ...(parsed.settings ?? {}),
+      templates: {
+        ...fallback.settings.templates,
+        ...(parsed.settings?.templates ?? {}),
+      },
+      collectionRules: parsed.settings?.collectionRules?.length
+        ? parsed.settings.collectionRules
+        : fallback.settings.collectionRules,
+    },
+    whatsapp: { ...fallback.whatsapp, ...(parsed.whatsapp ?? {}) },
+  } as Db
+}
+
+function isValidDb(value: unknown): value is Partial<Db> {
+  const parsed = value as Partial<Db> | null
+  return Boolean(
+    parsed &&
+      parsed.version === 2 &&
+      Array.isArray(parsed.clients) &&
+      Array.isArray(parsed.contracts) &&
+      Array.isArray(parsed.installments) &&
+      parsed.settings,
+  )
+}
+
+function loadDb(): Db {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown
+      if (isValidDb(parsed)) return normalizeDb(parsed)
+    }
+  } catch {
+    // Cache local inválido é substituído pela carteira vazia.
+  }
+  return seedDb()
+}
+
+function makeNotification(
+  type: AppNotification['type'],
+  title: string,
+  message: string,
+  href?: string,
+): AppNotification {
+  return {
+    id: uid('nt'),
+    type,
+    title,
+    message,
+    date: timestampNow(),
+    read: false,
+    href,
+  }
+}
+
+export type SyncState = 'local' | 'loading' | 'synced' | 'error'
+
+interface DataContextValue {
+  db: Db
+  syncState: SyncState
+  saveClient: (input: NewClient) => Client
+  deleteClient: (id: string) => void
+  saveContract: (input: ContractInput) => Contract
+  cancelContract: (id: string) => void
+  deleteContract: (id: string) => void
+  payInstallment: (input: PaymentInput) => void
+  deletePayment: (id: string) => void
+  saveExpense: (input: NewExpense) => Expense
+  deleteExpense: (id: string) => void
+  saveFeedback: (input: Omit<Feedback, 'id' | 'date'>) => Feedback
+  markNotificationRead: (id: string) => void
+  markAllNotificationsRead: () => void
+  updateSettings: (patch: Partial<Settings>) => void
+  connectWhatsApp: (number?: string) => void
+  disconnectWhatsApp: () => void
+  saveSubClient: (input: NewSubClient) => SubClient
+  deleteSubClient: (id: string) => void
+  resetDemo: () => void
+  importDb: (data: Db) => void
+}
+
+const DataContext = createContext<DataContextValue | null>(null)
+
+export function DataProvider({ children }: { children: ReactNode }): ReactNode {
+  const { userId } = useAuth()
+  const [db, setDb] = useState<Db>(() => (supabaseEnabled ? seedDb() : loadDb()))
+  const [remoteReady, setRemoteReady] = useState(!supabaseEnabled)
+  const [remoteFailed, setRemoteFailed] = useState(false)
+
+  // Cache local: mantém o sistema utilizável mesmo sem conexão com o Supabase.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
+    } catch {
+      // Armazenamento indisponível — a sessão segue em memória.
+    }
+  }, [db])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = db.settings.theme
+  }, [db.settings.theme])
+
+  // Carrega o documento deste usuário no Supabase.
+  useEffect(() => {
+    if (!supabaseEnabled || !supabase) return
+    if (!userId) {
+      setRemoteReady(false)
+      setRemoteFailed(false)
+      setDb(seedDb())
+      return
+    }
+    const client = supabase
+    let active = true
+    setRemoteReady(false)
+    setRemoteFailed(false)
+    void (async () => {
+      try {
+        const { data, error } = await client
+          .from('user_data')
+          .select('data')
+          .eq('user_id', userId)
+          .maybeSingle()
+        if (!active) return
+        if (error) {
+          setRemoteFailed(true)
+          setRemoteReady(false)
+          return
+        }
+        const payload = data?.data as unknown
+        if (isValidDb(payload)) {
+          setDb(normalizeDb(payload))
+        } else {
+          const fresh = seedDb()
+          setDb(fresh)
+          void client.from('user_data').upsert(
+            { user_id: userId, data: fresh, updated_at: new Date().toISOString() },
+            { onConflict: 'user_id' },
+          )
+        }
+        setRemoteReady(true)
+      } catch {
+        if (!active) return
+        setRemoteFailed(true)
+        setRemoteReady(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [userId])
+
+  // Salva automaticamente no Supabase após cada alteração.
+  useEffect(() => {
+    const client = supabase
+    if (!client || !userId || !remoteReady || remoteFailed) return
+    const timer = window.setTimeout(() => {
+      void client.from('user_data').upsert(
+        { user_id: userId, data: db, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      )
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [db, userId, remoteReady, remoteFailed])
+
+  const value = useMemo<DataContextValue>(() => {
+    const saveClient = (input: NewClient): Client => {
+      const existing = input.id ? db.clients.find((item) => item.id === input.id) : undefined
+      const client: Client = existing
+        ? { ...existing, ...input, id: existing.id, createdAt: existing.createdAt }
+        : {
+            ...input,
+            id: input.id ?? uid('cl'),
+            createdAt: timestampNow(),
+          }
+      setDb((prev) => {
+        const clients = existing
+          ? prev.clients.map((item) => (item.id === client.id ? client : item))
+          : [client, ...prev.clients]
+        const notifications = existing
+          ? prev.notifications
+          : [
+              makeNotification(
+                'system',
+                'Novo cliente cadastrado',
+                `${client.name} foi adicionado à sua carteira.`,
+                '/clientes',
+              ),
+              ...prev.notifications,
+            ]
+        return { ...prev, clients, notifications }
+      })
+      return client
+    }
+
+    const deleteClient = (id: string): void => {
+      setDb((prev) => {
+        const contractIds = new Set(
+          prev.contracts.filter((item) => item.clientId === id).map((item) => item.id),
+        )
+        return {
+          ...prev,
+          clients: prev.clients.filter((item) => item.id !== id),
+          contracts: prev.contracts.filter((item) => item.clientId !== id),
+          installments: prev.installments.filter((item) => !contractIds.has(item.contractId)),
+          payments: prev.payments.filter((item) => item.clientId !== id),
+        }
+      })
+    }
+
+    const saveContract = (input: ContractInput): Contract => {
+      const id = uid('ct')
+      const contract: Contract = {
+        ...input,
+        id,
+        status: 'ativo',
+        createdAt: timestampNow(),
+      }
+      const installments = buildInstallments(contract)
+      setDb((prev) => {
+        const client = prev.clients.find((item) => item.id === input.clientId)
+        return {
+          ...prev,
+          contracts: [contract, ...prev.contracts],
+          installments: [...installments, ...prev.installments],
+          notifications: [
+            makeNotification(
+              'system',
+              'Novo contrato criado',
+              `${client?.name ?? 'Cliente'} • ${input.installmentsCount}x de ${brl(
+                installments[0]?.amount ?? 0,
+              )}.`,
+              '/contratos',
+            ),
+            ...prev.notifications,
+          ],
+        }
+      })
+      return contract
+    }
+
+    const cancelContract = (id: string): void => {
+      setDb((prev) => ({
+        ...prev,
+        contracts: prev.contracts.map((item) =>
+          item.id === id ? { ...item, status: 'cancelado' } : item,
+        ),
+        notifications: [
+          makeNotification(
+            'system',
+            'Contrato cancelado',
+            `O contrato ${id.replace('ct-', 'CT-').toUpperCase()} foi cancelado.`,
+            '/contratos',
+          ),
+          ...prev.notifications,
+        ],
+      }))
+    }
+
+    const deleteContract = (id: string): void => {
+      setDb((prev) => ({
+        ...prev,
+        contracts: prev.contracts.filter((item) => item.id !== id),
+        installments: prev.installments.filter((item) => item.contractId !== id),
+        payments: prev.payments.filter((item) => item.contractId !== id),
+      }))
+    }
+
+    const payInstallment = (input: PaymentInput): void => {
+      setDb((prev) => {
+        const installment = prev.installments.find((item) => item.id === input.installmentId)
+        if (!installment) return prev
+        const contract = prev.contracts.find((item) => item.id === installment.contractId)
+        const client = contract ? prev.clients.find((item) => item.id === contract.clientId) : undefined
+        const amount = Math.round((input.amount + Number.EPSILON) * 100) / 100
+        const payment: Payment = {
+          id: uid('pg'),
+          installmentId: installment.id,
+          contractId: installment.contractId,
+          clientId: contract?.clientId ?? '',
+          amount,
+          date: input.date,
+          method: input.method,
+          note: input.note,
+          createdAt: timestampNow(),
+        }
+        const updatedInstallment: Installment = {
+          ...installment,
+          paidAmount: Math.round((installment.paidAmount + amount + Number.EPSILON) * 100) / 100,
+          paidAt: input.date,
+        }
+        return {
+          ...prev,
+          installments: prev.installments.map((item) =>
+            item.id === installment.id ? updatedInstallment : item,
+          ),
+          payments: [payment, ...prev.payments],
+          notifications: [
+            makeNotification(
+              'payment',
+              'Pagamento recebido',
+              `${firstName(client?.name ?? 'Cliente')} • parcela ${installment.number}/${contract?.installmentsCount ?? '?'} • ${brl(amount)} via ${input.method}.`,
+              '/recebimentos',
+            ),
+            ...prev.notifications,
+          ],
+        }
+      })
+    }
+
+    const deletePayment = (id: string): void => {
+      setDb((prev) => {
+        const payment = prev.payments.find((item) => item.id === id)
+        if (!payment) return prev
+        return {
+          ...prev,
+          payments: prev.payments.filter((item) => item.id !== id),
+          installments: prev.installments.map((item) => {
+            if (item.id !== payment.installmentId) return item
+            const nextPaid = Math.max(0, Math.round((item.paidAmount - payment.amount + Number.EPSILON) * 100) / 100)
+            return {
+              ...item,
+              paidAmount: nextPaid,
+              paidAt: nextPaid <= 0 ? undefined : item.paidAt,
+            }
+          }),
+        }
+      })
+    }
+
+    const saveExpense = (input: NewExpense): Expense => {
+      const existing = input.id ? db.expenses.find((item) => item.id === input.id) : undefined
+      const expense: Expense = existing
+        ? { ...existing, ...input, id: existing.id, createdAt: existing.createdAt }
+        : {
+            ...input,
+            id: input.id ?? uid('ex'),
+            createdAt: timestampNow(),
+          }
+      setDb((prev) => ({
+        ...prev,
+        expenses: existing
+          ? prev.expenses.map((item) => (item.id === expense.id ? expense : item))
+          : [expense, ...prev.expenses],
+      }))
+      return expense
+    }
+
+    const deleteExpense = (id: string): void => {
+      setDb((prev) => ({ ...prev, expenses: prev.expenses.filter((item) => item.id !== id) }))
+    }
+
+    const saveFeedback = (input: Omit<Feedback, 'id' | 'date'>): Feedback => {
+      const feedback: Feedback = {
+        ...input,
+        id: uid('fb'),
+        date: todayISO(),
+      }
+      setDb((prev) => ({
+        ...prev,
+        feedbacks: [feedback, ...prev.feedbacks],
+        notifications: [
+          makeNotification('system', 'Feedback recebido', `Obrigado por compartilhar sua opinião, ${input.name}.`, '/feedback'),
+          ...prev.notifications,
+        ],
+      }))
+      return feedback
+    }
+
+    const markNotificationRead = (id: string): void => {
+      setDb((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((item) =>
+          item.id === id ? { ...item, read: true } : item,
+        ),
+      }))
+    }
+
+    const markAllNotificationsRead = (): void => {
+      setDb((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((item) => ({ ...item, read: true })),
+      }))
+    }
+
+    const updateSettings = (patch: Partial<Settings>): void => {
+      setDb((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
+    }
+
+    const connectWhatsApp = (number = db.settings.phone): void => {
+      setDb((prev) => ({
+        ...prev,
+        whatsapp: {
+          connected: true,
+          number,
+          device: 'WhatsApp Web • FayPagament',
+          connectedAt: timestampNow(),
+        },
+        notifications: [
+          makeNotification(
+            'whatsapp',
+            'WhatsApp conectado',
+            'Seu número está conectado. As cobranças podem ser enviadas pelo WhatsApp.',
+            '/whatsapp',
+          ),
+          ...prev.notifications,
+        ],
+      }))
+    }
+
+    const disconnectWhatsApp = (): void => {
+      setDb((prev) => ({
+        ...prev,
+        whatsapp: { connected: false, number: '', device: '', connectedAt: '' },
+      }))
+    }
+
+    const saveSubClient = (input: NewSubClient): SubClient => {
+      const existing = input.id ? db.subclients.find((item) => item.id === input.id) : undefined
+      const subclient: SubClient = existing
+        ? { ...existing, ...input, id: existing.id, since: existing.since }
+        : {
+            ...input,
+            id: input.id ?? uid('sub'),
+            since: input.since ?? todayISO(),
+          }
+      setDb((prev) => ({
+        ...prev,
+        subclients: existing
+          ? prev.subclients.map((item) => (item.id === subclient.id ? subclient : item))
+          : [subclient, ...prev.subclients],
+      }))
+      return subclient
+    }
+
+    const deleteSubClient = (id: string): void => {
+      setDb((prev) => ({ ...prev, subclients: prev.subclients.filter((item) => item.id !== id) }))
+    }
+
+    const resetDemo = (): void => {
+      setDb(seedDb())
+    }
+
+    const importDb = (data: Db): void => {
+      setDb(data)
+    }
+
+    const syncState: SyncState = !supabaseEnabled
+      ? 'local'
+      : remoteFailed
+        ? 'error'
+        : remoteReady
+          ? 'synced'
+          : 'loading'
+
+    return {
+      db,
+      syncState,
+      saveClient,
+      deleteClient,
+      saveContract,
+      cancelContract,
+      deleteContract,
+      payInstallment,
+      deletePayment,
+      saveExpense,
+      deleteExpense,
+      saveFeedback,
+      markNotificationRead,
+      markAllNotificationsRead,
+      updateSettings,
+      connectWhatsApp,
+      disconnectWhatsApp,
+      saveSubClient,
+      deleteSubClient,
+      resetDemo,
+      importDb,
+    }
+  }, [db])
+
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+}
+
+export function useData(): DataContextValue {
+  const context = useContext(DataContext)
+  if (!context) throw new Error('useData deve ser usado dentro de DataProvider')
+  return context
+}

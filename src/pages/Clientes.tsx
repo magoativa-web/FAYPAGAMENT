@@ -1,0 +1,460 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  Eye,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import type { Client, ClientStatus } from '../types'
+import { Modal, ConfirmDialog } from '../components/Modal'
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  PageTitle,
+  SearchInput,
+  Select,
+  StatCard,
+  Textarea,
+} from '../components/ui'
+import { useData } from '../store/DataContext'
+import { useToast } from '../components/Toast'
+import { brl, firstName, formatDocument, formatPhone, whatsappLink } from '../lib/format'
+import { installmentStatus, remainingAmount, totalPortfolio } from '../lib/loan'
+import { formatDate, monthKey, todayISO } from '../lib/dates'
+
+interface ClientForm {
+  name: string
+  document: string
+  phone: string
+  email: string
+  city: string
+  status: ClientStatus
+  notes: string
+}
+
+const EMPTY_FORM: ClientForm = {
+  name: '',
+  document: '',
+  phone: '',
+  email: '',
+  city: '',
+  status: 'ativo',
+  notes: '',
+}
+
+export function Clientes(): ReactNode {
+  const { db, saveClient, deleteClient } = useData()
+  const { push } = useToast()
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('busca') ?? '')
+  const [statusFilter, setStatusFilter] = useState<'todos' | ClientStatus>('todos')
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Client | null>(null)
+  const [form, setForm] = useState<ClientForm>(EMPTY_FORM)
+  const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<Client | null>(null)
+  const [detailsId, setDetailsId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const query = searchParams.get('busca')
+    if (query !== null) setSearch(query)
+  }, [searchParams])
+
+  const details = detailsId ? db.clients.find((item) => item.id === detailsId) ?? null : null
+
+  const contractsByClient = useMemo(() => {
+    const map = new Map<string, { count: number; open: number; overdue: number; total: number }>()
+    for (const client of db.clients) {
+      const contracts = db.contracts.filter(
+        (item) => item.clientId === client.id && item.status === 'ativo',
+      )
+      const contractIds = new Set(contracts.map((item) => item.id))
+      const installments = db.installments.filter((item) => contractIds.has(item.contractId))
+      const open = installments.reduce((total, item) => total + remainingAmount(item), 0)
+      const overdue = installments.filter((item) => installmentStatus(item) === 'atrasada').length
+      map.set(client.id, { count: contracts.length, open, overdue, total: installments.length })
+    }
+    return map
+  }, [db.clients, db.contracts, db.installments])
+
+  const filtered = db.clients
+    .filter((client) => {
+      const term = search.trim().toLowerCase()
+      const matchesTerm =
+        !term ||
+        `${client.name} ${client.document} ${client.phone} ${client.email} ${client.city}`
+          .toLowerCase()
+          .includes(term)
+      const matchesStatus = statusFilter === 'todos' || client.status === statusFilter
+      return matchesTerm && matchesStatus
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const activeClients = db.clients.filter((item) => item.status === 'ativo').length
+  const newThisMonth = db.clients.filter((item) => monthKey(item.createdAt.slice(0, 10)) === monthKey(todayISO())).length
+  const clientsWithOverdue = db.clients.filter((client) => (contractsByClient.get(client.id)?.overdue ?? 0) > 0).length
+
+  const openForm = (client?: Client) => {
+    setEditing(client ?? null)
+    setForm(
+      client
+        ? {
+            name: client.name,
+            document: client.document,
+            phone: client.phone,
+            email: client.email,
+            city: client.city,
+            status: client.status,
+            notes: client.notes,
+          }
+        : EMPTY_FORM,
+    )
+    setError('')
+    setFormOpen(true)
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.name.trim()) {
+      setError('Informe o nome completo do cliente.')
+      return
+    }
+    if (!form.phone.trim()) {
+      setError('Informe um telefone para contato e cobranças.')
+      return
+    }
+    saveClient({ ...form, id: editing?.id })
+    push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
+    setFormOpen(false)
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    deleteClient(deleteTarget.id)
+    push(`${deleteTarget.name} e seus contratos foram removidos.`, 'success')
+    if (detailsId === deleteTarget.id) setDetailsId(null)
+    setDeleteTarget(null)
+  }
+
+  const clientContracts = details
+    ? db.contracts.filter((item) => item.clientId === details.id && item.status === 'ativo')
+    : []
+  const clientOpen = details ? contractsByClient.get(details.id)?.open ?? 0 : 0
+  const clientPaid = details
+    ? db.payments
+        .filter((item) => item.clientId === details.id)
+        .reduce((total, item) => total + item.amount, 0)
+    : 0
+
+  return (
+    <>
+      <PageTitle
+        eyebrow="Relacionamento"
+        title="Clientes"
+        subtitle="Cadastre, acompanhe e mantenha o contato próximo de quem confia no seu crédito."
+        actions={
+          <Button icon={<Plus size={16} />} onClick={() => openForm()}>
+            Novo cliente
+          </Button>
+        }
+      />
+
+      <section className="stats-grid">
+        <StatCard label="Clientes cadastrados" value={String(db.clients.length)} icon={<Users size={18} />} tone="emerald" hint="Base total da operação" />
+        <StatCard label="Clientes ativos" value={String(activeClients)} icon={<UserCheck size={18} />} tone="blue" hint={`${db.clients.length - activeClients} inativos`} />
+        <StatCard label="Novos este mês" value={String(newThisMonth)} icon={<UserPlus size={18} />} tone="gold" hint="Cadastros recentes" />
+        <StatCard
+          label="Carteira em aberto"
+          value={brl(totalPortfolio(db.contracts, db.installments))}
+          icon={<Wallet size={18} />}
+          tone="violet"
+          hint={`${clientsWithOverdue} clientes em atraso`}
+        />
+      </section>
+
+      <Card className="table-card">
+        <div className="table-toolbar">
+          <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nome, CPF, telefone ou cidade..." />
+          <div className="table-toolbar__filters">
+            <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'todos' | ClientStatus)} aria-label="Filtrar por status">
+              <option value="todos">Todos os status</option>
+              <option value="ativo">Ativos</option>
+              <option value="inativo">Inativos</option>
+            </Select>
+            <span className="table-toolbar__count">{filtered.length} {filtered.length === 1 ? 'cliente' : 'clientes'}</span>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={<Users size={22} />}
+            title="Nenhum cliente encontrado"
+            description={search || statusFilter !== 'todos' ? 'Ajuste a busca ou os filtros para encontrar o que procura.' : 'Cadastre seu primeiro cliente para começar a criar contratos.'}
+            action={<Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => openForm()}>Novo cliente</Button>}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Contato</th>
+                  <th>Documento</th>
+                  <th>Contratos</th>
+                  <th className="num">Em aberto</th>
+                  <th>Status</th>
+                  <th className="actions-col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((client) => {
+                  const stats = contractsByClient.get(client.id) ?? { count: 0, open: 0, overdue: 0, total: 0 }
+                  return (
+                    <tr key={client.id}>
+                      <td>
+                        <button type="button" className="client-cell client-cell--button" onClick={() => setDetailsId(client.id)}>
+                          <Avatar name={client.name} size="sm" />
+                          <div>
+                            <strong>{client.name}</strong>
+                            <span>{client.email || 'Sem e-mail cadastrado'}</span>
+                          </div>
+                        </button>
+                      </td>
+                      <td>
+                        <div className="stacked-cell">
+                          <strong>{client.phone || '—'}</strong>
+                          <span>{client.city || '—'}</span>
+                        </div>
+                      </td>
+                      <td><span className="mono-cell">{client.document || '—'}</span></td>
+                      <td>
+                        <div className="stacked-cell">
+                          <strong>{stats.count} {stats.count === 1 ? 'contrato' : 'contratos'}</strong>
+                          {stats.overdue > 0 ? <span className="text-danger">{stats.overdue} em atraso</span> : <span>{stats.total} parcelas</span>}
+                        </div>
+                      </td>
+                      <td className="num"><strong className="money">{brl(stats.open)}</strong></td>
+                      <td>
+                        <Badge tone={client.status === 'ativo' ? (stats.overdue > 0 ? 'amber' : 'emerald') : 'neutral'} dot>
+                          {client.status === 'ativo' ? (stats.overdue > 0 ? 'Atenção' : 'Ativo') : 'Inativo'}
+                        </Badge>
+                      </td>
+                      <td className="actions-col">
+                        <div className="row-actions">
+                          <a
+                            className="icon-btn"
+                            href={whatsappLink(client.phone, `Olá, ${firstName(client.name)}! Aqui é da ${db.settings.companyName}. Tudo bem?`)}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Chamar ${client.name} no WhatsApp`}
+                            title="WhatsApp"
+                          >
+                            <MessageCircle size={15} />
+                          </a>
+                          <IconButton label="Ver detalhes" onClick={() => setDetailsId(client.id)}><Eye size={15} /></IconButton>
+                          <IconButton label="Editar cliente" onClick={() => openForm(client)}><Pencil size={15} /></IconButton>
+                          <IconButton label="Excluir cliente" className="icon-btn--danger" onClick={() => setDeleteTarget(client)}><Trash2 size={15} /></IconButton>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="table-footer">
+          <span>Exibindo {filtered.length} de {db.clients.length} clientes</span>
+          <span className="table-footer__hint">Dica: mantenha o WhatsApp atualizado para cobrar mais rápido.</span>
+        </div>
+      </Card>
+
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        title={editing ? 'Editar cliente' : 'Novo cliente'}
+        description={editing ? 'Atualize os dados de contato e cadastro.' : 'Cadastre um novo cliente na sua carteira.'}
+        icon={<Users size={18} />}
+        size="md"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancelar</Button>
+            <Button type="submit" form="client-form">
+              {editing ? 'Salvar alterações' : 'Cadastrar cliente'}
+            </Button>
+          </>
+        }
+      >
+        <form id="client-form" onSubmit={submit} className="form-grid form-grid--2">
+          <Field label="Nome completo" required htmlFor="client-name" className="field--span-2">
+            <Input
+              id="client-name"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              placeholder="Ex.: Maria Oliveira"
+              autoFocus
+            />
+          </Field>
+          <Field label="CPF / CNPJ" htmlFor="client-document">
+            <Input
+              id="client-document"
+              value={form.document}
+              onChange={(event) => setForm({ ...form, document: event.target.value })}
+              onBlur={(event) => setForm({ ...form, document: formatDocument(event.target.value) })}
+              placeholder="000.000.000-00"
+            />
+          </Field>
+          <Field label="Telefone / WhatsApp" required htmlFor="client-phone">
+            <Input
+              id="client-phone"
+              value={form.phone}
+              onChange={(event) => setForm({ ...form, phone: event.target.value })}
+              onBlur={(event) => setForm({ ...form, phone: formatPhone(event.target.value) })}
+              placeholder="(11) 99999-9999"
+            />
+          </Field>
+          <Field label="E-mail" htmlFor="client-email">
+            <Input
+              id="client-email"
+              type="email"
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+              placeholder="cliente@email.com"
+            />
+          </Field>
+          <Field label="Cidade / UF" htmlFor="client-city">
+            <Input
+              id="client-city"
+              value={form.city}
+              onChange={(event) => setForm({ ...form, city: event.target.value })}
+              placeholder="São Paulo/SP"
+            />
+          </Field>
+          <Field label="Status" htmlFor="client-status">
+            <Select id="client-status" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as ClientStatus })}>
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo</option>
+            </Select>
+          </Field>
+          <Field label="Observações" htmlFor="client-notes" className="field--span-2" hint="Preferências de contato, histórico e informações importantes.">
+            <Textarea
+              id="client-notes"
+              rows={3}
+              value={form.notes}
+              onChange={(event) => setForm({ ...form, notes: event.target.value })}
+              placeholder="Ex.: prefere contato por WhatsApp à tarde."
+            />
+          </Field>
+          {error ? <p className="form-error field--span-2">{error}</p> : null}
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(details)}
+        onClose={() => setDetailsId(null)}
+        title="Perfil do cliente"
+        description={details?.city || undefined}
+        icon={details ? <Avatar name={details.name} size="sm" /> : undefined}
+        size="lg"
+        footer={
+          details ? (
+            <>
+              <Button variant="ghost" onClick={() => setDetailsId(null)}>Fechar</Button>
+              <a
+                className="btn btn--secondary btn--md"
+                href={whatsappLink(details.phone, `Olá, ${firstName(details.name)}! Aqui é da ${db.settings.companyName}.`)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={15} /> WhatsApp
+              </a>
+              <Button icon={<Pencil size={15} />} onClick={() => { setDetailsId(null); openForm(details) }}>
+                Editar cliente
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        {details ? (
+          <div className="client-detail">
+            <div className="client-detail__head">
+              <Avatar name={details.name} size="lg" />
+              <div>
+                <h3>{details.name}</h3>
+                <span>{details.document || 'Documento não informado'} · cliente desde {formatDate(details.createdAt.slice(0, 10), 'long')}</span>
+              </div>
+              <Badge tone={details.status === 'ativo' ? 'emerald' : 'neutral'} dot>
+                {details.status === 'ativo' ? 'Ativo' : 'Inativo'}
+              </Badge>
+            </div>
+            <div className="client-detail__contacts">
+              <div><span>Telefone</span><strong>{details.phone || '—'}</strong></div>
+              <div><span>E-mail</span><strong>{details.email || '—'}</strong></div>
+              <div><span>Cidade</span><strong>{details.city || '—'}</strong></div>
+              <div><span>Contratos ativos</span><strong>{clientContracts.length}</strong></div>
+            </div>
+            {details.notes ? <p className="client-detail__notes">{details.notes}</p> : null}
+            <div className="detail-stats">
+              <div><span>Total contratado</span><strong>{brl(clientContracts.reduce((total, item) => {
+                const totalValue = db.installments
+                  .filter((entry) => entry.contractId === item.id)
+                  .reduce((sum, entry) => sum + entry.amount, 0)
+                return total + totalValue
+              }, 0))}</strong></div>
+              <div><span>Saldo em aberto</span><strong>{brl(clientOpen)}</strong></div>
+              <div><span>Total recebido</span><strong>{brl(clientPaid)}</strong></div>
+            </div>
+            <div className="client-detail__contracts">
+              <h4>Contratos ativos</h4>
+              {clientContracts.length === 0 ? (
+                <p className="muted">Nenhum contrato ativo no momento.</p>
+              ) : (
+                clientContracts.map((contract) => {
+                  const items = db.installments.filter((item) => item.contractId === contract.id)
+                  const paidCount = items.filter((item) => installmentStatus(item) === 'paga').length
+                  const open = items.reduce((total, item) => total + remainingAmount(item), 0)
+                  const overdue = items.some((item) => installmentStatus(item) === 'atrasada')
+                  return (
+                    <div key={contract.id} className="mini-contract">
+                      <div>
+                        <strong>{contract.id.replace('ct-', 'CT-').toUpperCase()}</strong>
+                        <span>{contract.installmentsCount}x · {paidCount} pagas · saldo {brl(open)}</span>
+                      </div>
+                      <Badge tone={overdue ? 'red' : 'emerald'} dot>{overdue ? 'Em atraso' : 'Em dia'}</Badge>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Excluir cliente"
+        message={
+          deleteTarget
+            ? `Tem certeza que deseja excluir ${deleteTarget.name}? Contratos, parcelas e recebimentos vinculados também serão apagados. Esta ação não pode ser desfeita.`
+            : ''
+        }
+        confirmLabel="Excluir cliente"
+        icon={<Trash2 size={18} />}
+      />
+    </>
+  )
+}

@@ -1,0 +1,398 @@
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { ArrowDownRight, ArrowUpRight, Minus, Search } from 'lucide-react'
+import { classNames, initials } from '../lib/format'
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'soft'
+type ButtonSize = 'sm' | 'md' | 'lg'
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  icon?: ReactNode
+  iconRight?: ReactNode
+  block?: boolean
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  icon,
+  iconRight,
+  block = false,
+  className,
+  children,
+  type = 'button',
+  ...rest
+}: ButtonProps): ReactNode {
+  return (
+    <button
+      type={type}
+      className={classNames('btn', `btn--${variant}`, `btn--${size}`, block && 'btn--block', className)}
+      {...rest}
+    >
+      {icon ? <span className="btn__icon">{icon}</span> : null}
+      {children ? <span className="btn__label">{children}</span> : null}
+      {iconRight ? <span className="btn__icon">{iconRight}</span> : null}
+    </button>
+  )
+}
+
+export function IconButton({
+  label,
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }): ReactNode {
+  return (
+    <button
+      type="button"
+      className={classNames('icon-btn', className)}
+      aria-label={label}
+      title={label}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function Card({
+  children,
+  className,
+  padded = true,
+}: {
+  children: ReactNode
+  className?: string
+  padded?: boolean
+}): ReactNode {
+  return <div className={classNames('card', padded && 'card--padded', className)}>{children}</div>
+}
+
+export type BadgeTone = 'emerald' | 'red' | 'amber' | 'blue' | 'neutral' | 'gold' | 'violet'
+
+export function Badge({
+  children,
+  tone = 'neutral',
+  dot = false,
+  className,
+}: {
+  children: ReactNode
+  tone?: BadgeTone
+  dot?: boolean
+  className?: string
+}): ReactNode {
+  return (
+    <span className={classNames('badge', `badge--${tone}`, className)}>
+      {dot ? <span className="badge__dot" /> : null}
+      {children}
+    </span>
+  )
+}
+
+const AVATAR_GRADIENTS = 6
+
+export function Avatar({
+  name,
+  size = 'md',
+  className,
+}: {
+  name: string
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  className?: string
+}): ReactNode {
+  const hash = Array.from(name).reduce((total, char) => total + char.charCodeAt(0), 0)
+  const variant = hash % AVATAR_GRADIENTS
+  return (
+    <span
+      className={classNames('avatar', `avatar--${size}`, `avatar--tone-${variant}`, className)}
+      aria-hidden="true"
+    >
+      {initials(name)}
+    </span>
+  )
+}
+
+export function Field({
+  label,
+  hint,
+  error,
+  required,
+  htmlFor,
+  children,
+  className,
+}: {
+  label?: string
+  hint?: string
+  error?: string
+  required?: boolean
+  htmlFor?: string
+  children: ReactNode
+  className?: string
+}): ReactNode {
+  return (
+    <div className={classNames('field', error && 'field--error', className)}>
+      {label ? (
+        <label className="field__label" htmlFor={htmlFor}>
+          {label}
+          {required ? <span className="field__required">*</span> : null}
+        </label>
+      ) : null}
+      {children}
+      {error ? <span className="field__error">{error}</span> : null}
+      {!error && hint ? <span className="field__hint">{hint}</span> : null}
+    </div>
+  )
+}
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>): ReactNode {
+  return <input className={classNames('input', className)} {...rest} />
+}
+
+export function Select({
+  className,
+  children,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement>): ReactNode {
+  return (
+    <select className={classNames('input', 'select', className)} {...rest}>
+      {children}
+    </select>
+  )
+}
+
+export function Textarea({
+  className,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement>): ReactNode {
+  return <textarea className={classNames('input', 'textarea', className)} {...rest} />
+}
+
+export function SearchInput({
+  value,
+  onChange,
+  placeholder = 'Buscar...',
+  className,
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
+}): ReactNode {
+  const id = useId()
+  return (
+    <div className={classNames('search-input', className)}>
+      <Search size={16} aria-hidden="true" />
+      <input
+        id={id}
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+      />
+      {value ? (
+        <button type="button" className="search-input__clear" onClick={() => onChange('')} aria-label="Limpar busca">
+          ×
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: string
+  disabled?: boolean
+}): ReactNode {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      className={classNames('toggle', checked && 'toggle--on')}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="toggle__thumb" />
+    </button>
+  )
+}
+
+export function Progress({
+  value,
+  tone = 'emerald',
+}: {
+  value: number
+  tone?: 'emerald' | 'gold' | 'red' | 'blue'
+}): ReactNode {
+  const safe = Math.max(0, Math.min(100, value))
+  return (
+    <div
+      className={classNames('progress', `progress--${tone}`)}
+      role="progressbar"
+      aria-valuenow={Math.round(safe)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <span className="progress__bar" style={{ width: `${safe}%` }} />
+    </div>
+  )
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  action?: ReactNode
+}): ReactNode {
+  return (
+    <div className="empty-state">
+      <div className="empty-state__icon">{icon}</div>
+      <h3>{title}</h3>
+      <p>{description}</p>
+      {action ? <div className="empty-state__action">{action}</div> : null}
+    </div>
+  )
+}
+
+function Sparkline({ values, tone }: { values: number[]; tone: 'emerald' | 'red' | 'gold' | 'blue' | 'violet' }): ReactNode {
+  if (!values.length) return null
+  const width = 96
+  const height = 30
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const spread = max - min || 1
+  const points = values
+    .map((value, index) => {
+      const x = (index / Math.max(1, values.length - 1)) * width
+      const y = height - 3 - ((value - min) / spread) * (height - 6)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+  return (
+    <svg className={classNames('sparkline', `sparkline--${tone}`)} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <polyline points={points} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function StatCard({
+  label,
+  value,
+  icon,
+  tone = 'emerald',
+  hint,
+  trend,
+  spark,
+}: {
+  label: string
+  value: string
+  icon: ReactNode
+  tone?: 'emerald' | 'red' | 'gold' | 'blue' | 'violet'
+  hint?: string
+  trend?: { value: number; label?: string }
+  spark?: number[]
+}): ReactNode {
+  const positive = (trend?.value ?? 0) >= 0
+  return (
+    <div className={classNames('stat-card', `stat-card--${tone}`)}>
+      <div className="stat-card__head">
+        <span className="stat-card__label">{label}</span>
+        <span className="stat-card__icon">{icon}</span>
+      </div>
+      <strong className="stat-card__value">{value}</strong>
+      <div className="stat-card__foot">
+        <div className="stat-card__meta">
+          {trend ? (
+            <span className={classNames('trend', positive ? 'trend--up' : 'trend--down')}>
+              {trend.value === 0 ? <Minus size={12} /> : positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+              {Math.abs(trend.value).toFixed(1).replace('.', ',')}%
+            </span>
+          ) : null}
+          {hint ? <span className="stat-card__hint">{hint}</span> : null}
+        </div>
+        {spark ? <Sparkline values={spark} tone={tone} /> : null}
+      </div>
+    </div>
+  )
+}
+
+export function PageTitle({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+}: {
+  eyebrow?: string
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+}): ReactNode {
+  return (
+    <header className="page-title">
+      <div>
+        {eyebrow ? <span className="page-title__eyebrow">{eyebrow}</span> : null}
+        <h1>{title}</h1>
+        {subtitle ? <p>{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-title__actions">{actions}</div> : null}
+    </header>
+  )
+}
+
+export function CardHeading({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string
+  subtitle?: string
+  action?: ReactNode
+}): ReactNode {
+  return (
+    <div className="card-heading">
+      <div>
+        <h2>{title}</h2>
+        {subtitle ? <p>{subtitle}</p> : null}
+      </div>
+      {action ? <div className="card-heading__action">{action}</div> : null}
+    </div>
+  )
+}
+
+export function InfoBanner({
+  icon,
+  title,
+  children,
+  action,
+  tone = 'emerald',
+}: {
+  icon: ReactNode
+  title: string
+  children: ReactNode
+  action?: ReactNode
+  tone?: 'emerald' | 'gold' | 'red' | 'blue'
+}): ReactNode {
+  return (
+    <div className={classNames('info-banner', `info-banner--${tone}`)}>
+      <span className="info-banner__icon">{icon}</span>
+      <div className="info-banner__content">
+        <strong>{title}</strong>
+        <span>{children}</span>
+      </div>
+      {action ? <div className="info-banner__action">{action}</div> : null}
+    </div>
+  )
+}
