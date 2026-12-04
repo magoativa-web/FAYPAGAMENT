@@ -22,6 +22,7 @@ interface AuthContextValue {
   session: Session | null
   mode: 'supabase' | 'demo'
   supabaseError: string | null
+  isMaster: boolean
   login: (email: string, password: string) => Promise<AuthResult>
   register: (
     email: string,
@@ -39,20 +40,46 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(supabaseEnabled || !!supabaseInitError)
+  const [isMaster, setIsMaster] = useState(false)
+  let active = true
+
+  async function loadProfile(userId: string): Promise<void> {
+    if (!supabaseEnabled || !supabase) return
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('nome, email, is_master')
+        .eq('id', userId)
+        .single()
+      if (!active) return
+      if (error) {
+        setIsMaster(false)
+        return
+      }
+      setIsMaster(Boolean(data?.is_master))
+    } catch {
+      if (!active) return
+      setIsMaster(false)
+    }
+  }
 
   useEffect(() => {
     if (!supabaseEnabled) {
       setLoading(false)
+      setIsMaster(false)
       return
     }
     if (!supabase) {
       setLoading(false)
       return
     }
-    let active = true
+    active = true
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
       setSession(data.session)
+      if (data.session) {
+        loadProfile(data.session.user.id)
+      }
       setLoading(false)
     }).catch(() => {
       if (!active) return
@@ -62,6 +89,11 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       (_event, nextSession) => {
         if (!active) return
         setSession(nextSession)
+        if (nextSession) {
+          loadProfile(nextSession.user.id)
+        } else {
+          setIsMaster(false)
+        }
         setLoading(false)
       },
     )
@@ -154,13 +186,14 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       session,
       mode: supabaseEnabled ? 'supabase' : 'demo',
       supabaseError: supabaseInitError ?? null,
+      isMaster,
       login,
       register,
       resetPassword,
       updatePassword,
       logout,
     }
-  }, [session, loading, supabaseEnabled, supabaseInitError])
+  }, [session, loading, supabaseEnabled, supabaseInitError, isMaster])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

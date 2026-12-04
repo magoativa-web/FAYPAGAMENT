@@ -12,6 +12,8 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
+import { GoogleIcon } from '../components/icons/GoogleIcon'
+import { AppleIcon } from '../components/icons/AppleIcon'
 import { Button, Field, Input } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
@@ -195,7 +197,7 @@ export function Login(): ReactNode {
               variant="secondary"
               size="lg"
               disabled
-              icon={<span className="disabled-icon">G</span>}
+              icon={<GoogleIcon size={17} />}
             >
               Entrar com Gmail
               <span className="disabled-tag">Em breve</span>
@@ -206,7 +208,7 @@ export function Login(): ReactNode {
               variant="secondary"
               size="lg"
               disabled
-              icon={<span className="disabled-icon">A</span>}
+              icon={<AppleIcon size={17} />}
             >
               Entrar com Apple
               <span className="disabled-tag">Em breve</span>

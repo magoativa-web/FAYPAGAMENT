@@ -27,7 +27,7 @@ export function Sidebar({
   onNavigate?: () => void
 }): ReactNode {
   const { db, syncState, updateSettings } = useData()
-  const { logout } = useAuth()
+  const { logout, isMaster } = useAuth()
   const { push } = useToast()
   const [confirmLogout, setConfirmLogout] = useState(false)
 
@@ -171,6 +171,9 @@ export function Sidebar({
                     ? 'Modo local'
                     : 'Armazenamento local'}
             </span>
+            {isMaster ? (
+              <span className="admin-badge">Administrador</span>
+            ) : null}
             <span className="sidebar__meta-sep">•</span>
             <span>FAYPAGAMENT 1.0</span>
           </div>
