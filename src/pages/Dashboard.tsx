@@ -81,7 +81,6 @@ export function Dashboard(): ReactNode {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 6)
   const activeClients = db.clients.filter((item) => item.status === 'ativo').length
-  const unread = db.notifications.filter((item) => !item.read).length
 
   const steps = useMemo(
     () => [
@@ -142,22 +141,6 @@ export function Dashboard(): ReactNode {
           </div>
         }
       />
-
-      <div className="dashboard-meta">
-        <span className={classNames('status-pill', overdueItems.length > 0 ? 'status-pill--warn' : 'status-pill--ok')}>
-          {overdueItems.length > 0 ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}
-          Situação geral: {overdueItems.length > 0 ? `${overdueItems.length} parcelas em atraso` : 'Em dia'}
-        </span>
-        <span className="dashboard-meta__note">
-          {formatDate(range.from, 'numeric')} — {formatDate(range.to, 'numeric')} · atualizado agora
-        </span>
-        <div className="dashboard-meta__actions">
-          <Link to="/notificacoes" className="text-link">
-            {unread > 0 ? `${unread} novas notificações` : 'Central de notificações'}
-            <ArrowRight size={14} />
-          </Link>
-        </div>
-      </div>
 
       <section className="stats-grid">
         <StatCard
