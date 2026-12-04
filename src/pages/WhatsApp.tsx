@@ -43,6 +43,8 @@ import { classNames, firstName, whatsappLink } from '../lib/format'
 import { formatDate, todayISO } from '../lib/dates'
 import { installmentStatus, remainingAmount } from '../lib/loan'
 
+const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim()
+
 interface TemplateMeta {
   key: keyof MessageTemplates
   title: string
@@ -204,6 +206,15 @@ export function WhatsAppPage(): ReactNode {
       />
 
       <div className="wa-top-grid">
+        {!API_URL && (
+          <Card className="wa-unavailable-card">
+            <span className="wa-unavailable__icon">⚠️</span>
+            <div>
+              <strong>WhatsApp indisponível</strong>
+              <p>O servidor de backend do WhatsApp não está configurado. Defina a variável <code>VITE_WHATSAPP_API_URL</code> para usar a conexão real.</p>
+            </div>
+          </Card>
+        )}
         <Card className="wa-connect-page">
           <div className="wa-connect-page__head">
             <div>
