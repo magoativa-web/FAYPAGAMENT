@@ -126,6 +126,15 @@ export interface Settings {
   overdueEveryDays: number
   templates: MessageTemplates
   collectionRules: CollectionRule[]
+  lembretes: LembreteConfig[]
+}
+
+export interface LembreteConfig {
+  tipo: 'antecipado' | 'vencimento' | 'atrasado'
+  ativo: boolean
+  dias: number
+  horario: string
+  mensagem: string
 }
 
 export interface WhatsAppState {

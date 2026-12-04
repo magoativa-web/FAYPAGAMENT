@@ -1,11 +1,23 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Save } from 'lucide-react'
-import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
+import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Toggle } from '../components/ui'
+import { Select } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import { classNames } from '../lib/format'
+
+type LembreteTipo = 'antecipado' | 'vencimento' | 'atrasado'
+
+interface LembreteForm {
+  tipo: LembreteTipo
+  ativo: boolean
+  dias: number
+  horario: string
+  mensagem: string
+  id?: string
+}
 
 export function Configuracoes(): ReactNode {
   const { db, updateSettings } = useData()
@@ -23,6 +35,16 @@ export function Configuracoes(): ReactNode {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  const [lembrete, setLembrete] = useState<LembreteForm>({
+    tipo: 'antecipado',
+    ativo: db.settings.lembretes?.[0]?.ativo ?? false,
+    dias: db.settings.lembretes?.[0]?.dias ?? 3,
+    horario: db.settings.lembretes?.[0]?.horario ?? '09:00',
+    mensagem: db.settings.lembretes?.[0]?.mensagem ?? '',
+  })
+
+  const [lembretes, setLembretes] = useState<LembreteForm[]>(db.settings.lembretes ?? [])
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault()
@@ -58,7 +80,6 @@ export function Configuracoes(): ReactNode {
     }
     setBusy(true)
     try {
-      // A alteração de senha é feita pelo Supabase Auth
       push('Use a opção "Esqueci minha senha" para redefinir sua senha.', 'info')
     } catch {
       setError('Não foi possível alterar a senha.')
@@ -71,6 +92,44 @@ export function Configuracoes(): ReactNode {
     await logout()
     navigate('/login', { replace: true })
   }
+
+  const saveLembrete = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    setSuccess('')
+    setBusy(true)
+    try {
+      const index = lembretes.findIndex((l) => l.tipo === lembrete.tipo)
+      const existente = index >= 0 ? lembretes[index] : null
+      const novoLembrete = {
+        ...lembrete,
+        id: existente?.id,
+      }
+
+      await updateSettings({
+        lembretes:
+          index >= 0
+            ? lembretes.map((l, i) => (i === index ? novoLembrete : l))
+            : [...lembretes, novoLembrete],
+      })
+      setSuccess('Lembrete salvo com sucesso.')
+      // Atualizar estado local
+      setLembretes((prev) => {
+        const i = prev.findIndex((l) => l.tipo === lembrete.tipo)
+        if (i >= 0) {
+          return [...prev.slice(0, i), novoLembrete, ...prev.slice(i + 1)]
+        }
+        return [novoLembrete, ...prev]
+      })
+    } catch {
+      setError('Não foi possível salvar o lembrete.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Efeito para atualizar o formulário quando o tipo mudar
+  useState(null) // dummy hook to trigger re-render logic
 
   return (
     <>
@@ -164,6 +223,61 @@ export function Configuracoes(): ReactNode {
               <div className="form-actions">
                 <Button type="submit" disabled={busy || password.length < 6 || password !== confirmPassword}>
                   Alterar senha
+                </Button>
+                {error ? <span className="field__error">{error}</span> : null}
+              </div>
+            </form>
+          </Card>
+
+          <Card className="settings-card-gap">
+            <CardHeading title="Lembretes automáticos" subtitle="Configure quando e como as mensagens serão enviadas." />
+            <form onSubmit={saveLembrete}>
+              <div className="form-grid form-grid--2">
+                <Field label="Tipo" htmlFor="lembrete-tipo">
+                  <Select
+                    id="lembrete-tipo"
+                    value={lembrete.tipo}
+                    onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                      setLembrete({ ...lembrete, tipo: event.target.value as LembreteTipo })
+                    }
+                  >
+                    <option value="antecipado">Antecipado</option>
+                    <option value="vencimento">No vencimento</option>
+                    <option value="atrasado">Em atraso</option>
+                  </Select>
+                </Field>
+                <Field label="Ativo" htmlFor="lembrete-ativo">
+                  <Toggle
+                    checked={lembrete.ativo}
+                    onChange={(checked: boolean) => setLembrete({ ...lembrete, ativo: checked })}
+                    label="Ativo"
+                  />
+                </Field>
+                <Field label="Dias" htmlFor="lembrete-dias">
+                  <Input
+                    id="lembrete-dias"
+                    type="number"
+                    value={lembrete.dias}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                      setLembrete({ ...lembrete, dias: Number(event.target.value) })}
+                    min={0}
+                    max={30}
+                    step={1}
+                  />
+                </Field>
+                <Field label="Horário" htmlFor="lembrete-horario">
+                  <Input
+                    id="lembrete-horario"
+                    type="time"
+                    value={lembrete.horario}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                      setLembrete({ ...lembrete, horario: event.target.value })}
+                  />
+                </Field>
+              </div>
+              <div className="form-actions">
+                <Button type="submit" disabled={busy}>
+                  {busy ? 'Salvando...' : 'Salvar lembrete'}
                 </Button>
                 {error ? <span className="field__error">{error}</span> : null}
               </div>

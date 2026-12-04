@@ -78,7 +78,7 @@ export function Login(): ReactNode {
           <div className="login-hero__main">
             <span className="login-pill">
               <span className="pulse-dot pulse-dot--on" />
-              Gestão de empréstimos inteligente
+              Gestão e cobrança
             </span>
             <h1>
               Sua carteira sob controle.

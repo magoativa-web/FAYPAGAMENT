@@ -26,14 +26,40 @@ export function seedDb(): Db {
       reminderDaysBefore: 0,
       overdueEveryDays: 0,
       templates: {
-        reminder: '',
-        dueToday: '',
-        overdue: '',
+        reminder:
+          'Olá, {cliente}!\n\nSua parcela no valor de {valor} vence em {vencimento}, daqui a {dias} dias.\n\nContrato: {contrato}\nParcela: {parcela}\n\nQualquer dúvida, fale com a gente.\n{empresa}',
+        dueToday:
+          'Olá, {cliente}!\n\nSua parcela no valor de {valor} vence hoje, {vencimento}.\n\nContrato: {contrato}\nParcela: {parcela}\n\nObrigado!\n{empresa}',
+        overdue:
+          'Olá, {cliente}!\n\nIdentificamos que a parcela no valor de {valor}, com vencimento em {vencimento}, está em aberto.\n\nContrato: {contrato}\nParcela: {parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.\n{empresa}',
         negotiation: '',
         welcome: '',
         receipt: '',
       },
       collectionRules: [],
+      lembretes: [
+        {
+          tipo: 'antecipado',
+          ativo: false,
+          dias: 3,
+          horario: '09:00',
+          mensagem: '',
+        },
+        {
+          tipo: 'vencimento',
+          ativo: false,
+          dias: 0,
+          horario: '09:00',
+          mensagem: '',
+        },
+        {
+          tipo: 'atrasado',
+          ativo: false,
+          dias: 0,
+          horario: '09:00',
+          mensagem: '',
+        },
+      ],
     },
     whatsapp: {
       connected: false,

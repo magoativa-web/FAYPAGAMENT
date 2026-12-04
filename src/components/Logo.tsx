@@ -33,7 +33,7 @@ export function Logo({
           <strong>
             FAY<span>PAGAMENT</span>
           </strong>
-          <small>GESTÃO DE EMPRÉSTIMOS</small>
+          <small>GESTÃO E COBRANÇA</small>
         </span>
       ) : null}
     </div>
