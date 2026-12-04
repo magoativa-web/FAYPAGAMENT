@@ -7,6 +7,7 @@ import { Contratos } from './pages/Contratos'
 import { Parcelas } from './pages/Parcelas'
 import { Recebimentos } from './pages/Recebimentos'
 import { Financeiro } from './pages/Financeiro'
+import { Notificacoes } from './pages/Notificacoes'
 import { WhatsAppPage } from './pages/WhatsApp'
 import { Configuracoes } from './pages/Configuracoes'
 import { Login } from './pages/Login'
@@ -69,6 +70,7 @@ function App() {
           <Route path="/parcelas" element={<Parcelas />} />
           <Route path="/recebimentos" element={<Recebimentos />} />
           <Route path="/financeiro" element={<Financeiro />} />
+          <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/whatsapp" element={<WhatsAppPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="*" element={<Navigate to="/" replace />} />

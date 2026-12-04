@@ -47,3 +47,4 @@ export const PAGE_TITLES: Record<string, string> = Object.fromEntries(
   ALL_NAV.map((item) => [item.to, item.label]),
 )
 PAGE_TITLES['/'] = 'Dashboard'
+PAGE_TITLES['/notificacoes'] = 'Notificações'

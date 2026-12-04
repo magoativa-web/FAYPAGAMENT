@@ -83,7 +83,9 @@ export function WhatsAppPage(): ReactNode {
   const dbConnected = db.whatsapp.connected
   const realMode = gateway.checked && gateway.available
   const connected = realMode ? gateway.status.connected : dbConnected
-  const displayPhone = realMode ? gateway.status.phone || db.whatsapp.number : db.whatsapp.number
+  const displayPhone = realMode
+    ? db.whatsapp.number || db.settings.phone || 'Número conectado'
+    : db.whatsapp.number || 'Número não informado'
   const displayDevice = realMode ? 'WhatsApp Web • FayPagament' : db.whatsapp.device
   const activeIds = new Set(db.contracts.filter((item) => item.status === 'ativo').map((item) => item.id))
   const openItems = db.installments.filter((item) => activeIds.has(item.contractId) && remainingAmount(item) > 0)
@@ -232,7 +234,12 @@ export function WhatsAppPage(): ReactNode {
                 <div>
                   <span>Número conectado</span>
                   <strong>{displayPhone}</strong>
-                  <small>{displayDevice} · desde {formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}</small>
+                  <small>
+                    {displayDevice}
+                    {db.whatsapp.connectedAt
+                      ? ` · desde ${formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}`
+                      : ''}
+                  </small>
                 </div>
                 <span className="wa-connected-panel__live"><span className="pulse-dot pulse-dot--on" /> Online</span>
               </div>

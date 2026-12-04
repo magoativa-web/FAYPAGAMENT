@@ -9,14 +9,15 @@ import {
   type ReactNode,
 } from 'react'
 import { useData } from '../store/DataContext'
+import { supabase } from '../lib/supabase'
 
-const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim()
+const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim().replace(/\/+$/, '')
+const API_BASE = API_URL ? `${API_URL}/api/whatsapp` : ''
 
 interface GatewayStatus {
   connected: boolean
   connecting: boolean
   qr: string | null
-  phone: string | null
   lastError: string | null
 }
 
@@ -40,11 +41,30 @@ const EMPTY_STATUS: GatewayStatus = {
   connected: false,
   connecting: false,
   qr: null,
-  phone: null,
   lastError: null,
 }
 
 const GatewayContext = createContext<GatewayContextValue | null>(null)
+
+async function authHeaders(): Promise<Record<string, string>> {
+  if (!supabase) return {}
+  try {
+    const { data } = await supabase.auth.getSession()
+    const token = data.session?.access_token
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  } catch {
+    return {}
+  }
+}
+
+async function readError(response: Response, fallback: string): Promise<string> {
+  try {
+    const data = (await response.json()) as { error?: string }
+    return data.error || fallback
+  } catch {
+    return fallback
+  }
+}
 
 export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): ReactNode {
   const { db, connectWhatsApp, disconnectWhatsApp } = useData()
@@ -54,20 +74,21 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
   const wasConnected = useRef(false)
 
   const refresh = useCallback(async () => {
-    if (!API_URL) {
+    if (!API_BASE) {
       setAvailable(false)
       setChecked(true)
       return
     }
     try {
-      const response = await fetch(`${API_URL}/whatsapp/status`)
+      const response = await fetch(`${API_BASE}/status`, {
+        headers: { Accept: 'application/json' },
+      })
       if (!response.ok) throw new Error('API indisponível')
       const data = (await response.json()) as Partial<GatewayStatus>
       setStatus({
         connected: Boolean(data.connected),
         connecting: Boolean(data.connecting),
         qr: typeof data.qr === 'string' ? data.qr : null,
-        phone: typeof data.phone === 'string' ? data.phone : null,
         lastError: typeof data.lastError === 'string' ? data.lastError : null,
       })
       setAvailable(true)
@@ -77,68 +98,101 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
     } finally {
       setChecked(true)
     }
-  }, [API_URL])
+  }, [])
 
   useEffect(() => {
     void refresh()
-    const timer = API_URL ? window.setInterval(() => void refresh(), 2500) : null
+    const timer = API_BASE ? window.setInterval(() => void refresh(), 2500) : null
     return () => {
       if (timer) window.clearInterval(timer)
     }
-  }, [refresh, API_URL])
+  }, [refresh])
 
   useEffect(() => {
     if (!available) return
     if (status.connected && !wasConnected.current) {
-      connectWhatsApp(status.phone || db.settings.phone)
+      connectWhatsApp(db.settings.phone)
     }
     if (!status.connected && wasConnected.current) {
       disconnectWhatsApp()
     }
     wasConnected.current = status.connected
-  }, [available, status.connected, status.phone, db.settings.phone, connectWhatsApp, disconnectWhatsApp])
+  }, [available, status.connected, db.settings.phone, connectWhatsApp, disconnectWhatsApp])
 
   const start = useCallback(async () => {
-    if (!API_URL) {
+    if (!API_BASE) {
       setAvailable(false)
       setChecked(true)
       return
     }
+    const headers = await authHeaders()
+    if (!headers.Authorization) {
+      setStatus((prev) => ({
+        ...prev,
+        lastError: 'Sessão expirada. Entre novamente para conectar o WhatsApp.',
+      }))
+      setChecked(true)
+      return
+    }
     try {
-      await fetch(`${API_URL}/whatsapp/start`, { method: 'POST' })
+      const response = await fetch(`${API_BASE}/start`, { method: 'POST', headers })
+      setAvailable(true)
+      if (!response.ok) {
+        const message = await readError(response, 'Falha ao iniciar o WhatsApp.')
+        setStatus((prev) => ({ ...prev, lastError: message }))
+        return
+      }
       await refresh()
     } catch {
       setAvailable(false)
       setChecked(true)
     }
-  }, [refresh, API_URL])
+  }, [refresh])
 
   const logout = useCallback(async () => {
-    if (!API_URL) {
+    if (!API_BASE) {
       setAvailable(false)
       setChecked(true)
       return
     }
+    const headers = await authHeaders()
+    if (!headers.Authorization) {
+      setStatus((prev) => ({
+        ...prev,
+        lastError: 'Sessão expirada. Entre novamente para desconectar o WhatsApp.',
+      }))
+      setChecked(true)
+      return
+    }
     try {
-      await fetch(`${API_URL}/whatsapp/logout`, { method: 'POST' })
+      const response = await fetch(`${API_BASE}/logout`, { method: 'POST', headers })
+      setAvailable(true)
+      if (!response.ok) {
+        const message = await readError(response, 'Falha ao desconectar o WhatsApp.')
+        setStatus((prev) => ({ ...prev, lastError: message }))
+        return
+      }
+      wasConnected.current = false
+      disconnectWhatsApp()
       await refresh()
     } catch {
       setAvailable(false)
-    } finally {
       setChecked(true)
     }
-    wasConnected.current = false
-    disconnectWhatsApp()
-  }, [refresh, disconnectWhatsApp, API_URL])
+  }, [refresh, disconnectWhatsApp])
 
   const sendMessage = useCallback(async (to: string, message: string): Promise<SendResult> => {
-    if (!API_URL) {
+    if (!API_BASE) {
       return { ok: false, error: 'WhatsApp indisponível sem servidor de backend.' }
     }
+    const headers = await authHeaders()
+    if (!headers.Authorization) {
+      return { ok: false, error: 'Sessão expirada. Entre novamente para enviar mensagens.' }
+    }
     try {
-      const response = await fetch(`${API_URL}/whatsapp/send`, {
+      const response = await fetch(`${API_BASE}/send`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, message }),
       })
       const data = (await response.json()) as SendResult & { error?: string }
@@ -150,7 +204,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
     } catch {
       return { ok: false, error: 'Não foi possível falar com o servidor do WhatsApp.' }
     }
-  }, [API_URL])
+  }, [])
 
   const value = useMemo<GatewayContextValue>(
     () => ({ status, available, checked, refresh, start, logout, sendMessage }),

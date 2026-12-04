@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { Avatar, IconButton } from './ui'
 import { ConfirmDialog } from './Modal'
+import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { PAGE_TITLES } from '../data/navigation'
 import { classNames } from '../lib/format'
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
+  const { db, updateSettings } = useData()
   const { logout, userName, userEmail } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -16,10 +18,16 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const profileRef = useRef<HTMLDivElement>(null)
 
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Dashboard'
+  const isDark = db.settings.theme === 'dark'
+  const unread = db.notifications.filter((item) => !item.read).length
 
   useEffect(() => {
     setProfileOpen(false)
   }, [location.pathname])
+
+  const toggleTheme = () => {
+    updateSettings({ theme: isDark ? 'light' : 'dark' })
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -39,6 +47,23 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
         </div>
 
         <div className="topbar__right">
+          <div className="topbar__tools">
+            <IconButton
+              label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              onClick={toggleTheme}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </IconButton>
+            <IconButton
+              label={unread > 0 ? `Notificações (${unread} não lidas)` : 'Notificações'}
+              className="topbar__bell"
+              onClick={() => navigate('/notificacoes')}
+            >
+              <Bell size={18} />
+              {unread > 0 ? <span className="notif-dot" /> : null}
+            </IconButton>
+          </div>
+
           <div className="dropdown-wrap" ref={profileRef}>
             <button
               type="button"
@@ -57,6 +82,28 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
             </button>
             {profileOpen ? (
               <div className="dropdown dropdown--profile">
+                <div className="dropdown__menu">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      toggleTheme()
+                    }}
+                  >
+                    {isDark ? <Sun size={16} /> : <Moon size={16} />}
+                    {isDark ? 'Tema claro' : 'Tema escuro'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      navigate('/notificacoes')
+                    }}
+                  >
+                    <Bell size={16} /> Notificações
+                    {unread > 0 ? <span className="nav-badge nav-badge--warn">{unread}</span> : null}
+                  </button>
+                </div>
                 <div className="dropdown__menu dropdown__menu--border">
                   <button
                     type="button"
@@ -80,7 +127,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
         onClose={() => setLogoutOpen(false)}
         onConfirm={handleLogout}
         title="Encerrar sessão"
-        message="Você vai sair do FayPagament. Seus dados permanecerão salvos neste dispositivo."
+        message="Você vai sair do FayPagament. Seus dados permanecerão salvos."
         confirmLabel="Sair da conta"
         icon={<LogOut size={18} />}
       />
