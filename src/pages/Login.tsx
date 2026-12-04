@@ -197,7 +197,7 @@ export function Login(): ReactNode {
               variant="secondary"
               size="lg"
               disabled
-              icon={<GoogleIcon size={17} />}
+              icon={<GoogleIcon size={20} />}
             >
               Entrar com Gmail
               <span className="disabled-tag">Em breve</span>
@@ -208,7 +208,7 @@ export function Login(): ReactNode {
               variant="secondary"
               size="lg"
               disabled
-              icon={<AppleIcon size={17} />}
+              icon={<AppleIcon size={20} />}
             >
               Entrar com Apple
               <span className="disabled-tag">Em breve</span>

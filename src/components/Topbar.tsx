@@ -37,7 +37,7 @@ function whenLabel(value: string): string {
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const { db, updateSettings, markNotificationRead, markAllNotificationsRead } = useData()
-  const { logout } = useAuth()
+  const { logout, userName, userEmail } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -192,9 +192,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
               }}
               aria-expanded={profileOpen}
             >
-              <Avatar name={db.settings.ownerName} size="sm" />
+              <Avatar name={userName ?? db.settings.ownerName} size="sm" />
               <span className="profile-btn__text">
-                <strong>{firstName(db.settings.ownerName)}</strong>
+                <strong>{firstName(userName ?? db.settings.ownerName)}</strong>
                 <small>{db.settings.companyName}</small>
               </span>
               <ChevronDown size={14} className="profile-btn__chevron" />
@@ -202,10 +202,10 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
             {profileOpen ? (
               <div className="dropdown dropdown--profile">
                 <div className="dropdown__profile-head">
-                  <Avatar name={db.settings.ownerName} size="md" />
+                  <Avatar name={userName ?? db.settings.ownerName} size="md" />
                   <div>
-                    <strong>{db.settings.ownerName}</strong>
-                    <span>{db.settings.email}</span>
+                    <strong>{userName ?? db.settings.ownerName}</strong>
+                    <span>{userEmail ?? db.settings.email}</span>
                   </div>
                 </div>
                 <div className="dropdown__menu">

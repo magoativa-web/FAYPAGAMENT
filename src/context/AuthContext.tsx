@@ -23,6 +23,8 @@ interface AuthContextValue {
   mode: 'supabase' | 'demo'
   supabaseError: string | null
   isMaster: boolean
+  userName: string | null
+  userEmail: string | null
   login: (email: string, password: string) => Promise<AuthResult>
   register: (
     email: string,
@@ -41,6 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(supabaseEnabled || !!supabaseInitError)
   const [isMaster, setIsMaster] = useState(false)
+  const [userName, setUserName] = useState<string | null>(null)
+  const [userEmail, setUserEmail] = useState<string | null>(null)
   let active = true
 
   async function loadProfile(userId: string): Promise<void> {
@@ -54,12 +58,18 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       if (!active) return
       if (error) {
         setIsMaster(false)
+        setUserName(null)
+        setUserEmail(null)
         return
       }
       setIsMaster(Boolean(data?.is_master))
+      setUserName(data?.nome ?? null)
+      setUserEmail(data?.email ?? null)
     } catch {
       if (!active) return
       setIsMaster(false)
+      setUserName(null)
+      setUserEmail(null)
     }
   }
 
@@ -67,6 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     if (!supabaseEnabled) {
       setLoading(false)
       setIsMaster(false)
+      setUserName(null)
+      setUserEmail(null)
       return
     }
     if (!supabase) {
@@ -93,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
           loadProfile(nextSession.user.id)
         } else {
           setIsMaster(false)
+          setUserName(null)
+          setUserEmail(null)
         }
         setLoading(false)
       },
@@ -187,13 +201,15 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       mode: supabaseEnabled ? 'supabase' : 'demo',
       supabaseError: supabaseInitError ?? null,
       isMaster,
+      userName,
+      userEmail,
       login,
       register,
       resetPassword,
       updatePassword,
       logout,
     }
-  }, [session, loading, supabaseEnabled, supabaseInitError, isMaster])
+  }, [session, loading, supabaseEnabled, supabaseInitError, isMaster, userName, userEmail])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
