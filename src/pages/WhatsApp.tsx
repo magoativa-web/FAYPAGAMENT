@@ -244,7 +244,6 @@ export function WhatsAppPage(): ReactNode {
               </div>
               <div className="wa-connected-panel__actions">
                 <Button icon={<Send size={15} />} onClick={openTest}>Enviar mensagem de teste</Button>
-                <Button variant="secondary" icon={<ExternalLink size={15} />} onClick={() => navigate('/cobrancas')}>Abrir fila de cobrança</Button>
                 <Button variant="ghost" icon={<WifiOff size={15} />} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
               </div>
               <div className="wa-connected-note">
@@ -361,9 +360,6 @@ export function WhatsAppPage(): ReactNode {
               <span>Etapas ativas</span>
               <strong>{activeRules}</strong>
             </div>
-            <Button size="sm" variant="soft" onClick={() => navigate('/cobrancas')} iconRight={<ExternalLink size={13} />}>
-              Ver fila de cobrança
-            </Button>
           </Card>
         </div>
       </div>

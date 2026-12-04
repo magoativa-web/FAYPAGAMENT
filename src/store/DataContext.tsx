@@ -517,7 +517,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         ...prev,
         feedbacks: [feedback, ...prev.feedbacks],
         notifications: [
-          makeNotification('system', 'Feedback recebido', `Obrigado por compartilhar sua opinião, ${input.name}.`, '/feedback'),
+          makeNotification('system', 'Feedback recebido', `Obrigado por compartilhar sua opinião, ${input.name}.`, '/clientes'),
           ...prev.notifications,
         ],
       }))

@@ -1,12 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   CalendarCheck,
   CheckCircle2,
   CircleDollarSign,
   Download,
-  Megaphone,
   MessageCircle,
   ReceiptText,
   Wallet,
@@ -48,7 +46,6 @@ type FilterKey = 'todas' | 'abertas' | 'hoje' | 'atrasadas' | 'pagas'
 export function Parcelas(): ReactNode {
   const { db } = useData()
   const { push } = useToast()
-  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<FilterKey>('todas')
   const [paymentTarget, setPaymentTarget] = useState<Installment | null>(null)
@@ -153,7 +150,6 @@ export function Parcelas(): ReactNode {
         actions={
           <>
             <Button variant="secondary" icon={<Download size={15} />} onClick={exportList}>Exportar</Button>
-            <Button icon={<Megaphone size={16} />} onClick={() => navigate('/cobrancas')}>Central de cobranças</Button>
           </>
         }
       />

@@ -6,16 +6,9 @@ import { Clientes } from './pages/Clientes'
 import { Contratos } from './pages/Contratos'
 import { Parcelas } from './pages/Parcelas'
 import { Recebimentos } from './pages/Recebimentos'
-import { Despesas } from './pages/Despesas'
 import { Financeiro } from './pages/Financeiro'
-import { Notificacoes } from './pages/Notificacoes'
-import { FeedbackPage } from './pages/Feedback'
-import { Relatorios } from './pages/Relatorios'
-import { Configuracoes } from './pages/Configuracoes'
-import { Revenda } from './pages/Revenda'
-import { SubClientes } from './pages/SubClientes'
-import { Cobrancas } from './pages/Cobrancas'
 import { WhatsAppPage } from './pages/WhatsApp'
+import { Configuracoes } from './pages/Configuracoes'
 import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
 import { RedefinirSenha } from './pages/RedefinirSenha'
@@ -75,16 +68,9 @@ function App() {
           <Route path="/contratos" element={<Contratos />} />
           <Route path="/parcelas" element={<Parcelas />} />
           <Route path="/recebimentos" element={<Recebimentos />} />
-          <Route path="/despesas" element={<Despesas />} />
           <Route path="/financeiro" element={<Financeiro />} />
-          <Route path="/notificacoes" element={<Notificacoes />} />
-          <Route path="/feedback" element={<FeedbackPage />} />
-          <Route path="/relatorios" element={<Relatorios />} />
-          <Route path="/configuracoes" element={<Configuracoes />} />
-          <Route path="/revenda" element={<Revenda />} />
-          <Route path="/sub-clientes" element={<SubClientes />} />
-          <Route path="/cobrancas" element={<Cobrancas />} />
           <Route path="/whatsapp" element={<WhatsAppPage />} />
+          <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
