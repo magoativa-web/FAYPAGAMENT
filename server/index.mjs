@@ -188,18 +188,18 @@ async function stopSocket() {
 
 // Message templates já definidos em seed.ts
 const TEMPLATES = {
-  reminder: (vars: { cliente: string; valor: string; parcela: string; contrato: string; vencimento: string; dias: string; empresa: string }) =>
+  reminder: (vars) =>
     `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.\n${vars.empresa}`,
 
-  dueToday: (vars: { cliente: string; valor: string; parcela: string; contrato: string; vencimento: string; empresa: string }) =>
+  dueToday: (vars) =>
     `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!\n${vars.empresa}`,
 
-  overdue: (vars: { cliente: string; valor: string; parcela: string; contrato: string; vencimento: string; empresa: string }) =>
+  overdue: (vars) =>
     `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.\n${vars.empresa}`,
 }
 
 /** Verifica se já enviou mensagem para esta parcela neste dia */
-async function jaEnviouHoje(supabase, parcelaId: string, tipo: string, usuarioId: string): Promise<boolean> {
+async function jaEnviouHoje(supabase, parcelaId, tipo, usuarioId) {
   const { data } = await supabase
     .from('envios_lembretes')
     .select('id')
@@ -211,7 +211,7 @@ async function jaEnviouHoje(supabase, parcelaId: string, tipo: string, usuarioId
 }
 
 /** Registra o envio de lembrete */
-async function registrarEnvio(supabase, parcelaId: string, tipo: string, usuarioId: string) {
+async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
   await supabase.from('envios_lembretes').insert({
     parcela_id: parcelaId,
     tipo,
@@ -220,7 +220,7 @@ async function registrarEnvio(supabase, parcelaId: string, tipo: string, usuario
 }
 
 /** Gera a mensagem substituindo as variáveis */
-function gerarMensagem(tipo: string, vars: Record<string, string>): string {
+function gerarMensagem(tipo, vars) {
   return TEMPLATES[tipo]?(vars) || ''
 }
 
@@ -255,8 +255,8 @@ async function rotinaEnviosAutomaticos() {
       const horario = lembrete.horario || '09:00'
 
       // Determinar as parcelas a serem atingidas baseadas no tipo
-      let parcelaHoje: string // flag para "hoje"
-      let diasAteVencimento: number // para antecipado
+      let parcelaHoje // flag para "hoje"
+      let diasAteVencimento
 
       if (tipo === 'vencimento') {
         // Parcelas com vencimento hoje
