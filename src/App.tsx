@@ -1,6 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
-import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { Clientes } from './pages/Clientes'
 import { Contratos } from './pages/Contratos'
@@ -16,10 +15,14 @@ import { Revenda } from './pages/Revenda'
 import { SubClientes } from './pages/SubClientes'
 import { Cobrancas } from './pages/Cobrancas'
 import { WhatsAppPage } from './pages/WhatsApp'
+import { Login } from './pages/Login'
+import { Cadastro } from './pages/Cadastro'
+import { RedefinirSenha } from './pages/RedefinirSenha'
+import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute'
 import { useAuth } from './context/AuthContext'
 
 function App() {
-  const { authed, loading } = useAuth()
+  const { loading } = useAuth()
 
   if (loading) {
     return (
@@ -38,30 +41,36 @@ function App() {
 
   return (
     <BrowserRouter>
-      {authed ? (
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="/clientes" element={<Clientes />} />
-            <Route path="/contratos" element={<Contratos />} />
-            <Route path="/parcelas" element={<Parcelas />} />
-            <Route path="/recebimentos" element={<Recebimentos />} />
-            <Route path="/despesas" element={<Despesas />} />
-            <Route path="/financeiro" element={<Financeiro />} />
-            <Route path="/notificacoes" element={<Notificacoes />} />
-            <Route path="/feedback" element={<FeedbackPage />} />
-            <Route path="/relatorios" element={<Relatorios />} />
-            <Route path="/configuracoes" element={<Configuracoes />} />
-            <Route path="/revenda" element={<Revenda />} />
-            <Route path="/sub-clientes" element={<SubClientes />} />
-            <Route path="/cobrancas" element={<Cobrancas />} />
-            <Route path="/whatsapp" element={<WhatsAppPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      ) : (
-        <Login />
-      )}
+      <Routes>
+        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="/cadastro" element={<GuestRoute><Cadastro /></GuestRoute>} />
+        <Route path="/redefinir-senha" element={<GuestRoute><RedefinirSenha /></GuestRoute>} />
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/contratos" element={<Contratos />} />
+          <Route path="/parcelas" element={<Parcelas />} />
+          <Route path="/recebimentos" element={<Recebimentos />} />
+          <Route path="/despesas" element={<Despesas />} />
+          <Route path="/financeiro" element={<Financeiro />} />
+          <Route path="/notificacoes" element={<Notificacoes />} />
+          <Route path="/feedback" element={<FeedbackPage />} />
+          <Route path="/relatorios" element={<Relatorios />} />
+          <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path="/revenda" element={<Revenda />} />
+          <Route path="/sub-clientes" element={<SubClientes />} />
+          <Route path="/cobrancas" element={<Cobrancas />} />
+          <Route path="/whatsapp" element={<WhatsAppPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
     </BrowserRouter>
   )
 }

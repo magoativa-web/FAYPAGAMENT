@@ -10,14 +10,17 @@ export type ReferralStatus = 'ativa' | 'pendente' | 'paga' | 'cancelada'
 
 export interface Client {
   id: string
+  user_id?: string
   name: string
   document: string
   phone: string
   email: string
   city: string
+  address?: string
   status: ClientStatus
   notes: string
   createdAt: string
+  updatedAt?: string
 }
 
 export interface Contract {

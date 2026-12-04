@@ -1540,6 +1540,26 @@ svg { flex: none; }
 .login-demo strong { font-size: 11px; }
 .login-demo p { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
 .login-secure { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 20px; font-size: 10px; color: var(--text-subtle); }
+.login-info { font-size: 11px; color: var(--emerald-bright); margin-top: 10px; }
+.login-register { align-self: center; margin-top: -4px; font-size: 11px; color: var(--emerald-bright); }
+.login-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-subtle); font-weight: 700; }
+.login-divider span { flex: 1; border-top: 1px solid var(--border); }
+.btn--gmail { background: #ea4335; color: #fff; }
+.btn--gmail:hover:not(:disabled) { background: #d33426; }
+.btn--apple { background: #000; color: #fff; }
+.btn--apple:hover:not(:disabled) { background: #333; }
+.btn--gmail.btn--disabled, .btn--apple.btn--disabled { opacity: 0.6; cursor: not-allowed; }
+.disabled-tag { margin-left: auto; font-size: 10px; color: rgba(255,255,255,0.7); }
+.disabled-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 4px; background: rgba(255,255,255,0.2); font-weight: 800; font-size: 12px; }
+.cadastro-sucesso { text-align: center; padding: 30px 20px; }
+.cadastro-sucesso .success-icon { color: var(--emerald-bright); margin-bottom: 16px; }
+.cadastro-sucesso h2 { font-family: var(--font-display); font-size: 22px; margin-bottom: 8px; }
+.cadastro-sucesso p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+.forgot-success { text-align: center; padding: 24px 20px; }
+.forgot-success .success-icon { color: var(--emerald-bright); margin-bottom: 12px; }
+.forgot-success p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; }
+.modal__close { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 4px; line-height: 1; }
+.close-x { font-size: 24px; line-height: 1; }
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 1380px) {

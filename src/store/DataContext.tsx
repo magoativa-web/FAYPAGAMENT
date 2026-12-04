@@ -100,8 +100,8 @@ export type SyncState = 'local' | 'loading' | 'synced' | 'error'
 interface DataContextValue {
   db: Db
   syncState: SyncState
-  saveClient: (input: NewClient) => Client
-  deleteClient: (id: string) => void
+  saveClient: (input: NewClient) => Promise<Client>
+  deleteClient: (id: string) => Promise<void>
   saveContract: (input: ContractInput) => Contract
   cancelContract: (id: string) => void
   deleteContract: (id: string) => void
@@ -204,16 +204,124 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     return () => window.clearTimeout(timer)
   }, [db, userId, remoteReady, remoteFailed])
 
+  // Carrega clientes do Supabase quando o usuário está autenticado.
+  useEffect(() => {
+    const client = supabase
+    if (!client || !userId || supabaseEnabled === false) return
+    let active = true
+    void (async () => {
+      try {
+        const { data, error } = await client
+          .from('clientes')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+        if (!active) return
+        if (error) return
+        const clientesDoSupabase: Client[] = (data ?? []).map((item) => ({
+          id: item.id,
+          user_id: item.user_id ? String(item.user_id) : undefined,
+          name: item.nome,
+          document: item.cpf ?? '',
+          phone: item.telefone ?? '',
+          email: item.email ?? '',
+          city: '',
+          address: item.endereco,
+          status: 'ativo',
+          notes: item.observacoes ?? '',
+          createdAt: item.created_at ?? timestampNow(),
+          updatedAt: item.updated_at,
+        }))
+        setDb((prev) => {
+          const existentes = new Set(prev.clients.map((c) => c.id))
+          const novos = clientesDoSupabase.filter((c) => !existentes.has(c.id))
+          return {
+            ...prev,
+            clients: [...novos, ...prev.clients],
+          }
+        })
+      } catch {
+        // Ignora falha de rede, mantém dados locais.
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [userId])
+
   const value = useMemo<DataContextValue>(() => {
-    const saveClient = (input: NewClient): Client => {
+    const saveClient = async (input: NewClient): Promise<Client> => {
       const existing = input.id ? db.clients.find((item) => item.id === input.id) : undefined
       const client: Client = existing
         ? { ...existing, ...input, id: existing.id, createdAt: existing.createdAt }
         : {
             ...input,
             id: input.id ?? uid('cl'),
+            user_id: userId ?? undefined,
             createdAt: timestampNow(),
+            updatedAt: timestampNow(),
           }
+
+      if (supabase && userId && supabaseEnabled) {
+        try {
+          const { data, error } = await supabase
+            .from('clientes')
+            .upsert(
+              {
+                id: client.id,
+                user_id: userId,
+                nome: client.name,
+                cpf: client.document,
+                telefone: client.phone,
+                email: client.email,
+                endereco: client.address,
+                observacoes: client.notes,
+                city: '',
+                updated_at: new Date().toISOString(),
+              } as unknown as Record<string, unknown>,
+              { onConflict: 'id' },
+            )
+            .select()
+            .single()
+          if (!error && data) {
+            const dbClient: Client = {
+              id: data.id,
+              user_id: data.user_id ? String(data.user_id) : undefined,
+              name: data.nome,
+              city: '',
+              document: data.cpf,
+              phone: data.telefone,
+              email: data.email,
+              address: data.endereco,
+              status: client.status,
+              notes: data.observacoes ?? '',
+              createdAt: data.created_at ?? client.createdAt,
+              updatedAt: data.updated_at,
+            }
+            setDb((prev) => {
+              const clients = existing
+                ? prev.clients.map((item) => (item.id === dbClient.id ? dbClient : item))
+                : [dbClient, ...prev.clients]
+              const notifications = existing
+                ? prev.notifications
+                : [
+                    makeNotification(
+                      'system',
+                      'Novo cliente cadastrado',
+                      `${dbClient.name} foi adicionado à sua carteira.`,
+                      '/clientes',
+                    ),
+                    ...prev.notifications,
+                  ]
+              return { ...prev, clients, notifications }
+            })
+            return dbClient
+          }
+        } catch {
+          // Falha no Supabase, continua com localStorage como fallback.
+        }
+      }
+
       setDb((prev) => {
         const clients = existing
           ? prev.clients.map((item) => (item.id === client.id ? client : item))
@@ -234,7 +342,15 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       return client
     }
 
-    const deleteClient = (id: string): void => {
+    const deleteClient = async (id: string): Promise<void> => {
+      if (supabase && userId && supabaseEnabled) {
+        try {
+          await supabase.from('clientes').delete().eq('id', id)
+        } catch {
+          // Falha no Supabase, continua com localStorage como fallback.
+        }
+      }
+
       setDb((prev) => {
         const contractIds = new Set(
           prev.contracts.filter((item) => item.clientId === id).map((item) => item.id),

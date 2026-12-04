@@ -1,16 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Eye,
-  EyeOff,
   LockKeyhole,
   Mail,
-  MessageCircle,
   ShieldCheck,
-  TrendingUp,
+  AlertCircle,
+  Eye,
+  EyeOff,
   Zap,
+  CheckCircle2,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { Button, Field, Input } from '../components/ui'
@@ -18,16 +17,18 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 
 export function Login(): ReactNode {
-  const { login, register, mode } = useAuth()
+  const { login, resetPassword } = useAuth()
   const { push } = useToast()
-  const isSupabase = mode === 'supabase'
-  const [email, setEmail] = useState(isSupabase ? '' : 'admin@faypagament.com.br')
-  const [password, setPassword] = useState(isSupabase ? '' : 'fay2026')
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [isRegister, setIsRegister] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotBusy, setForgotBusy] = useState(false)
+  const [forgotSent, setForgotSent] = useState(false)
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -35,26 +36,34 @@ export function Login(): ReactNode {
       setError('Informe seu e-mail e sua senha para continuar.')
       return
     }
-    if (password.length < 6) {
-      setError('A senha deve ter pelo menos 6 caracteres.')
-      return
-    }
     setBusy(true)
     setError('')
-    setInfo('')
-    const result = isRegister
-      ? await register(email.trim(), password)
-      : await login(email.trim(), password)
+    const result = await login(email.trim(), password)
     setBusy(false)
     if (result.error) {
       setError(result.error)
       return
     }
-    if (result.needsConfirmation) {
-      setInfo('Conta criada! Confirme seu e-mail no Supabase antes de entrar.')
+    push('Bem-vindo de volta!', 'success')
+    navigate('/', { replace: true })
+  }
+
+  const handleForgot = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!forgotEmail.trim()) {
+      setError('Informe seu e-mail para redefinir a senha.')
       return
     }
-    push(isRegister ? 'Conta criada com sucesso!' : 'Bem-vindo de volta!', 'success')
+    setForgotBusy(true)
+    setError('')
+    const result = await resetPassword(forgotEmail.trim())
+    setForgotBusy(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    setForgotSent(true)
+    setForgotOpen(false)
   }
 
   return (
@@ -79,8 +88,8 @@ export function Login(): ReactNode {
             </p>
             <ul className="login-features">
               <li><ShieldCheck size={17} /> Controle total de contratos e parcelas</li>
-              <li><MessageCircle size={17} /> Cobranças e QR Code integrados ao WhatsApp</li>
-              <li><BarChart3 size={17} /> Relatórios claros para decidir melhor</li>
+              <li><Zap size={17} /> Cobranças e QR Code integrados ao WhatsApp</li>
+              <li><AlertCircle size={17} /> Relatórios claros para decidir melhor</li>
             </ul>
           </div>
 
@@ -91,7 +100,7 @@ export function Login(): ReactNode {
                 <strong>R$ 0,00</strong>
               </div>
               <span className="login-preview__badge">
-                <TrendingUp size={13} /> 0,0%
+                <CheckCircle2 size={13} /> 0,0%
               </span>
             </div>
             <div className="login-preview__chart" aria-hidden="true">
@@ -100,7 +109,6 @@ export function Login(): ReactNode {
               ))}
             </div>
             <div className="login-preview__foot">
-              <span><Zap size={14} /> WhatsApp conectado</span>
               <span><CheckCircle2 size={14} /> 0 pagamentos este mês</span>
             </div>
           </div>
@@ -118,12 +126,8 @@ export function Login(): ReactNode {
             <Logo />
           </div>
           <span className="login-eyebrow">Área do gestor</span>
-          <h2>{isRegister ? 'Crie sua conta' : 'Bem-vindo de volta'}</h2>
-          <p className="login-subtitle">
-            {isSupabase
-              ? 'Acesse com sua conta FayPagament para sincronizar seus dados na nuvem.'
-              : 'Acesse seu painel e continue de onde parou.'}
-          </p>
+          <h2>Bem-vindo de volta</h2>
+          <p className="login-subtitle">Acesse seu painel e continue de onde parou.</p>
 
           <form onSubmit={handleSubmit} className="login-form">
             <Field label="E-mail" htmlFor="login-email">
@@ -162,56 +166,184 @@ export function Login(): ReactNode {
             </Field>
 
             {error ? <p className="login-error">{error}</p> : null}
-            {info ? <p className="login-info">{info}</p> : null}
 
             <div className="login-options">
               <label className="checkbox">
                 <input type="checkbox" defaultChecked />
                 <span>Manter conectado</span>
               </label>
-              <button type="button" className="link-button" onClick={() => push('Fale com o suporte para redefinir sua senha.', 'info')}>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => setForgotOpen(true)}
+              >
                 Esqueci minha senha
               </button>
             </div>
 
             <Button type="submit" block size="lg" disabled={busy} iconRight={<ArrowRight size={17} />}>
-              {busy ? 'Aguarde...' : isRegister ? 'Criar conta' : 'Entrar no painel'}
+              {busy ? 'Aguarde...' : 'Entrar no painel'}
             </Button>
-            {isSupabase ? (
-              <button
-                type="button"
-                className="link-button login-register"
-                onClick={() => {
-                  setIsRegister((value) => !value)
-                  setError('')
-                  setInfo('')
-                }}
-              >
-                {isRegister ? 'Já tenho uma conta — entrar' : 'Não tem conta? Criar agora'}
-              </button>
-            ) : null}
+
+            <div className="login-divider">
+              <span>ou continue com</span>
+            </div>
+
+            <Button
+              type="button"
+              block
+              variant="secondary"
+              size="lg"
+              disabled
+              icon={<span className="disabled-icon">G</span>}
+            >
+              Entrar com Gmail
+              <span className="disabled-tag">Em breve</span>
+            </Button>
+            <Button
+              type="button"
+              block
+              variant="secondary"
+              size="lg"
+              disabled
+              icon={<span className="disabled-icon">A</span>}
+            >
+              Entrar com Apple
+              <span className="disabled-tag">Em breve</span>
+            </Button>
           </form>
 
-          <div className="login-demo">
-            <span className="login-demo__dot" />
-            <div>
-              <strong>{isSupabase ? 'Conectado ao Supabase' : 'Ambiente de demonstração'}</strong>
-              <p>
-                {isSupabase
-                  ? 'Seus clientes, contratos e pagamentos ficam salvos na nuvem, vinculados ao seu usuário.'
-                  : 'Use as credenciais preenchidas ou clique em entrar para explorar o sistema.'}
-              </p>
-            </div>
+          <div className="login-divider">
+            <span>ou</span>
           </div>
 
-          <div className="login-secure">
-            <ShieldCheck size={15} />
-            {isSupabase
-              ? 'Autenticação e dados protegidos pelas regras de acesso do Supabase.'
-              : 'Seus dados ficam salvos apenas neste dispositivo.'}
-          </div>
+          <Button
+            type="button"
+            block
+            variant="secondary"
+            size="lg"
+            onClick={() => navigate('/cadastro', { replace: true })}
+          >
+            Criar sua conta
+          </Button>
         </div>
       </section>
+
+      <ModalForgot
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        email={forgotEmail}
+        setEmail={setForgotEmail}
+        busy={forgotBusy}
+        sent={forgotSent}
+        onSend={handleForgot}
+        onSent={() => setForgotSent(false)}
+      />
+    </div>
+  )
+}
+
+function ModalForgot({
+  open,
+  onClose,
+  email,
+  setEmail,
+  busy,
+  sent,
+  onSend,
+  onSent,
+}: {
+  open: boolean
+  onClose: () => void
+  email: string
+  setEmail: (value: string) => void
+  busy: boolean
+  sent: boolean
+  onSend: (event: FormEvent) => void
+  onSent: () => void
+}): ReactNode {
+  if (!open && !sent) return null
+  return (
+    <Modal
+      open={open || sent}
+      onClose={onClose}
+      title={sent ? 'E-mail enviado' : 'Redefinir senha'}
+      description={
+        sent
+          ? 'Verifique sua caixa de entrada e clique no link para criar uma nova senha.'
+          : 'Informe o e-mail cadastrado para receber instruções de redefinição.'
+      }
+      size="md"
+    >
+      {!sent ? (
+        <form onSubmit={onSend} className="form-grid">
+          <Field label="E-mail" required htmlFor="forgot-email">
+            <Input
+              id="forgot-email"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="seu@email.com"
+            />
+          </Field>
+          {busy ? (
+            <Button type="submit" block disabled>Aguarde...</Button>
+          ) : (
+            <Button type="submit" block>Enviar instruções</Button>
+          )}
+        </form>
+      ) : (
+        <div className="forgot-success">
+          <CheckCircle2 size={28} className="success-icon" />
+          <p>
+            Enviamos um e-mail de verificação. Clique no botão <strong>Verificar site</strong> dentro do e-mail.
+          </p>
+          <Button variant="ghost" block onClick={onSent}>
+            Fechar
+          </Button>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  size,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: string
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  children: ReactNode
+}): ReactNode {
+  if (!open) return null
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose()
+    }}>
+      <div
+        className={`modal modal--${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title}
+      >
+        <header className="modal__header">
+          <div className="modal__title-wrap">
+            <h2 id={title}>{title}</h2>
+            {description ? <p>{description}</p> : null}
+          </div>
+          <button type="button" className="modal__close" onClick={onClose} aria-label="Fechar">
+            <span className="close-x">×</span>
+          </button>
+        </header>
+        <div className="modal__body">{children}</div>
+      </div>
     </div>
   )
 }

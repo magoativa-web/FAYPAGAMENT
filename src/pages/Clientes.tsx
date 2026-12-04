@@ -125,7 +125,7 @@ export function Clientes(): ReactNode {
     setFormOpen(true)
   }
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!form.name.trim()) {
       setError('Informe o nome completo do cliente.')
@@ -135,14 +135,14 @@ export function Clientes(): ReactNode {
       setError('Informe um telefone para contato e cobranças.')
       return
     }
-    saveClient({ ...form, id: editing?.id })
+    await saveClient({ ...form, id: editing?.id })
     push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
     setFormOpen(false)
   }
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return
-    deleteClient(deleteTarget.id)
+    await deleteClient(deleteTarget.id)
     push(`${deleteTarget.name} e seus contratos foram removidos.`, 'success')
     if (detailsId === deleteTarget.id) setDetailsId(null)
     setDeleteTarget(null)

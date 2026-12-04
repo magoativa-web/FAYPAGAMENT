@@ -1,8 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import type { Session, User } from '@supabase/supabase-js'
 import { supabase, supabaseEnabled } from '../lib/supabase'
-
-const AUTH_KEY = 'faypagament.auth'
 
 interface AuthResult {
   error?: string
@@ -13,10 +18,18 @@ interface AuthContextValue {
   authed: boolean
   loading: boolean
   userId: string | null
-  userEmail: string | null
+  user: User | null
+  session: Session | null
   mode: 'supabase' | 'demo'
   login: (email: string, password: string) => Promise<AuthResult>
-  register: (email: string, password: string) => Promise<AuthResult>
+  register: (
+    email: string,
+    password: string,
+    nome: string,
+    whatsapp: string,
+  ) => Promise<AuthResult>
+  resetPassword: (email: string) => Promise<AuthResult>
+  updatePassword: (password: string) => Promise<AuthResult>
   logout: () => Promise<void>
 }
 
@@ -25,13 +38,6 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(supabaseEnabled)
-  const [demoAuthed, setDemoAuthed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(AUTH_KEY) !== 'out'
-    } catch {
-      return true
-    }
-  })
 
   useEffect(() => {
     if (!supabase) return
@@ -41,38 +47,68 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       setSession(data.session)
       setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return
-      setSession(nextSession)
-      setLoading(false)
-    })
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        if (!active) return
+        setSession(nextSession)
+        setLoading(false)
+      },
+    )
     return () => {
       active = false
-      data.subscription.unsubscribe()
+      listener.subscription.unsubscribe()
     }
   }, [])
 
   const value = useMemo<AuthContextValue>(() => {
     const login = async (email: string, password: string): Promise<AuthResult> => {
       if (!supabase) {
-        try {
-          localStorage.setItem(AUTH_KEY, 'in')
-          localStorage.setItem('faypagament.user', email)
-        } catch {
-          // Sessão apenas em memória.
-        }
-        setDemoAuthed(true)
-        return {}
+        return { error: 'Supabase não configurado.' }
       }
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
       return error ? { error: error.message } : {}
     }
 
-    const register = async (email: string, password: string): Promise<AuthResult> => {
-      if (!supabase) return login(email, password)
-      const { data, error } = await supabase.auth.signUp({ email, password })
+    const register = async (
+      email: string,
+      password: string,
+      nome: string,
+      whatsapp: string,
+    ): Promise<AuthResult> => {
+      if (!supabase) {
+        return { error: 'Supabase não configurado.' }
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { nome, whatsapp },
+          emailRedirectTo: window.location.origin,
+        },
+      })
       if (error) return { error: error.message }
       return { needsConfirmation: !data.session }
+    }
+
+    const resetPassword = async (email: string): Promise<AuthResult> => {
+      if (!supabase) {
+        return { error: 'Supabase não configurado.' }
+      }
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/redefinir-senha`,
+      })
+      return error ? { error: error.message } : {}
+    }
+
+    const updatePassword = async (password: string): Promise<AuthResult> => {
+      if (!supabase) {
+        return { error: 'Supabase não configurado.' }
+      }
+      const { error } = await supabase.auth.updateUser({ password })
+      return error ? { error: error.message } : {}
     }
 
     const logout = async (): Promise<void> => {
@@ -80,36 +116,24 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         await supabase.auth.signOut()
         return
       }
-      try {
-        localStorage.setItem(AUTH_KEY, 'out')
-      } catch {
-        // Sessão apenas em memória.
-      }
-      setDemoAuthed(false)
     }
 
-    const authed = supabaseEnabled ? Boolean(session) : demoAuthed
-    const userEmail = supabaseEnabled
-      ? session?.user.email ?? null
-      : (() => {
-          try {
-            return localStorage.getItem('faypagament.user')
-          } catch {
-            return null
-          }
-        })()
+    const authed = supabaseEnabled ? Boolean(session) : false
 
     return {
       authed,
       loading,
       userId: session?.user.id ?? null,
-      userEmail,
+      user: session?.user ?? null,
+      session,
       mode: supabaseEnabled ? 'supabase' : 'demo',
       login,
       register,
+      resetPassword,
+      updatePassword,
       logout,
     }
-  }, [session, loading, demoAuthed])
+  }, [session, loading])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
