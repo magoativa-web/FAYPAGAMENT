@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase, supabaseEnabled } from '../lib/supabase'
+import { supabase, supabaseEnabled, supabaseInitError } from '../lib/supabase'
 
 interface AuthResult {
   error?: string
@@ -21,6 +21,7 @@ interface AuthContextValue {
   user: User | null
   session: Session | null
   mode: 'supabase' | 'demo'
+  supabaseError: string | null
   login: (email: string, password: string) => Promise<AuthResult>
   register: (
     email: string,
@@ -37,14 +38,24 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(supabaseEnabled)
+  const [loading, setLoading] = useState(supabaseEnabled || !!supabaseInitError)
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabaseEnabled) {
+      setLoading(false)
+      return
+    }
+    if (!supabase) {
+      setLoading(false)
+      return
+    }
     let active = true
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
       setSession(data.session)
+      setLoading(false)
+    }).catch(() => {
+      if (!active) return
       setLoading(false)
     })
     const { data: listener } = supabase.auth.onAuthStateChange(
@@ -58,18 +69,22 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [supabaseEnabled, supabase])
 
   const value = useMemo<AuthContextValue>(() => {
     const login = async (email: string, password: string): Promise<AuthResult> => {
-      if (!supabase) {
-        return { error: 'Supabase não configurado.' }
+      if (!supabaseEnabled || !supabase) {
+        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-      return error ? { error: error.message } : {}
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+        return error ? { error: error.message } : {}
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Erro ao fazer login' }
+      }
     }
 
     const register = async (
@@ -78,43 +93,54 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       nome: string,
       whatsapp: string,
     ): Promise<AuthResult> => {
-      if (!supabase) {
-        return { error: 'Supabase não configurado.' }
+      if (!supabaseEnabled || !supabase) {
+        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { nome, whatsapp },
-          emailRedirectTo: window.location.origin,
-        },
-      })
-      if (error) return { error: error.message }
-      return { needsConfirmation: !data.session }
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { nome, whatsapp },
+            emailRedirectTo: window.location.origin,
+          },
+        })
+        if (error) return { error: error.message }
+        return { needsConfirmation: !data.session }
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Erro ao cadastrar' }
+      }
     }
 
     const resetPassword = async (email: string): Promise<AuthResult> => {
-      if (!supabase) {
-        return { error: 'Supabase não configurado.' }
+      if (!supabaseEnabled || !supabase) {
+        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/redefinir-senha`,
-      })
-      return error ? { error: error.message } : {}
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/redefinir-senha`,
+        })
+        return error ? { error: error.message } : {}
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Erro ao redefinir senha' }
+      }
     }
 
     const updatePassword = async (password: string): Promise<AuthResult> => {
-      if (!supabase) {
-        return { error: 'Supabase não configurado.' }
+      if (!supabaseEnabled || !supabase) {
+        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
-      const { error } = await supabase.auth.updateUser({ password })
-      return error ? { error: error.message } : {}
+      try {
+        const { error } = await supabase.auth.updateUser({ password })
+        return error ? { error: error.message } : {}
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Erro ao atualizar senha' }
+      }
     }
 
     const logout = async (): Promise<void> => {
-      if (supabase) {
+      if (supabaseEnabled && supabase) {
         await supabase.auth.signOut()
-        return
       }
     }
 
@@ -127,13 +153,14 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       user: session?.user ?? null,
       session,
       mode: supabaseEnabled ? 'supabase' : 'demo',
+      supabaseError: supabaseInitError ?? null,
       login,
       register,
       resetPassword,
       updatePassword,
       logout,
     }
-  }, [session, loading])
+  }, [session, loading, supabaseEnabled, supabaseInitError])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

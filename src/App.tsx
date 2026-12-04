@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Button } from './components/ui'
 import { AppLayout } from './components/AppLayout'
 import { Dashboard } from './pages/Dashboard'
 import { Clientes } from './pages/Clientes'
@@ -19,10 +20,11 @@ import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
 import { RedefinirSenha } from './pages/RedefinirSenha'
 import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute'
+
 import { useAuth } from './context/AuthContext'
 
 function App() {
-  const { loading } = useAuth()
+  const { loading, supabaseError } = useAuth()
 
   if (loading) {
     return (
@@ -35,6 +37,22 @@ function App() {
           </svg>
         </div>
         <span>Verificando sua sessão...</span>
+      </div>
+    )
+  }
+
+  if (supabaseError) {
+    return (
+      <div className="error-page">
+        <div className="error-card">
+          <div className="error-icon" style={{ color: '#f87171' }}>⚠️</div>
+          <h2>Supabase não configurado</h2>
+          <p>{supabaseError}</p>
+          <p>Defina as variáveis <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> no Vercel.</p>
+          <Button variant="secondary" onClick={() => window.location.reload()}>
+            Recarregar página
+          </Button>
+        </div>
       </div>
     )
   }
