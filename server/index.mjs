@@ -29,7 +29,17 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 const app = express()
 app.disable('x-powered-by')
 
-// CORS restrito à origem do front-end configurada em ALLOWED_ORIGIN.
+// ---------- Variáveis de módulo do WhatsApp ----------
+let sock = null
+let connecting = false
+let connected = false
+let qr = null
+let phone = null
+let lastError = null
+let reconnectAttempts = 0
+let manualLogout = false
+
+// ---------- CORS restrito à origem do front-end configurada em ALLOWED_ORIGIN.
 // Requisições sem Origin (curl, health check, proxy interno) continuam permitidas.
 app.use(
   cors({
@@ -49,7 +59,7 @@ app.use(express.json({ limit: '64kb' }))
 async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(header)
-  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
+  if (!match) return res.status(4101).json({ ok: false, error: 'Token ausente.' })
 
   const token = match[1].trim()
   try {
@@ -177,6 +187,175 @@ function gerarMensagem(tipo, vars) {
   return TEMPLATES[tipo]?(vars) || ''
 }
 
+// ---------- Função startSocket: inicializa a sessão Baileys ----------
+
+async function startSocket() {
+  if (sock || connecting) return
+
+  connecting = true
+  lastError = null
+  manualLogout = false
+
+  try {
+    await fs.mkdir(AUTH_DIR, { recursive: true })
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
+
+    let version
+    try {
+      const latest = await fetchLatestBaileysVersion()
+      version = latest.version
+    } catch {
+      // Baileys usa a versão padrão quando não consegue consultar a versão atual.
+    }
+
+    const socket = makeWASocket({
+      version,
+      auth: state,
+      printQRInTerminal: false,
+      browser: ['FayPagament', 'Chrome', '1.0.0'],
+      logger: pino({ level: 'silent' }),
+      getMessage: async () => undefined,
+      connectTimeoutMs: 60_000,
+    })
+
+    sock = socket
+    socket.ev.on('creds.update', saveCreds)
+    socket.ev.on('connection.update', (update) => {
+      const { connection, lastDisconnect, qr: newQr } = update
+      if (newQr) {
+        qr = newQr
+        lastError = null
+      }
+      if (connection === 'connecting') connecting = true
+
+      if (connection === 'open') {
+        connected = true
+        connecting = false
+        qr = null
+        lastError = null
+        reconnectAttempts = 0
+        clearReconnect()
+        const rawId = socket.user?.id || ''
+        phone = rawId.split(':')[0]?.split('@')[0] || null
+        console.log(`[whatsapp] conectado como ${phone || 'número desconhecido'}`)
+      }
+
+      if (connection === 'close') {
+        connected = false
+        connecting = false
+        qr = null
+        sock = null
+        phone = null
+
+        if (manualLogout) {
+          manualLogout = false
+          return
+        }
+
+        const code = lastDisconnect?.error?.output?.statusCode
+        if (code === DisconnectReason.loggedOut) {
+          lastError = 'Sessão encerrada no celular. Escaneie um novo QR Code.'
+          void fs.rm(AUTH_DIR, { recursive: true, force: true }).catch(() => {})
+          return
+        }
+
+        lastError = lastDisconnect?.error?.message || 'Conexão perdida. Tentando reconectar.'
+        // Backoff exponencial
+        const delay = Math.min(5000 * 2 ** reconnectAttempts, 60_000)
+        reconnectAttempts += 1
+        console.log(`[whatsapp] reconectando em ${Math.round(delay / 1000)}s...`)
+        setTimeout(() => {
+          reconnectTimer = null
+          void startSocket()
+        }, delay)
+      }
+    })
+  } catch (error) {
+    lastError = error?.message || 'Falha ao iniciar o WhatsApp.'
+    sock = null
+    connecting = false
+    // Tentar reconectar após atraso
+    reconnectAttempts += 1
+    const delay = Math.min(5000 * 2 ** reconnectAttempts, 60_000)
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      void startSocket()
+    }, delay)
+  }
+}
+
+// ---------- Função stopSocket: encerra a sessão Baileys ----------
+
+async function stopSocket() {
+  clearReconnect()
+  reconnectAttempts = 0
+  const current = sock
+  sock = null
+  manualLogout = Boolean(current)
+
+  if (current) {
+    try {
+      await current.logout()
+    } catch {
+      // Sessão já inválida no WhatsApp.
+    }
+    try {
+      current.end(new Error('logout'))
+    } catch {
+      // Socket já fechado.
+    }
+  }
+
+  await fs.rm(AUTH_DIR, { recursive: true, force: true }).catch(() => {})
+  connected = false
+  connecting = false
+  qr = null
+  phone = null
+  lastError = null
+}
+
+// ---------- Message templates já definidos em seed.ts ----------
+
+const TEMPLATES = {
+  reminder: (vars) =>
+    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.\n${vars.empresa}`,
+
+  dueToday: (vars) =>
+    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!\n${vars.empresa}`,
+
+  overdue: (vars) =>
+    `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.\n${vars.empresa}`,
+}
+
+// ---------- Verifica se já enviou mensagem para esta parcela neste dia ----------
+
+async function jaEnviouHoje(supabase, parcelaId, tipo, usuarioId) {
+  const { data } = await supabase
+    .from('envios_lembretes')
+    .select('id')
+    .eq('parcela_id', parcelaId)
+    .eq('tipo', tipo)
+    .eq('usuario_id', usuarioId)
+    .maybeSingle()
+  return data ? true : false
+}
+
+// ---------- Registra o envio de lembrete ----------
+
+async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
+  await supabase.from('envios_lembretes').insert({
+    parcela_id: parcelaId,
+    tipo,
+    usuario_id: usuarioId,
+  })
+}
+
+// ---------- Gera a mensagem substituindo as variáveis ----------
+
+function gerarMensagem(tipo, vars) {
+  return TEMPLATES[tipo]?(vars) || ''
+}
+
 // ---------- Rotina diária de envio de lembretes automáticos ----------
 
 async function rotinaEnviosAutomaticos() {
@@ -221,6 +400,139 @@ async function rotinaEnviosAutomaticos() {
 
         if (vencendoHoje && vencendoHoje.length > 0) {
           for (const item of vencendoHoje) {
+            // Verificar se já enviou hoje
+            const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
+            if (jaEnviou) continue
+
+            // Buscar dados do cliente e contrato
+            const { data: cliente, error: error2 } = await supabase
+              .from('clientes')
+              .select('nome, email, telefone')
+              .eq('id', item.clientId)
+              .single()
+
+            const { data: contrato, error: error3 } = await supabase
+              .from('contratos')
+              .select('principal, installmentsCount, rate')
+              .eq('id', item.contractId)
+              .single()
+
+            if (error2 || error3 || !cliente || !contrato) continue
+
+            // Montar variáveis
+            const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
+            const mensagem = gerarMensagem(tipo, {
+              cliente: cliente.nome,
+              valor,
+              parcela: item.number.toString(),
+              contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
+              vencimento: item.dueDate,
+              dias: '',
+              empresa: cliente.email ? 'FayPagament' : '',
+            })
+
+            // Enviar via WhatsApp se conectado
+            if (connected && sock) {
+              const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+              const number = digits.startsWith('55') ? digits : `55${digits}`
+
+              if (digits.length >= 10) {
+                try {
+                  const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                  await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
+                  console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
+                } catch (sendError) {
+                  console.error('[cron] erro ao enviar mensagem:', sendError.message)
+                }
+              }
+            } else {
+              console.log('[cron] WhatsApp não conectado. Pulei envio para parcela', item.id)
+            }
+          }
+        }
+      } else if (tipo === 'antecipado') {
+        // Parcelas vencendo em 'dias' dias a partir de hoje
+        for (let d = 1; d <= dias; d++) {
+          const dataAlvo = new Date()
+          dataAlvo.setDate(dataAlvo.getDate() + d)
+          const dataStr = dataAlvo.toISOString().split('T')[0]
+
+          const { data: vencendoNaData, error: error1 } = await supabase
+            .from('instalments')
+            .select('*')
+            .eq('status', 'ativo')
+            .lte('due_date', dataStr)
+            .gte('due_date', dataStr)
+
+          if (error1) {
+            console.error('[cron] erro ao buscar vencendo na data:', error1.message)
+            continue
+          }
+
+          if (vencendoNaData && vencendoNaData.length > 0) {
+            for (const item of vencendoNaData) {
+              const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
+              if (jaEnviou) continue
+
+              const { data: cliente, error: error2 } = await supabase
+                .from('clientes')
+                .select('nome, email, telefone')
+                .eq('id', item.clientId)
+                .single()
+
+              const { data: contrato, error: error3 } = await supabase
+                .from('contratos')
+                .select('principal, installmentsCount, rate')
+                .eq('id', item.contractId)
+                .single()
+
+              if (error2 || error3 || !cliente || !contrato) continue
+
+              const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
+              const mensagem = gerarMensagem(tipo, {
+                cliente: cliente.nome,
+                valor,
+                parcela: item.number.toString(),
+                contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
+                vencimento: item.dueDate,
+                dias: d.toString(),
+                empresa: '',
+              })
+
+              if (connected && sock) {
+                const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+                const number = digits.startsWith('55') ? digits : `55${digits}`
+
+                if (digits.length >= 10) {
+                  try {
+                    const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                    await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
+                    console.log(`[cron] lembrete ${tipo} (em ${d} dias) enviado para parcela ${item.id}`)
+                  } catch (sendError) {
+                    console.error('[cron] erro ao enviar mensagem:', sendError.message)
+                  }
+                }
+              } else {
+                console.log('[cron] WhatsApp não conectado. Pulei envio para parcela', item.id)
+              }
+            }
+          }
+        }
+      } else if (tipo === 'atrasado') {
+        // Parcelas já em atraso (vencimento passado)
+        const { data: atrasadas, error: error1 } = await supabase
+          .from('instalments')
+          .select('*')
+          .eq('status', 'ativo')
+          .lt('due_date', new Date().toISOString().split('T')[0])
+
+        if (error1) {
+          console.error('[cron] erro ao buscar atrasadas:', error1.message)
+          continue
+        }
+
+        if (atrasadas && atrasadas.length > 0) {
+          for (const item of atrasadas) {
             const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
             if (jaEnviou) continue
 
@@ -246,7 +558,7 @@ async function rotinaEnviosAutomaticos() {
               contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
               vencimento: item.dueDate,
               dias: '',
-              empresa: cliente.email ? 'FayPagament' : '',
+              empresa: '',
             })
 
             if (connected && sock) {
@@ -275,6 +587,7 @@ async function rotinaEnviosAutomaticos() {
 }
 
 // Agendar a rotina para rodar diariamente no horário configurado (padrão 09:00 do fuso de Brasília)
+// Nota: O node-cron usa o fuso horário do sistema. Em produção, certifique-se de que o TZ esteja definido.
 const TZ = process.env.TZ || 'America/Sao_Paulo'
 cron.schedule('0 9 * * *', rotinaEnviosAutomaticos, { TZ })
 
