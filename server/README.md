@@ -17,7 +17,7 @@ Copie `server/.env.example` para `server/.env` e preencha:
 | `PORT` | Não | Porta HTTP. Padrão: `3001`. |
 | `ALLOWED_ORIGIN` | Sim em produção | Origem exata do front-end, sem barra final. Ex.: `https://faypagament.vercel.app`. |
 | `SUPABASE_URL` | Sim | URL do projeto Supabase. |
-| `SUPABASE_ANON_KEY` | Sim | Chave anon/publishable do Supabase. Usada para validar o token e consultar `profiles.is_master`. |
+| `SUPABASE_ANON_KEY` | Sim | Chave publicável (sb_publishable_...) ou anon legada. Usada para validar o token e consultar `profiles.is_master`. Nunca use `service_role`. |
 | `WHATSAPP_AUTH_DIR` | Recomendado | Diretório persistente da sessão Baileys. Padrão: `server/auth_info`. Em VPS, use um caminho absoluto, ex.: `/var/lib/faypagament/whatsapp-auth`. |
 
 Nunca use a chave `service_role` no servidor. Nenhuma chave fica escrita no código.
@@ -50,13 +50,23 @@ pm2 restart faypagament-whatsapp --update-env
 
 | Método | Rota | Autenticação | Finalidade |
 |---|---|---|---|
-| GET | `/api/health` | Pública | Verificação de saúde. |
-| GET | `/api/whatsapp/status` | Pública | Estado da conexão e QR. Não retorna telefone nem dados de clientes. |
-| POST | `/api/whatsapp/start` | Bearer + master | Inicia a sessão e gera um novo QR, se necessário. |
+| GET | `/api/health` | Pública | Verificação simples de disponibilidade. |
+| GET | `/api/whatsapp/status` | Bearer + master | Estado, QR e erro da sessão. O QR nunca é público. |
+| POST | `/api/whatsapp/start` | Bearer + master | Inicia/reinicia a sessão e gera um QR, se necessário. |
 | POST | `/api/whatsapp/logout` | Bearer + master | Encerra a sessão e apaga o diretório de autenticação. |
 | POST | `/api/whatsapp/send` | Bearer + master | Envia `{ "to": "DDDNUMERO", "message": "texto" }`. |
 
-As rotas protegidas exigem `Authorization: Bearer <access_token>` de um usuário com `profiles.is_master = true`. O token é validado com `supabase.auth.getUser`.
+As rotas de status, QR, conexão e envio exigem `Authorization: Bearer <access_token>` de um usuário com `profiles.is_master = true`. O token é validado com `supabase.auth.getUser`. O QR é informação de pareamento e nunca deve ficar em endpoint público.
+
+## Conexão com o painel Vercel
+
+No projeto Vercel `faypagament`, configure a variável de ambiente:
+
+```env
+VITE_WHATSAPP_API_URL=https://api.seudominio.com
+```
+
+Use somente a origem pública HTTPS da API (sem acrescentar `/api`). Configure no servidor `ALLOWED_ORIGIN=https://faypagament.vercel.app`. Depois de salvar a variável na Vercel, gere um novo deployment de produção.
 
 ## Operação
 
