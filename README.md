@@ -68,12 +68,12 @@ Endpoints da API (todos sob `/api`, com proxy do Vite):
 | Método | Rota | Finalidade |
 |---|---|---|
 | GET | `/api/health` | checagem de saúde |
-| GET | `/api/whatsapp/status` | estado, QR, número e último erro |
+| GET | `/api/health` | disponibilidade da API |\n| GET | `/api/whatsapp/status` | estado, QR e erro (somente usuário master autenticado) |
 | POST | `/api/whatsapp/start` | solicita nova sessão/QR |
 | POST | `/api/whatsapp/send` | envia `{ to, message }` |
 | POST | `/api/whatsapp/logout` | encerra e remove a sessão |
 
-Para expor a API fora do localhost, defina `FAY_WHATSAPP_TOKEN` e envie o header `x-api-key` com o mesmo valor. Para produção, use HTTPS e persista `server/auth_info` em volume/disco dedicado (ou troque por **Meta WhatsApp Cloud API** com token e número verificado).
+Em produção, hospede a API Node/Baileys em uma VPS (ela precisa permanecer ativa e manter a sessão em disco; não execute esse processo como função serverless da Vercel). Configure `VITE_WHATSAPP_API_URL` no projeto Vercel com a URL HTTPS pública da API. No `server/.env`, defina `ALLOWED_ORIGIN=https://faypagament.vercel.app`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (chave publicável/anon; nunca `service_role`) e `WHATSAPP_AUTH_DIR` em armazenamento persistente. O endpoint de status que contém o QR e as ações de conexão/envio exigem usuário autenticado no Supabase com `profiles.is_master=true`.
 
 ## Supabase (banco + autenticação)
 

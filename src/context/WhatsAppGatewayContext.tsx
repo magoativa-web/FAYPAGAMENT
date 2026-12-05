@@ -12,7 +12,11 @@ import { useData } from '../store/DataContext'
 import { supabase } from '../lib/supabase'
 
 const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim().replace(/\/+$/, '')
-const API_BASE = API_URL ? `${API_URL}/api/whatsapp` : ''
+const API_BASE = API_URL
+  ? `${API_URL}/api/whatsapp`
+  : import.meta.env.DEV
+    ? '/api/whatsapp'
+    : ''
 
 interface GatewayStatus {
   connected: boolean
@@ -79,9 +83,16 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       setChecked(true)
       return
     }
+    const headers = await authHeaders()
+    if (!headers.Authorization) {
+      setAvailable(false)
+      setStatus(EMPTY_STATUS)
+      setChecked(true)
+      return
+    }
     try {
       const response = await fetch(`${API_BASE}/status`, {
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...headers },
       })
       if (!response.ok) throw new Error('API indisponível')
       const data = (await response.json()) as Partial<GatewayStatus>

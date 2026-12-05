@@ -17,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: path.join(__dirname, '.env') })
 
 const PORT = Number(process.env.PORT || 3001)
-const ALLOWED_ORIGIN = (process.env.ALLOWED_ORIGIN || '').trim().replace(/\/+$/, '')
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGIN || '').split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim()
 const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim()
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR?.trim()
@@ -38,6 +38,12 @@ let phone = null
 let lastError = null
 let reconnectAttempts = 0
 let manualLogout = false
+let reconnectTimer = null
+
+function clearReconnect() {
+  if (reconnectTimer) clearTimeout(reconnectTimer)
+  reconnectTimer = null
+}
 
 // ---------- CORS restrito à origem do front-end configurada em ALLOWED_ORIGIN.
 // Requisições sem Origin (curl, health check, proxy interno) continuam permitidas.
@@ -45,7 +51,7 @@ app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true)
-      if (ALLOWED_ORIGIN && origin === ALLOWED_ORIGIN) return callback(null, true)
+      if (ALLOWED_ORIGINS.has(origin)) return callback(null, true)
       return callback(null, false)
     },
     methods: ['GET', 'POST', 'OPTIONS'],
@@ -59,7 +65,7 @@ app.use(express.json({ limit: '64kb' }))
 async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(header)
-  if (!match) return res.status(4101).json({ ok: false, error: 'Token ausente.' })
+  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
 
   const token = match[1].trim()
   try {
@@ -94,16 +100,20 @@ async function authenticateToken(req, res, next) {
   }
 }
 
-// ---------- Status público (sem autenticação) ----------
+// ---------- Status privado: o QR é uma credencial temporária de pareamento ----------
 
-/** Retorna apenas o estado, sem telefone nem dados de clientes. */
-function statusPublico() {
-  return { conectado: connected, estado: connected ? 'conectado' : 'desconectado' }
+function statusPrivado() {
+  return { connected, connecting, qr, lastError }
 }
 
-// Rota pública: apenas estado
-app.get('/api/whatsapp/status', (_req, res) => {
-  res.json(statusPublico())
+// Health check público: não revela QR, número ou estado da sessão.
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true })
+})
+
+// O status e o QR só podem ser consultados por um usuário master autenticado.
+app.get('/api/whatsapp/status', authenticateToken, (_req, res) => {
+  res.json(statusPrivado())
 })
 
 // Rotas protegidas: exigem Bearer + is_master
@@ -112,7 +122,7 @@ app.post('/api/whatsapp/start', authenticateToken, async (_req, res) => {
   reconnectAttempts = 0
   clearReconnect()
   if (!sock && !connecting) await startSocket()
-  res.json(statusPublico())
+  res.json(statusPrivado())
 })
 
 app.post('/api/whatsapp/logout', authenticateToken, async (_req, res) => {
@@ -125,7 +135,9 @@ app.post('/api/whatsapp/send', authenticateToken, async (req, res) => {
     return res.status(503).json({ ok: false, error: 'O WhatsApp não está conectado.' })
   }
 
-  const { telefone, mensagem } = req.body || {}
+  const body = req.body || {}
+  const telefone = body.telefone ?? body.to
+  const mensagem = body.mensagem ?? body.message
   if (!telefone) {
     return res.status(400).json({ ok: false, error: 'Telefone é obrigatório.' })
   }
@@ -312,48 +324,6 @@ async function stopSocket() {
   qr = null
   phone = null
   lastError = null
-}
-
-// ---------- Message templates já definidos em seed.ts ----------
-
-const TEMPLATES = {
-  reminder: (vars) =>
-    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.\n${vars.empresa}`,
-
-  dueToday: (vars) =>
-    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!\n${vars.empresa}`,
-
-  overdue: (vars) =>
-    `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.\n${vars.empresa}`,
-}
-
-// ---------- Verifica se já enviou mensagem para esta parcela neste dia ----------
-
-async function jaEnviouHoje(supabase, parcelaId, tipo, usuarioId) {
-  const { data } = await supabase
-    .from('envios_lembretes')
-    .select('id')
-    .eq('parcela_id', parcelaId)
-    .eq('tipo', tipo)
-    .eq('usuario_id', usuarioId)
-    .maybeSingle()
-  return data ? true : false
-}
-
-// ---------- Registra o envio de lembrete ----------
-
-async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
-  await supabase.from('envios_lembretes').insert({
-    parcela_id: parcelaId,
-    tipo,
-    usuario_id: usuarioId,
-  })
-}
-
-// ---------- Gera a mensagem substituindo as variáveis ----------
-
-function gerarMensagem(tipo, vars) {
-  return TEMPLATES[tipo]?(vars) || ''
 }
 
 // ---------- Rotina diária de envio de lembretes automáticos ----------
@@ -595,7 +565,7 @@ console.log(`[cron] Rotina de envios automáticos agendada para as 09:00 (fuso $
 
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`[whatsapp] API ouvindo em http://0.0.0.0:${PORT}`)
-  if (!ALLOWED_ORIGIN) {
+  if (ALLOWED_ORIGINS.size === 0) {
     console.warn('[whatsapp] ALLOWED_ORIGIN não definido: requisições de navegador serão bloqueadas pelo CORS.')
   }
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
