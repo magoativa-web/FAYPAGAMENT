@@ -59,7 +59,7 @@ app.use(express.json({ limit: '64kb' }))
 async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(header)
-  if (!match) return res.status(4101).json({ ok: false, error: 'Token ausente.' })
+  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
 
   const token = match[1].trim()
   try {
@@ -94,16 +94,20 @@ async function authenticateToken(req, res, next) {
   }
 }
 
-// ---------- Status público (sem autenticação) ----------
+// ---------- Status privado: o QR é uma credencial temporária de pareamento ----------
 
-/** Retorna apenas o estado, sem telefone nem dados de clientes. */
-function statusPublico() {
-  return { conectado: connected, estado: connected ? 'conectado' : 'desconectado' }
+function statusPrivado() {
+  return { connected, connecting, qr, lastError }
 }
 
-// Rota pública: apenas estado
-app.get('/api/whatsapp/status', (_req, res) => {
-  res.json(statusPublico())
+// Health check público: não revela QR, número ou estado da sessão.
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true })
+})
+
+// O status e o QR só podem ser consultados por um usuário master autenticado.
+app.get('/api/whatsapp/status', authenticateToken, (_req, res) => {
+  res.json(statusPrivado())
 })
 
 // Rotas protegidas: exigem Bearer + is_master
@@ -112,7 +116,7 @@ app.post('/api/whatsapp/start', authenticateToken, async (_req, res) => {
   reconnectAttempts = 0
   clearReconnect()
   if (!sock && !connecting) await startSocket()
-  res.json(statusPublico())
+  res.json(statusPrivado())
 })
 
 app.post('/api/whatsapp/logout', authenticateToken, async (_req, res) => {
@@ -125,7 +129,9 @@ app.post('/api/whatsapp/send', authenticateToken, async (req, res) => {
     return res.status(503).json({ ok: false, error: 'O WhatsApp não está conectado.' })
   }
 
-  const { telefone, mensagem } = req.body || {}
+  const body = req.body || {}
+  const telefone = body.telefone ?? body.to
+  const mensagem = body.mensagem ?? body.message
   if (!telefone) {
     return res.status(400).json({ ok: false, error: 'Telefone é obrigatório.' })
   }
