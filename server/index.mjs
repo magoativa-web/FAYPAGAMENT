@@ -184,7 +184,7 @@ async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
 // ---------- Gera a mensagem substituindo as variáveis ----------
 
 function gerarMensagem(tipo, vars) {
-  return TEMPLATES[tipo]?(vars) || ''
+ return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
 }
 
 // ---------- Função startSocket: inicializa a sessão Baileys ----------
