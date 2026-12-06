@@ -15,6 +15,16 @@ const plans:Plan[] = [
 ]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 
+function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'} {
+  const now=Date.now()
+  const trial=row.plan_status==='trial'
+  const expiryValue=trial ? row.trial_ends_at : row.plan_expires_at
+  const expiry=expiryValue ? new Date(expiryValue).getTime() : 0
+  if(row.plan_status==='expired' || !expiry || expiry<=now) return {label:'Vencido',tone:'expired'}
+  if(trial || expiry-now<=3*24*60*60*1000) return {label:trial?'Em teste':'A vencer',tone:'attention'}
+  return {label:'Ativo',tone:'active'}
+}
+
 export function PainelMaster(): ReactNode {
   const { referralCode } = useAuth()
   const [copied, setCopied] = useState(false)
@@ -93,9 +103,10 @@ export function PainelMaster(): ReactNode {
       <CardHeading title="Clientes e assinaturas" subtitle="Contas cadastradas, períodos de teste e vencimentos." />
       {error?<p className="master-error">{error}</p>:null}
       {loading?<p className="master-empty">Carregando cadastros...</p>:rows.length===0?<p className="master-empty">Ainda não há clientes cadastrados. Os novos cadastros aparecerão aqui.</p>:(
-        <div className="table-wrap"><table className="table master-table"><thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th>Cadastro</th><th>Vencimento</th><th>Ações</th></tr></thead>
+        <div className="table-wrap"><table className="table master-table"><thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th>Cadastro</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead>
           <tbody>{rows.map(row=><tr key={row.id}>
             <td><strong>{row.nome||'—'}</strong></td><td>{row.whatsapp||'—'}</td><td>{row.email||'—'}</td><td>{date(row.created_at)}</td><td>{date(row.plan_expires_at??row.trial_ends_at)}</td>
+            <td><span className={`master-status master-status--${subscriberStatus(row).tone}`}>{subscriberStatus(row).label}</span></td>
             <td className="master-actions-cell">
               <div className="master-action-icons">
                 <button type="button" className="master-action-icon master-action-icon--edit" title="Editar" aria-label="Editar" disabled={busy===row.id} onClick={()=>void edit(row)}><Pencil size={17}/></button>
