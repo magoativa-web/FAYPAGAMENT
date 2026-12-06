@@ -6,7 +6,8 @@ import { useAuth } from '../context/AuthContext'
 export function PainelMaster(): ReactNode {
   const { referralCode } = useAuth()
   const [copied, setCopied] = useState(false)
-  const link = `${window.location.origin}/cadastro?ref=${referralCode ?? ''}`
+  const OFFICIAL_SITE_URL = 'https://faypagament.site'
+  const link = `${OFFICIAL_SITE_URL}/cadastro?ref=${referralCode ?? ''}`
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 1800) } catch { setCopied(false) }
   }
