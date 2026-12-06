@@ -18,6 +18,8 @@ export function seedDb(): Db {
       phone: '',
       email: '',
       address: '',
+      city: '',
+      profileImage: '',
       defaultRate: 0,
       defaultFine: 0,
       defaultDailyInterest: 0,
