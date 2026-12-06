@@ -75,7 +75,7 @@ const STATUS_FILTERS = [
 ]
 
 export function Contratos(): ReactNode {
-  const { db, saveContract, cancelContract, deleteContract } = useData()
+  const { db, saveContract, renewContract, cancelContract, deleteContract } = useData()
   const { push } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
@@ -86,6 +86,7 @@ export function Contratos(): ReactNode {
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Contract | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Contract | null>(null)
+  const [renewTarget, setRenewTarget] = useState<Contract | null>(null)
   const [chargeTarget, setChargeTarget] = useState<Installment | null>(null)
   const [error, setError] = useState('')
   const [form, setForm] = useState<ContractForm>({
@@ -226,6 +227,18 @@ export function Contratos(): ReactNode {
     push(`Contrato criado com ${count} parcelas de ${brl(totals.installment)}.`, 'success')
     setFormOpen(false)
     setDetailsId(contract.id)
+  }
+
+  const confirmRenew = () => {
+    if (!renewTarget) return
+    const renewed = renewContract(renewTarget.id)
+    if (renewed) {
+      setDetailsId(renewed.id)
+      push('Dívida renovada. Novo vencimento em 30 dias.', 'success')
+    } else {
+      push('Não foi possível renovar: não há saldo em aberto.', 'error')
+    }
+    setRenewTarget(null)
   }
 
   const confirmCancel = () => {
@@ -519,6 +532,9 @@ export function Contratos(): ReactNode {
         footer={
           details ? (
             <div className="contract-detail-actions">
+              {details.derived === 'atrasado' ? (
+                <Button variant="secondary" className="contract-detail-actions__renew" onClick={() => setRenewTarget(details.contract)}>Renovar dívida por 30 dias</Button>
+              ) : null}
               {details.next ? (
                 <Button className="contract-detail-actions__charge" icon={<MessageCircle size={16} />} onClick={() => setChargeTarget(details.next ?? null)}>Cobrar parcela</Button>
               ) : null}
@@ -567,6 +583,17 @@ export function Contratos(): ReactNode {
               <div><span>Multa / mora</span><strong>{details.contract.finePercent}% / {details.contract.dailyInterest}% ao dia</strong></div>
             </div>
 
+            {details.contract.termText ? (
+              <div className="contract-term">
+                <CardHeading title="Termo de renovação" subtitle="Registro das condições desta renovação" />
+                <pre>{details.contract.termText}</pre>
+              </div>
+            ) : (
+              <div className="contract-term contract-term--notice">
+                <strong>Termo do contrato</strong>
+                <p>O contrato registra valor, taxa, vencimentos e condições de atraso. Qualquer renovação com nova taxa depende de concordância expressa e de condições juridicamente válidas.</p>
+              </div>
+            )}
             <CardHeading title="Cronograma de parcelas" subtitle="Acompanhe o status de cada vencimento" />
             <div className="table-wrap">
               <table className="table table--compact">
