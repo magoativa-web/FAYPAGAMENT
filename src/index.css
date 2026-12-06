@@ -1814,3 +1814,24 @@ svg { flex: none; }
 .master-action-icon--renew { color:#34d399; background:rgba(16,185,129,.13); border-color:rgba(52,211,153,.2); }
 .master-action-icon--message { color:#4ade80; background:rgba(34,197,94,.13); border-color:rgba(74,222,128,.2); }
 .master-action-icon--delete { color:#fb7185; background:rgba(244,63,94,.13); border-color:rgba(251,113,133,.2); }
+
+
+/* Tabela do Painel Master: largura total e status da assinatura */
+.master-subscribers .table-wrap { width:100%; }
+.master-table { width:100%; min-width:1040px; table-layout:fixed; }
+.master-table th:nth-child(1), .master-table td:nth-child(1) { width:18%; }
+.master-table th:nth-child(2), .master-table td:nth-child(2) { width:13%; }
+.master-table th:nth-child(3), .master-table td:nth-child(3) { width:25%; }
+.master-table th:nth-child(4), .master-table td:nth-child(4) { width:11%; }
+.master-table th:nth-child(5), .master-table td:nth-child(5) { width:11%; }
+.master-table th:nth-child(6), .master-table td:nth-child(6) { width:10%; }
+.master-table th:nth-child(7), .master-table td:nth-child(7) { width:12%; }
+.master-table td { overflow-wrap:anywhere; }
+.master-table th:last-child, .master-table td:last-child { text-align:right; padding-right:8px; }
+.master-actions-cell { min-width:0; }
+.master-action-icons { justify-content:flex-end; }
+.master-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
+.master-status::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.master-status--active { color:#34d399; background:rgba(16,185,129,.13); }
+.master-status--attention { color:#f59e0b; background:rgba(245,158,11,.14); }
+.master-status--expired { color:#fb7185; background:rgba(244,63,94,.14); }
