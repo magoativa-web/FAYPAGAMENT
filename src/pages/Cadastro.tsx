@@ -108,7 +108,7 @@ export function Cadastro(): ReactNode {
               </div>
               <span className="login-eyebrow">Cadastro</span>
               <h2>Criar conta</h2>
-              <p className="login-subtitle">Preencha os dados abaixo para criar sua conta.</p>
+              <p className="login-subtitle">Preencha os dados abaixo e comece seu teste grátis de 3 dias.</p>
 
               <form onSubmit={handleSubmit} className="cadastro-form">
                 <Field label="Nome completo" required htmlFor="cad-nome">
