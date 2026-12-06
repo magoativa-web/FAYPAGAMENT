@@ -247,7 +247,7 @@ export function Contratos(): ReactNode {
       <section className="stats-grid">
         <StatCard label="Carteira em aberto" value={brl(totalPortfolio(db.contracts, db.installments))} icon={<Wallet size={18} />} tone="emerald" hint={`${active.length} contratos em andamento`} />
         <StatCard label="Ticket médio" value={brl(averageTicket)} icon={<TrendingUp size={18} />} tone="blue" hint="Valor médio emprestado" />
-        <StatCard label="Taxa média" value={`${averageRate.toFixed(1).replace('.', ',')}% a.m.`} icon={<Percent size={18} />} tone="gold" hint="Juros dos contratos ativos" />
+        <StatCard label="Juros médios totais" value={`${averageRate.toFixed(1).replace('.', ',')}%` } icon={<Percent size={18} />} tone="gold" hint="Juros dos contratos ativos" />
         <StatCard label="Contratos em atraso" value={String(overdue.length)} icon={<CalendarClock size={18} />} tone="red" hint={overdue.length ? 'Priorize a régua de cobrança' : 'Nenhuma parcela atrasada'} />
       </section>
 
