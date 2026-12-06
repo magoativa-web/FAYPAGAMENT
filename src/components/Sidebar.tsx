@@ -9,7 +9,7 @@ import { ConfirmDialog } from './Modal'
 import { IconButton } from './ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
-import { MAIN_NAV, WHATSAPP_NAV, CONFIG_NAV } from '../data/navigation'
+import { MAIN_NAV, WHATSAPP_NAV, PLAN_NAV, CONFIG_NAV } from '../data/navigation'
 import { classNames } from '../lib/format'
 import { installmentStatus } from '../lib/loan'
 
@@ -75,6 +75,16 @@ export function Sidebar({
               <span>{WHATSAPP_NAV.label}</span>
             </NavLink>
           )}
+
+          <NavLink
+            key={PLAN_NAV.to}
+            to={PLAN_NAV.to}
+            className={navClass}
+            onClick={onNavigate}
+          >
+            <PLAN_NAV.icon size={18} strokeWidth={1.9} />
+            <span>{PLAN_NAV.label}</span>
+          </NavLink>
 
           <NavLink
             key={CONFIG_NAV.to}
