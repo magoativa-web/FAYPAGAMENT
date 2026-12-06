@@ -3,6 +3,7 @@ import { Check, Copy, CreditCard, QrCode, ShieldCheck } from 'lucide-react'
 import { Button, PageTitle } from '../components/ui'
 import { Modal } from '../components/Modal'
 import { brl } from '../lib/format'
+import { PlanStatusBanner } from '../components/PlanStatusBanner'
 
 const PLANS = [
   { id: 'mensal', name: 'Mensal', period: '1 mês', months: 1, price: 59.90, description: 'Acesso por 1 mês' },
@@ -36,6 +37,7 @@ export function MeuPlano(): ReactNode {
         title="Meu plano"
         subtitle="Escolha o período de acesso ao FayPagament. A vigência será acrescentada após a confirmação do pagamento."
       />
+      <PlanStatusBanner />
 
       <div className="plan-grid">
         {PLANS.map((plan) => (
