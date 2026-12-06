@@ -635,8 +635,6 @@ svg { flex: none; }
 .wa-connect-card__title { display: block; margin-top: 15px; font-family: var(--font-display); font-size: 17px; letter-spacing: -0.02em; }
 .wa-connect-card p { margin-top: 6px; font-size: 11.5px; color: #b8ddcc; max-width: 340px; }
 .wa-connect-card__actions { display: flex; align-items: center; gap: 10px; margin-top: 17px; position: relative; flex-wrap: wrap; }
-.wa-connect-card__actions .btn--primary { background: #fff; color: #065f46; box-shadow: none; }
-.wa-connect-card__actions .btn--primary:hover { background: #ecfdf5; }
 .wa-connect-card__secondary { font-size: 11.5px; color: #bdf0dc; font-weight: 600; }
 .wa-connect-card__secondary:hover { color: #fff; }
 .steps-card { padding: 18px; }
@@ -683,17 +681,18 @@ svg { flex: none; }
 .btn--sm { min-height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: 9px; }
 .btn--lg { min-height: 46px; padding: 0 20px; font-size: 13.5px; }
 .btn--block { width: 100%; }
-.btn--primary { background: linear-gradient(135deg, #059669, #10b981); color: #fff; box-shadow: var(--shadow-brand); }
-.btn--primary:hover:not(:disabled) { box-shadow: 0 16px 34px -16px rgba(16, 185, 129, 0.8); }
+.btn--primary { background: #064e3b; color: #fff; border-color: #064e3b; box-shadow: 0 8px 18px -12px rgba(6, 78, 59, 0.85); }
+.btn--primary:hover:not(:disabled) { background: #043d2f; border-color: #043d2f; box-shadow: 0 10px 22px -12px rgba(6, 78, 59, 0.9); }
 .btn--secondary { background: var(--surface-2); border-color: var(--border-strong); color: var(--text-primary); }
 .btn--secondary:hover:not(:disabled) { border-color: var(--emerald); }
 .btn--ghost { background: transparent; color: var(--text-secondary); }
 .btn--ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text-primary); }
-.btn--soft { background: var(--emerald-soft); color: var(--emerald-bright); border-color: rgba(16, 185, 129, 0.22); }
-.btn--soft:hover:not(:disabled) { background: rgba(16, 185, 129, 0.18); }
+.btn--soft { background: #064e3b; color: #fff; border-color: #064e3b; }
+.btn--soft:hover:not(:disabled) { background: #043d2f; border-color: #043d2f; }
 .btn--danger { background: var(--red-soft); color: var(--red); border-color: rgba(248, 113, 113, 0.28); }
 .btn--danger:hover:not(:disabled) { background: rgba(248, 113, 113, 0.18); }
-.btn--gold { background: linear-gradient(135deg, #b97a1e, #e9b964); color: #fff; box-shadow: 0 14px 30px -18px rgba(233, 185, 100, 0.8); }
+.btn--gold { background: #064e3b; color: #fff; border-color: #064e3b; box-shadow: 0 8px 18px -12px rgba(6, 78, 59, 0.85); }
+.btn--gold:hover:not(:disabled) { background: #043d2f; border-color: #043d2f; }
 .btn--danger-text { color: var(--red); }
 
 .icon-btn {
