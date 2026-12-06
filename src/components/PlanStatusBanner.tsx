@@ -24,5 +24,5 @@ export function PlanStatusBanner(): ReactNode {
   const message = days < 0 ? 'Plano vencido' : days === 0 ? 'Vence hoje' : days === 1 ? 'Vence em 1 dia' : `Vence em ${days} dias`
   const show = trial || (days >= 0 && days <= 3)
   if (!show) return null
-  return <div className={`plan-status ${days <= 0 ? 'plan-status--urgent' : 'plan-status--warning'}`}><Clock3 size={18}/><div><strong>{trial ? 'Período atual de teste' : 'Período atual do plano'} — {message}</strong><span>{trial ? 'Teste grátis de 3 dias' : 'Vencimento'}: {date}</span></div><Button size="sm" onClick={() => navigate('/meu-plano')}>Renovar plano</Button></div>
+  return <div className={`plan-status ${days <= 0 ? 'plan-status--urgent' : 'plan-status--warning'}`}><Clock3 size={18}/><div><strong>{trial ? 'Período atual de teste' : 'Período atual do plano'} — {message}</strong><span>{trial ? 'Teste grátis de 3 dias' : 'Vencimento'}: {date}</span></div><Button variant="primary" size="sm" onClick={() => navigate('/meu-plano')}>Renovar plano</Button></div>
 }
