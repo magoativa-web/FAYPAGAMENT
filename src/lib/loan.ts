@@ -48,11 +48,11 @@ export function contractTotals(
   installmentsCount: number,
   frequency: Frequency,
   periodDays?: number,
+  interestMode: 'total' | 'monthly' = 'total',
 ): { total: number; interest: number; installment: number } {
-  // A taxa informada representa os juros totais do contrato, independentemente do prazo.
-  void frequency
-  void periodDays
-  const interest = round2(principal * (rate / 100))
+  // Contratos novos usam taxa fixa total; contratos antigos preservam a taxa mensal original.
+  const months = monthsPerInstallment(frequency, periodDays) * installmentsCount
+  const interest = round2(principal * (rate / 100) * (interestMode === 'monthly' ? months : 1))
   const rawTotal = round2(principal + interest)
   const installment = round2(rawTotal / Math.max(installmentsCount, 1))
   const total = round2(installment * installmentsCount)
@@ -62,7 +62,7 @@ export function contractTotals(
 export function buildInstallments(
   contract: Pick<
     Contract,
-    'id' | 'firstDueDate' | 'frequency' | 'periodDays' | 'installmentsCount' | 'principal' | 'rate'
+    'id' | 'firstDueDate' | 'frequency' | 'periodDays' | 'installmentsCount' | 'principal' | 'rate' | 'interestMode'
   >,
 ): Installment[] {
   const { installment } = contractTotals(
@@ -71,6 +71,7 @@ export function buildInstallments(
     contract.installmentsCount,
     contract.frequency,
     contract.periodDays,
+    contract.interestMode ?? 'monthly',
   )
   return Array.from({ length: contract.installmentsCount }, (_, index) => ({
     id: `${contract.id}-p${index + 1}`,
@@ -117,6 +118,7 @@ export function contractTotalValue(contract: Contract): number {
     contract.installmentsCount,
     contract.frequency,
     contract.periodDays,
+    contract.interestMode ?? 'monthly',
   ).total
 }
 
