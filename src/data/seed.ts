@@ -40,11 +40,24 @@ export function seedDb(): Db {
       },
       collectionRules: [],
       customMessages: [
-        { id: 'msg-tomorrow', title: 'Pagamento amanhã', text: 'Olá, {cliente}! Passando para lembrar que seu pagamento de {valor} vence amanhã ({vencimento}). Qualquer dúvida, estamos à disposição. {empresa}' },
-        { id: 'msg-today', title: 'Pagamento é hoje', text: 'Olá, {cliente}! Seu pagamento de {valor} vence hoje ({vencimento}). Conte com a gente! {empresa}' },
-        { id: 'msg-paid', title: 'Pagamento confirmado', text: 'Olá, {cliente}! Confirmamos o recebimento do seu pagamento de {valor}. Obrigado! {empresa}' },
+        { id: 'msg-daily-balance', title: 'Cobrança diária com parcelas acumuladas', text: 'Olá, {cliente}, {saudacao}!\n\nAté hoje você tem {parcelasPendentes} parcela(s) pendente(s), no total de {valorPendente}.\n{detalheParcelas}\n\nVocê já pagou {parcelasPagas} de {totalParcelas} parcelas deste contrato. Se já realizou o pagamento, por favor desconsidere esta mensagem.\n{empresa}' },
+        { id: 'msg-before-3', title: 'Aviso 3 dias antes do vencimento', text: 'Olá, {cliente}, {saudacao}! Passando para lembrar que sua parcela de {valorParcela} vence em 3 dias, no dia {vencimento}. {empresa}' },
+        { id: 'msg-before-2', title: 'Aviso 2 dias antes do vencimento', text: 'Olá, {cliente}, {saudacao}! Seu vencimento está chegando: a parcela de {valorParcela} vence em 2 dias, no dia {vencimento}. {empresa}' },
+        { id: 'msg-due-today', title: 'Parcela vence hoje', text: 'Olá, {cliente}, {saudacao}! Hoje vence sua parcela de {valorParcela}, referente ao contrato {contrato}. Se já pagou, agradecemos e pode desconsiderar este aviso. {empresa}' },
+        { id: 'msg-overdue-balance', title: 'Parcelas em atraso', text: 'Olá, {cliente}, {saudacao}! Identificamos {parcelasPendentes} parcela(s) pendente(s), somando {valorPendente}.\n{detalheParcelas}\nVocê já pagou {parcelasPagas} de {totalParcelas} parcelas. Se precisar conversar, estamos à disposição. {empresa}' },
+        { id: 'msg-payment-received', title: 'Confirmação de recebimento', text: 'Olá, {cliente}, {saudacao}! Recebemos {valorRecebido}. Obrigado pelo pagamento! Agora constam {parcelasPagas} parcelas pagas e {parcelasPendentes} pendentes. {empresa}' },
+        { id: 'msg-tomorrow', title: 'Pagamento amanhã', text: 'Olá, {cliente}, {saudacao}! Passando para lembrar que sua parcela de {valorParcela} vence amanhã ({vencimento}). {empresa}' },
       ],
-      automations: [],
+      automations: [
+        { id: 'auto-daily-balance', name: 'Cobrança diária com saldo acumulado', enabled: false, paymentFrequency: 'diaria', intervalDays: 1, trigger: 'due', daysOffset: 0, time: '09:00', messageId: 'msg-daily-balance' },
+        { id: 'auto-15-before-3', name: 'Quinzenal — aviso 3 dias antes', enabled: false, paymentFrequency: 'quinzenal', intervalDays: 15, trigger: 'before', daysOffset: 3, time: '09:00', messageId: 'msg-before-3' },
+        { id: 'auto-15-before-2', name: 'Quinzenal — aviso 2 dias antes', enabled: false, paymentFrequency: 'quinzenal', intervalDays: 15, trigger: 'before', daysOffset: 2, time: '09:00', messageId: 'msg-before-2' },
+        { id: 'auto-15-due', name: 'Quinzenal — no vencimento', enabled: false, paymentFrequency: 'quinzenal', intervalDays: 15, trigger: 'due', daysOffset: 0, time: '09:00', messageId: 'msg-due-today' },
+        { id: 'auto-monthly-before-3', name: 'Mensal — aviso 3 dias antes', enabled: false, paymentFrequency: 'mensal', intervalDays: 30, trigger: 'before', daysOffset: 3, time: '09:00', messageId: 'msg-before-3' },
+        { id: 'auto-monthly-before-2', name: 'Mensal — aviso 2 dias antes', enabled: false, paymentFrequency: 'mensal', intervalDays: 30, trigger: 'before', daysOffset: 2, time: '09:00', messageId: 'msg-before-2' },
+        { id: 'auto-monthly-due', name: 'Mensal — no vencimento', enabled: false, paymentFrequency: 'mensal', intervalDays: 30, trigger: 'due', daysOffset: 0, time: '09:00', messageId: 'msg-due-today' },
+        { id: 'auto-overdue', name: 'Atrasos — acompanhamento diário', enabled: false, paymentFrequency: 'all', intervalDays: 1, trigger: 'after', daysOffset: 1, time: '09:00', messageId: 'msg-overdue-balance' },
+      ],
       lembretes: [
         {
           tipo: 'antecipado',
