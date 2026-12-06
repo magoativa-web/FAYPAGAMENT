@@ -7,7 +7,7 @@ import { useData } from '../store/DataContext'
 import { useToast } from './Toast'
 import { brl } from '../lib/format'
 import { dueDescription, formatDate, todayISO } from '../lib/dates'
-import { contractTotals, installmentStatus, lateCharges, PAYMENT_METHODS, remainingAmount } from '../lib/loan'
+import { installmentStatus, lateCharges, PAYMENT_METHODS, remainingAmount } from '../lib/loan'
 
 export function PaymentModal({
   installment,
@@ -26,7 +26,6 @@ export function PaymentModal({
   const [date, setDate] = useState(todayISO())
   const [method, setMethod] = useState<PaymentMethod>('PIX')
   const [note, setNote] = useState('')
-  const [interestOnly, setInterestOnly] = useState(false)
   const [error, setError] = useState('')
 
   const charges = useMemo(() => {
@@ -36,16 +35,7 @@ export function PaymentModal({
 
   const remaining = installment ? remainingAmount(installment) : 0
   const maxTotal = charges.total
-  const interestAmount = contract && installment && contract.rate > 0
-    ? Math.round((contractTotals(
-        contract.principal,
-        contract.rate,
-        contract.installmentsCount,
-        contract.frequency,
-        contract.periodDays,
-        contract.interestMode ?? 'monthly',
-      ).interest / contract.installmentsCount + Number.EPSILON) * 100) / 100
-    : 0
+
 
   useEffect(() => {
     if (!installment) return
@@ -53,7 +43,6 @@ export function PaymentModal({
     setDate(todayISO())
     setMethod('PIX')
     setNote('')
-    setInterestOnly(false)
     setError('')
   }, [charges.total, installment?.id])
 
@@ -67,10 +56,6 @@ export function PaymentModal({
       setError('Informe um valor recebido maior que zero.')
       return
     }
-    if (interestOnly && contract.rate <= 0) {
-      setError('Este contrato não possui juros para registrar uma baixa somente de juros.')
-      return
-    }
     if (parsed > maxTotal + 0.01) {
       setError(`O valor máximo para esta parcela é ${brl(maxTotal)}.`)
       return
@@ -80,8 +65,7 @@ export function PaymentModal({
       amount: Math.round(parsed * 100) / 100,
       date,
       method,
-      note: interestOnly ? [note, 'Baixa da parcela mediante pagamento somente dos juros'].filter(Boolean).join(' · ') : note,
-      interestOnly,
+      note,
     })
     push(`Recebimento de ${brl(parsed)} registrado para ${client.name.split(' ')[0]}.`, 'success')
     onClose()
@@ -151,16 +135,6 @@ export function PaymentModal({
 
       <div className="form-grid form-grid--2">
         <Field label="Valor recebido" htmlFor="payment-amount" required hint="Aceita pagamento parcial.">
-          {contract.rate > 0 ? (
-            <label className="payment-interest-option">
-              <input type="checkbox" checked={interestOnly} onChange={(event) => {
-                setInterestOnly(event.target.checked)
-                setAmount(event.target.checked ? interestAmount.toFixed(2) : maxTotal.toFixed(2))
-                setError('')
-              }} />
-              <span><strong>Receber somente os juros e dar baixa na parcela</strong><small>{brl(interestAmount)} · encerra esta parcela sem cobrar o principal dela</small></span>
-            </label>
-          ) : null}
           <div className="input-prefix">
             <span>R$</span>
             <Input
@@ -169,7 +143,6 @@ export function PaymentModal({
               min="0.01"
               step="0.01"
               value={amount}
-              disabled={interestOnly}
               onChange={(event) => setAmount(event.target.value)}
               autoFocus
             />
@@ -221,7 +194,7 @@ export function PaymentModal({
         <p className="form-error"><AlertCircle size={15} /> {error}</p>
       ) : (
         <p className="form-note">
-          <Ban size={14} /> {interestOnly ? 'A parcela será marcada como paga após o recebimento dos juros; o principal desta parcela será baixado.' : 'O status da parcela será atualizado automaticamente após a confirmação.'}
+          <Ban size={14} /> O recebimento será abatido do saldo da parcela; pagamentos parciais continuam em aberto até quitar o valor.
         </p>
       )}
     </Modal>
