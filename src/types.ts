@@ -31,6 +31,8 @@ export interface Contract {
   interestMode?: 'total' | 'monthly'
   installmentsCount: number
   frequency: Frequency
+  includeSaturday?: boolean
+  includeSunday?: boolean
   periodDays?: number
   firstDueDate: string
   finePercent: number
@@ -196,6 +198,8 @@ export interface ContractInput {
   rate: number
   installmentsCount: number
   frequency: Frequency
+  includeSaturday?: boolean
+  includeSunday?: boolean
   periodDays?: number
   firstDueDate: string
   finePercent: number
