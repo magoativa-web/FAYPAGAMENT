@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { MessageCircle, MoreHorizontal, Pencil, RefreshCw, Trash2, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { Button, Card, CardHeading, PageTitle } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
