@@ -467,6 +467,8 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           method: input.method,
           note: input.note,
           createdAt: timestampNow(),
+          interestOnly: input.interestOnly,
+          previousPaidAmount: installment.paidAmount,
         }
         const updatedInstallment: Installment = {
           ...installment,
@@ -504,7 +506,9 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           payments: prev.payments.filter((item) => item.id !== id),
           installments: prev.installments.map((item) => {
             if (item.id !== payment.installmentId) return item
-            const nextPaid = Math.max(0, Math.round((item.paidAmount - payment.amount + Number.EPSILON) * 100) / 100)
+            const nextPaid = payment.interestOnly
+              ? (payment.previousPaidAmount ?? 0)
+              : Math.max(0, Math.round((item.paidAmount - payment.amount + Number.EPSILON) * 100) / 100)
             return {
               ...item,
               paidAmount: nextPaid,
