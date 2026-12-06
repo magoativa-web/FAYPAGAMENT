@@ -396,6 +396,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       const id = uid('ct')
       const contract: Contract = {
         ...input,
+        interestMode: 'total',
         id,
         status: 'ativo',
         createdAt: timestampNow(),
