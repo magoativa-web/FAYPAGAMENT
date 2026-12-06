@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { Button } from './components/ui'
 import { AppLayout } from './components/AppLayout'
 import { Dashboard } from './pages/Dashboard'
@@ -19,7 +20,7 @@ import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute'
 
 import { useAuth } from './context/AuthContext'
 
-function MasterOnly({ children }: { children: React.ReactNode }) {
+function MasterOnly({ children }: { children: ReactNode }) {
   const { isMaster, loading } = useAuth()
   if (loading) return null
   return isMaster ? <>{children}</> : <Navigate to="/" replace />
