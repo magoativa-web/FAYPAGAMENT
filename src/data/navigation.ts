@@ -7,6 +7,7 @@ import {
   Wallet,
   MessageCircle,
   Settings,
+  CreditCard,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -31,6 +32,12 @@ export const WHATSAPP_NAV: NavEntry = {
   icon: MessageCircle,
 }
 
+export const PLAN_NAV: NavEntry = {
+  to: '/meu-plano',
+  label: 'Meu plano',
+  icon: CreditCard,
+}
+
 export const CONFIG_NAV: NavEntry = {
   to: '/configuracoes',
   label: 'Configurações',
@@ -40,6 +47,7 @@ export const CONFIG_NAV: NavEntry = {
 export const ALL_NAV: NavEntry[] = [
   ...MAIN_NAV,
   WHATSAPP_NAV,
+  PLAN_NAV,
   CONFIG_NAV,
 ]
 
