@@ -463,14 +463,17 @@ svg { flex: none; }
 .dropdown-wrap { position: relative; }
 .profile-btn {
   display: flex; align-items: center; gap: 9px;
+  max-width: min(260px, 34vw); min-width: 0;
   height: 44px; padding: 4px 8px 4px 4px;
   background: transparent; border: 1px solid var(--border); border-radius: 12px;
   color: var(--text-primary);
 }
 .profile-btn:hover { background: var(--surface-2); }
-.profile-btn__text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
+.profile-btn__text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow: hidden; text-align: left; line-height: 1.2; }
+.profile-btn__text strong, .profile-btn__text small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-btn__text strong { font-size: 12px; font-weight: 700; }
 .profile-btn__text small { font-size: 10.5px; color: var(--text-muted); }
+.profile-btn__chevron { flex: none; }
 .profile-btn__chevron { color: var(--text-subtle); }
 .dropdown {
   position: absolute; top: calc(100% + 12px); right: 0;
