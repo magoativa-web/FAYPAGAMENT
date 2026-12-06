@@ -1,7 +1,8 @@
-import type { Contract, Installment } from '../types'
+import type { Contract, Installment, Payment } from '../types'
 import { lateCharges } from './loan'
 import { brl } from './format'
 import { formatDate, todayISO } from './dates'
+import { remainingAmount } from './loan'
 
 export type TemplateKey = 'reminder' | 'dueToday' | 'overdue' | 'negotiation' | 'welcome' | 'receipt'
 
@@ -28,4 +29,50 @@ export function templateVariables(
 
 export function fillTemplate(template: string, variables: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? `{${key}}`)
+}
+
+export function greetingForHour(hour = new Date().getHours()): string {
+  if (hour >= 5 && hour < 12) return 'bom dia'
+  if (hour >= 12 && hour < 18) return 'boa tarde'
+  return 'boa noite'
+}
+
+/** Variáveis consolidadas para mensagens de cobrança por contrato. */
+export function collectionSummaryVariables(
+  clientName: string,
+  contract: Contract,
+  installments: Installment[],
+  payments: Payment[],
+  companyName: string,
+  referenceDate = todayISO(),
+  receivedAmount = 0,
+): Record<string, string> {
+  const related = installments
+    .filter((item) => item.contractId === contract.id)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number - b.number)
+  const pending = related.filter((item) => item.dueDate <= referenceDate && remainingAmount(item) > 0.009)
+  const paidCount = related.filter((item) => remainingAmount(item) <= 0.009).length
+  const pendingValue = pending.reduce((sum, item) => sum + remainingAmount(item), 0)
+  const detail = pending.map((item) =>
+    `• Parcela ${item.number}: ${brl(remainingAmount(item))} (vencimento ${formatDate(item.dueDate, 'numeric')})`,
+  ).join('\\n')
+  const paidToday = payments
+    .filter((item) => item.contractId === contract.id && item.date === referenceDate)
+    .reduce((sum, item) => sum + item.amount, 0)
+  const next = related.find((item) => remainingAmount(item) > 0.009)
+  return {
+    cliente: clientName.split(' ')[0] ?? clientName,
+    cliente_completo: clientName,
+    saudacao: greetingForHour(),
+    empresa: companyName,
+    contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
+    valorParcela: brl(next?.amount ?? 0),
+    vencimento: next ? formatDate(next.dueDate, 'numeric') : '',
+    parcelasPendentes: String(pending.length),
+    parcelasPagas: String(paidCount),
+    totalParcelas: String(contract.installmentsCount),
+    valorPendente: brl(pendingValue),
+    detalheParcelas: detail || 'Nenhuma parcela vencida pendente.',
+    valorRecebido: brl(receivedAmount || paidToday),
+  }
 }
