@@ -434,19 +434,27 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
 
     const renewContract = (id: string): Contract | null => {
-      let renewed: Contract | null = null
-      setDb((prev) => {
-        const original = prev.contracts.find((item) => item.id === id)
-        if (!original || original.status !== 'ativo') return prev
-        const related = prev.installments.filter((item) => item.contractId === id)
-        const outstanding = round2(related.reduce((sum, item) => sum + remainingAmount(item), 0))
-        if (outstanding <= 0) return prev
-        const renewalId = uid('ct')
-        const dueDate = addDays(todayISO(), 30)
-        const client = prev.clients.find((item) => item.id === original.clientId)
-        const termText = [
+      const original = db.contracts.find((item) => item.id === id)
+      if (!original || original.status !== 'ativo') return null
+      const related = db.installments.filter((item) => item.contractId === id)
+      const outstanding = round2(related.reduce((sum, item) => sum + remainingAmount(item), 0))
+      if (outstanding <= 0) return null
+      const renewalId = uid('ct')
+      const dueDate = addDays(todayISO(), 30)
+      const client = db.clients.find((item) => item.id === original.clientId)
+      const renewed: Contract = {
+        ...original,
+        id: renewalId,
+        principal: outstanding,
+        installmentsCount: 1,
+        frequency: 'mensal',
+        periodDays: undefined,
+        firstDueDate: dueDate,
+        notes: 'Renovação do contrato ' + id + (original.notes ? ' • ' + original.notes : ''),
+        parentContractId: id,
+        termText: [
           'TERMO DE RENOVAÇÃO DE DÍVIDA',
-          'Credor: ' + (prev.settings.ownerName || prev.settings.companyName || 'Credor não informado'),
+          'Credor: ' + (db.settings.ownerName || db.settings.companyName || 'Credor não informado'),
           'Devedor: ' + (client?.name ?? 'Cliente'),
           'Contrato anterior: ' + id,
           'Saldo anterior em aberto: ' + brl(outstanding),
@@ -454,38 +462,24 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           'Novo valor contratado: ' + brl(round2(outstanding * (1 + original.rate / 100))),
           'Novo vencimento: ' + dueDate,
           'A renovação depende de concordância expressa das partes e da validade jurídica das condições pactuadas.',
-        ].join('\\n')
-        renewed = {
-          ...original,
-          id: renewalId,
-          principal: outstanding,
-          installmentsCount: 1,
-          frequency: 'mensal',
-          periodDays: undefined,
-          firstDueDate: dueDate,
-          finePercent: original.finePercent,
-          dailyInterest: original.dailyInterest,
-          notes: 'Renovação do contrato ' + id + (original.notes ? ' • ' + original.notes : ''),
-          parentContractId: id,
-          termText,
-          createdAt: timestampNow(),
-          status: 'ativo',
-          interestMode: 'total',
-        }
-        const newInstallments = buildInstallments(renewed)
-        return {
-          ...prev,
-          contracts: [
-            renewed,
-            ...prev.contracts.map((item) => item.id === id ? { ...item, status: 'cancelado' as const } : item),
-          ],
-          installments: [...newInstallments, ...prev.installments],
-          notifications: [
-            makeNotification('system', 'Dívida renovada', (client?.name ?? 'Cliente') + ' • novo saldo de ' + brl(newInstallments[0]?.amount ?? 0) + ' com vencimento em 30 dias.', '/contratos'),
-            ...prev.notifications,
-          ],
-        }
-      })
+        ].join('\\n'),
+        createdAt: timestampNow(),
+        status: 'ativo',
+        interestMode: 'total',
+      }
+      const newInstallments = buildInstallments(renewed)
+      setDb((prev) => ({
+        ...prev,
+        contracts: [
+          renewed,
+          ...prev.contracts.map((item) => item.id === id ? { ...item, status: 'cancelado' as const } : item),
+        ],
+        installments: [...newInstallments, ...prev.installments],
+        notifications: [
+          makeNotification('system', 'Dívida renovada', (client?.name ?? 'Cliente') + ' • novo saldo de ' + brl(newInstallments[0]?.amount ?? 0) + ' com vencimento em 30 dias.', '/contratos'),
+          ...prev.notifications,
+        ],
+      }))
       return renewed
     }
 
