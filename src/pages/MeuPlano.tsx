@@ -6,10 +6,10 @@ import { brl } from '../lib/format'
 import { PlanStatusBanner } from '../components/PlanStatusBanner'
 
 const PLANS = [
-  { id: 'mensal', name: 'Mensal', period: '1 mês', months: 1, price: 59.90, description: 'Acesso por 1 mês' },
-  { id: 'trimestral', name: 'Trimestral', period: '3 meses', months: 3, price: 149.90, description: 'Acesso por 3 meses' },
-  { id: 'semestral', name: 'Semestral', period: '6 meses', months: 6, price: 279.90, description: 'Acesso por 6 meses' },
-  { id: 'anual', name: 'Anual', period: '1 ano', months: 12, price: 319.90, description: 'Acesso por 12 meses' },
+  { id: 'mensal', name: 'Mensal', period: '1 mês', months: 1, price: 40, description: 'Acesso por 1 mês' },
+  { id: 'trimestral', name: 'Trimestral', period: '3 meses', months: 3, price: 110, description: 'Acesso por 3 meses' },
+  { id: 'semestral', name: 'Semestral', period: '6 meses', months: 6, price: 190, description: 'Acesso por 6 meses' },
+  { id: 'anual', name: 'Anual', period: '1 ano', months: 12, price: 320, description: 'Acesso por 12 meses' },
 ] as const
 
 export function MeuPlano(): ReactNode {
