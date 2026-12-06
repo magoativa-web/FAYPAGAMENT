@@ -22,8 +22,8 @@
   --emerald-bright: #34d399;
   --emerald-soft: #0d2b20;
   --emerald-deep: #064e3b;
-  --action-green: #064e3b;
-  --action-green-hover: #043d2f;
+  --action-green: #047857;
+  --action-green-hover: #065f46;
   --emerald-glow: rgba(16, 185, 129, 0.12);
   --gold: #e9b964;
   --gold-bright: #f5d28d;
@@ -684,18 +684,18 @@ svg { flex: none; }
 .form-actions .btn--primary,
 .plan-card .btn--primary,
 .master-intro + .master-referral-card .btn--primary {
-  background: #064e3b !important;
+  background: #047857 !important;
   color: #ffffff !important;
-  border-color: #064e3b !important;
+  border-color: #047857 !important;
   opacity: 1;
 }
 .plan-status .btn--primary:hover:not(:disabled),
 .form-actions .btn--primary:hover:not(:disabled),
 .plan-card .btn--primary:hover:not(:disabled),
 .master-intro + .master-referral-card .btn--primary:hover:not(:disabled) {
-  background: #043d2f !important;
+  background: #065f46 !important;
   color: #ffffff !important;
-  border-color: #043d2f !important;
+  border-color: #065f46 !important;
 }
 .plan-status .btn--primary:disabled,
 .form-actions .btn--primary:disabled { opacity: 0.65; }
