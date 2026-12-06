@@ -10,6 +10,7 @@ import {
 import { Card, CardHeading, EmptyState, PageTitle, StatCard } from '../components/ui'
 import { CashflowChart, PortfolioDonut } from '../components/charts'
 import { ChargeModal } from '../components/ChargeModal'
+import { PlanStatusBanner } from '../components/PlanStatusBanner'
 import { useData } from '../store/DataContext'
 import {
   installmentStatus,
@@ -120,6 +121,7 @@ export function Dashboard(): ReactNode {
           </div>
         }
       />
+      <PlanStatusBanner />
 
       <section className="stats-grid">
         <StatCard
