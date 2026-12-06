@@ -7,7 +7,7 @@ import { useData } from '../store/DataContext'
 import { useToast } from './Toast'
 import { brl } from '../lib/format'
 import { dueDescription, formatDate, todayISO } from '../lib/dates'
-import { installmentStatus, lateCharges, PAYMENT_METHODS, remainingAmount } from '../lib/loan'
+import { contractTotals, installmentStatus, lateCharges, PAYMENT_METHODS, remainingAmount } from '../lib/loan'
 
 export function PaymentModal({
   installment,
@@ -37,7 +37,14 @@ export function PaymentModal({
   const remaining = installment ? remainingAmount(installment) : 0
   const maxTotal = charges.total
   const interestAmount = contract && installment && contract.rate > 0
-    ? Math.round((installment.amount * contract.rate / (100 + contract.rate) + Number.EPSILON) * 100) / 100
+    ? Math.round((contractTotals(
+        contract.principal,
+        contract.rate,
+        contract.installmentsCount,
+        contract.frequency,
+        contract.periodDays,
+        contract.interestMode ?? 'monthly',
+      ).interest / contract.installmentsCount + Number.EPSILON) * 100) / 100
     : 0
 
   useEffect(() => {
