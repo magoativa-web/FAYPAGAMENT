@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
@@ -6,6 +6,7 @@ import { PAGE_TITLES } from '../data/navigation'
 
 export function AppLayout(): ReactNode {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const shellRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
 
   useEffect(() => {
@@ -14,12 +15,24 @@ export function AppLayout(): ReactNode {
   }, [location.pathname, location.search])
 
   useEffect(() => {
+    if (!sidebarOpen) return
+    const closeOnOutsideTap = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('.sidebar') || target.closest('.topbar__menu')) return
+      setSidebarOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideTap, true)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideTap, true)
+  }, [sidebarOpen])
+
+  useEffect(() => {
     const title = PAGE_TITLES[location.pathname] ?? 'Dashboard'
     document.title = `${title} | FayPagament`
   }, [location.pathname])
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" ref={shellRef}>
       <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
       <div className="app-main">
         <Topbar onMenu={() => setSidebarOpen(true)} />
