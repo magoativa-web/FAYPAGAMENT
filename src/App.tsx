@@ -10,6 +10,7 @@ import { Financeiro } from './pages/Financeiro'
 import { Notificacoes } from './pages/Notificacoes'
 import { WhatsAppPage } from './pages/WhatsApp'
 import { Configuracoes } from './pages/Configuracoes'
+import { MeuPlano } from './pages/MeuPlano'
 import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
 import { RedefinirSenha } from './pages/RedefinirSenha'
@@ -73,6 +74,7 @@ function App() {
           <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/whatsapp" element={<WhatsAppPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path="/meu-plano" element={<MeuPlano />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
