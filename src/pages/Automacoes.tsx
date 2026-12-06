@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Clock3, Pencil, Plus, Save, Trash2, Workflow, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Select, Toggle } from '../components/ui'
+import { ConfirmDialog } from '../components/Modal'
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
 import type { CollectionAutomation } from '../types'
@@ -29,6 +30,7 @@ export function AutomacoesPage(): ReactNode {
   const messages = db.settings.customMessages ?? []
   const [draft, setDraft] = useState<CollectionAutomation>(blank)
   const [editing, setEditing] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const save = () => {
     if (!draft.name.trim() || !draft.messageId) { push('Informe o nome e escolha uma mensagem.', 'danger'); return }
     const next = draft.id ? rules.map((rule) => rule.id === draft.id ? draft : rule) : [...rules, { ...draft, id: crypto.randomUUID() }]
@@ -38,7 +40,7 @@ export function AutomacoesPage(): ReactNode {
   const close = () => { setEditing(false); setDraft(blank) }
   const edit = (rule: CollectionAutomation) => { setDraft({ ...rule, paymentFrequency: rule.paymentFrequency ?? 'all', includeSaturday: rule.includeSaturday ?? false, includeSunday: rule.includeSunday ?? false }); setEditing(true) }
   const toggle = (id: string) => updateSettings({ automations: rules.map((rule) => rule.id === id ? { ...rule, enabled: !rule.enabled } : rule) })
-  const remove = (id: string) => { if (window.confirm('Excluir esta automação?')) { updateSettings({ automations: rules.filter((rule) => rule.id !== id) }); push('Automação excluída.', 'info') } }
+  const remove = () => { if (!deleteTarget) return; updateSettings({ automations: rules.filter((rule) => rule.id !== deleteTarget) }); setDeleteTarget(null); push('Automação excluída.', 'info') }
   const previewDate = draft.intervalDays === 20 ? nextCycleDate(todayISO(), 20, Boolean(draft.includeSaturday), Boolean(draft.includeSunday)) : ''
   const frequencyLabel = (rule: CollectionAutomation) => ({ diaria: 'Diária', semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal', personalizado: 'Personalizada', all: 'Todas as frequências' }[rule.paymentFrequency ?? 'all'])
   const triggerLabel = (rule: CollectionAutomation) => rule.trigger === 'before' ? `${rule.daysOffset} dia(s) antes do vencimento` : rule.trigger === 'due' ? 'No dia do vencimento' : rule.trigger === 'after' ? `${rule.daysOffset} dia(s) após o vencimento` : 'Quando o pagamento for confirmado'
@@ -51,12 +53,13 @@ export function AutomacoesPage(): ReactNode {
           <div className="automation-card__top"><span className="automation-card__icon"><Workflow size={19} /></span><Badge tone={rule.enabled ? 'emerald' : 'neutral'}>{rule.enabled ? 'Ativa na configuração' : 'Pausada'}</Badge></div>
           <h3>{rule.name}</h3><p className="automation-card__trigger">{triggerLabel(rule)}</p>
           <div className="automation-card__details"><span><Clock3 size={14} /> {rule.time}</span><span>Contratos: {frequencyLabel(rule)}</span><span>{rule.intervalDays === 20 ? `Ciclo de 20 dias · ${(rule.includeSaturday ?? false) ? 'sábado incluído' : 'sem sábado'} · ${(rule.includeSunday ?? false) ? 'domingo incluído' : 'sem domingo'}` : `Ciclo de ${rule.intervalDays} dias`}</span><span>Mensagem: {messages.find((message) => message.id === rule.messageId)?.title ?? 'Mensagem não encontrada'}</span></div>
-          <div className="automation-card__footer"><Toggle checked={rule.enabled} onChange={() => toggle(rule.id)} label="Ativar" /><div><Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => edit(rule)}>Editar</Button><Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => remove(rule.id)}>Excluir</Button></div></div>
+          <div className="automation-card__footer"><Toggle checked={rule.enabled} onChange={() => toggle(rule.id)} label="Ativar" /><div><Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => edit(rule)}>Editar</Button><Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setDeleteTarget(rule.id)}>Excluir</Button></div></div>
         </article>)}
         {!rules.length ? <div className="message-empty"><Workflow size={28} /><strong>Nenhuma automação criada</strong><span>Crie uma regra para organizar seus lembretes de cobrança.</span><Button onClick={openNew} icon={<Plus size={15} />}>Criar automação</Button></div> : null}
       </div>
     </Card>
     <p className="automation-note">As regras são separadas pela frequência do contrato para impedir que clientes diários recebam avisos de vencimento destinados a contratos mensais. Os modelos iniciais ficam preparados, mas a ativação dos envios depende da integração do agendador com os dados e o WhatsApp.</p>
+    <ConfirmDialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} onConfirm={remove} title="Excluir automação" message="Esta regra será removida do painel. Essa ação não pode ser desfeita." confirmLabel="Excluir automação" icon={<Trash2 size={18} />} />
     {editing ? <div className="workflow-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <section className="workflow-modal" role="dialog" aria-modal="true" aria-labelledby="automation-modal-title">
         <header className="workflow-modal__header"><div><span className="eyebrow">Régua de cobrança</span><h2 id="automation-modal-title">{draft.id ? 'Editar automação' : 'Nova automação'}</h2><p>Configure quando enviar e qual mensagem será usada.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
