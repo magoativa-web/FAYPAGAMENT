@@ -1960,3 +1960,36 @@ svg { flex: none; }
   .profile-image-field { align-items: flex-start; }
   .profile-image-field__actions .form-actions { flex-wrap: wrap; }
 }
+
+
+/* Preferências de dias de fim de semana para o ciclo de 20 dias */
+.automation-weekend-options {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.automation-weekend-options > strong { color: var(--text-primary); font-size: 12px; }
+.automation-weekend-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.automation-weekend-options input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #047857;
+  flex: none;
+}
+.automation-weekend-options small {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
