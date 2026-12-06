@@ -206,6 +206,7 @@ export interface PaymentInput {
   date: string
   method: PaymentMethod
   note: string
+  interestOnly?: boolean
 }
 
 export type NewClient = Omit<Client, 'id' | 'createdAt'> & { id?: string }
