@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   AlertTriangle,
@@ -10,63 +9,38 @@ import {
   ExternalLink,
   Gift,
   MessageCircle,
-  Pencil,
   QrCode,
   ReceiptText,
   RefreshCw,
   Send,
-  Settings,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Wifi,
   WifiOff,
-  Zap,
 } from 'lucide-react'
-import type { MessageTemplates } from '../types'
 import {
   Badge,
   Button,
   Card,
-  CardHeading,
   Field,
   Input,
   PageTitle,
   Textarea,
-  Toggle,
 } from '../components/ui'
 import { ConfirmDialog, Modal } from '../components/Modal'
 import { useData } from '../store/DataContext'
 import { useWhatsAppGateway } from '../context/WhatsAppGatewayContext'
 import { useToast } from '../components/Toast'
-import { classNames, firstName, whatsappLink } from '../lib/format'
+import { whatsappLink } from '../lib/format'
 import { formatDate, todayISO } from '../lib/dates'
 import { installmentStatus, remainingAmount } from '../lib/loan'
 
 const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim()
 
-interface TemplateMeta {
-  key: keyof MessageTemplates
-  title: string
-  description: string
-  icon: typeof Clock
-  tone: string
-}
-
-const TEMPLATE_META: TemplateMeta[] = [
-  { key: 'reminder', title: 'Lembrete antecipado', description: '3 dias antes do vencimento', icon: Clock, tone: 'emerald' },
-  { key: 'dueToday', title: 'Vencimento hoje', description: 'No dia do pagamento', icon: Send, tone: 'blue' },
-  { key: 'overdue', title: 'Aviso de atraso', description: 'Primeiro dia em atraso', icon: AlertTriangle, tone: 'red' },
-  { key: 'negotiation', title: 'Negociação', description: 'Retomada após 7 dias', icon: MessageCircle, tone: 'gold' },
-  { key: 'welcome', title: 'Boas-vindas', description: 'Novo cliente cadastrado', icon: Gift, tone: 'violet' },
-  { key: 'receipt', title: 'Confirmação de pagamento', description: 'Recibo enviado ao cliente', icon: ReceiptText, tone: 'emerald' },
-]
-
 export function WhatsAppPage(): ReactNode {
   const { db, connectWhatsApp, disconnectWhatsApp, updateSettings } = useData()
   const gateway = useWhatsAppGateway()
   const { push } = useToast()
-  const navigate = useNavigate()
   const [qrSeed, setQrSeed] = useState(0)
   const [countdown, setCountdown] = useState(60)
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
@@ -76,8 +50,6 @@ export function WhatsAppPage(): ReactNode {
     'Olá! Este é um teste de envio do FayPagament. Se você recebeu esta mensagem, a integração está funcionando. 💚',
   )
   const [testError, setTestError] = useState('')
-  const [templateKey, setTemplateKey] = useState<keyof MessageTemplates | null>(null)
-  const [templateDraft, setTemplateDraft] = useState('')
   const [copiedCode, setCopiedCode] = useState(false)
 
   const dbConnected = db.whatsapp.connected
@@ -128,24 +100,6 @@ export function WhatsAppPage(): ReactNode {
     push('WhatsApp conectado em modo demonstração. Suas cobranças já podem ser preparadas.', 'success')
   }
 
-  const openTemplate = (key: keyof MessageTemplates) => {
-    setTemplateKey(key)
-    setTemplateDraft(db.settings.templates[key])
-  }
-
-  const saveTemplate = () => {
-    if (!templateKey) return
-    if (!templateDraft.trim()) {
-      push('A mensagem não pode ficar vazia.', 'danger')
-      return
-    }
-    updateSettings({
-      templates: { ...db.settings.templates, [templateKey]: templateDraft.trim() },
-    })
-    push('Modelo de mensagem atualizado.', 'success')
-    setTemplateKey(null)
-  }
-
   const openTest = () => {
     setTestPhone('')
     setTestError('')
@@ -178,14 +132,6 @@ export function WhatsAppPage(): ReactNode {
     }
   }
 
-  const templatePreview = (text: string) =>
-    text
-      .replace(/\{cliente\}/g, firstName(db.clients[0]?.name ?? 'Cliente'))
-      .replace(/\{valor\}/g, 'R$ 1.075,00')
-      .replace(/\{parcela\}/g, '3/12')
-      .replace(/\{contrato\}/g, 'CT-2026')
-      .replace(/\{vencimento\}/g, '15/12/2026')
-      .replace(/\{empresa\}/g, db.settings.companyName)
 
   return (
     <>
@@ -371,92 +317,6 @@ export function WhatsAppPage(): ReactNode {
         </div>
       </div>
 
-      <div className="wa-bottom-grid">
-        <Card className="wa-templates">
-          <CardHeading
-            title="Modelos de mensagem"
-            subtitle="Personalize o tom da sua comunicação em cada etapa."
-            action={<Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => navigate('/configuracoes')}>Editar</Button>}
-          />
-          <div className="wa-template-grid">
-            {TEMPLATE_META.map((meta) => {
-              const Icon = meta.icon
-              return (
-                <button key={meta.key} type="button" className="wa-template" onClick={() => openTemplate(meta.key)}>
-                  <span className={classNames('wa-template__icon', `wa-template__icon--${meta.tone}`)}><Icon size={17} /></span>
-                  <div className="wa-template__body">
-                    <div className="wa-template__head">
-                      <strong>{meta.title}</strong>
-                      <span>{meta.description}</span>
-                    </div>
-                    <p>{templatePreview(db.settings.templates[meta.key]).slice(0, 150)}…</p>
-                  </div>
-                  <span className="wa-template__edit"><Pencil size={13} /></span>
-                </button>
-              )
-            })}
-          </div>
-        </Card>
-
-        <div className="wa-side-stack">
-          <Card className="wa-automations">
-            <CardHeading title="Automações" subtitle="A régua que trabalha por você" action={<Badge tone={db.settings.remindersEnabled ? 'emerald' : 'neutral'} dot>{db.settings.remindersEnabled ? 'Ativa' : 'Pausada'}</Badge>} />
-            <div className="toggle-row">
-              <div>
-                <strong>Lembretes automáticos</strong>
-                <span>Enviar mensagens na régua configurada.</span>
-              </div>
-              <Toggle
-                checked={db.settings.remindersEnabled}
-                onChange={(value) => {
-                  updateSettings({ remindersEnabled: value })
-                  push(value ? 'Lembretes automáticos ativados.' : 'Lembretes automáticos pausados.', 'info')
-                }}
-                label="Lembretes automáticos"
-              />
-            </div>
-            <div className="wa-rule-list">
-              {db.settings.collectionRules.map((rule) => (
-                <div key={rule.id} className="wa-rule">
-                  <span className={classNames('wa-rule__day', rule.enabled && 'wa-rule__day--on')}>
-                    {rule.offsetDays < 0 ? `D${rule.offsetDays}` : rule.offsetDays === 0 ? 'D0' : `D+${rule.offsetDays}`}
-                  </span>
-                  <div>
-                    <strong>{rule.label}</strong>
-                    <span>{rule.description}</span>
-                  </div>
-                  <Toggle
-                    checked={rule.enabled}
-                    onChange={() => {
-                      updateSettings({
-                        collectionRules: db.settings.collectionRules.map((item) =>
-                          item.id === rule.id ? { ...item, enabled: !item.enabled } : item,
-                        ),
-                      })
-                    }}
-                    label={`Ativar ${rule.label}`}
-                  />
-                </div>
-              ))}
-            </div>
-            <Button variant="secondary" size="sm" icon={<Settings size={14} />} onClick={() => navigate('/configuracoes')} block>
-              Configurar automações
-            </Button>
-          </Card>
-
-          <div className="wa-tip">
-            <Zap size={18} />
-            <div>
-              <strong>Dica rápida</strong>
-              <p>
-                Envie a cobrança com 3 dias de antecedência. Clientes respondem melhor e a inadimplência cai sem
-                esforço extra.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <Modal
         open={testOpen}
         onClose={() => setTestOpen(false)}
@@ -494,33 +354,6 @@ export function WhatsAppPage(): ReactNode {
               <span>O QR Code aparece aqui quando você informar um número válido.</span>
             </div>
           )}
-        </div>
-      </Modal>
-
-      <Modal
-        open={Boolean(templateKey)}
-        onClose={() => setTemplateKey(null)}
-        title={templateKey ? TEMPLATE_META.find((item) => item.key === templateKey)?.title ?? 'Modelo' : 'Modelo'}
-        description="Use as variáveis para personalizar automaticamente cada mensagem."
-        icon={<MessageCircle size={18} />}
-        size="md"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setTemplateKey(null)}>Cancelar</Button>
-            <Button onClick={saveTemplate} icon={<Check size={15} />}>Salvar modelo</Button>
-          </>
-        }
-      >
-        <div className="template-edit">
-          <div className="template-vars">
-            {['{cliente}', '{valor}', '{parcela}', '{contrato}', '{vencimento}', '{empresa}'].map((variable) => (
-              <button key={variable} type="button" onClick={() => setTemplateDraft((draft) => `${draft} ${variable}`)}>
-                {variable}
-              </button>
-            ))}
-          </div>
-          <Textarea rows={8} value={templateDraft} onChange={(event) => setTemplateDraft(event.target.value)} aria-label="Mensagem do modelo" />
-          <span className="template-edit__count">{templateDraft.length} caracteres</span>
         </div>
       </Modal>
 
