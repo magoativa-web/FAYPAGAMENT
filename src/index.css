@@ -1876,3 +1876,24 @@ svg { flex: none; }
 .workflow-image-preview { display:flex; align-items:center; gap:12px; }
 .workflow-image-preview img { width:100px; height:76px; border-radius:9px; object-fit:cover; }
 @media(max-width:620px) { .workflow-modal-backdrop { align-items:flex-end; padding:8px; } .workflow-modal { max-height:92vh; border-radius:16px; } .workflow-modal__header,.workflow-modal__body { padding-left:16px; padding-right:16px; } .workflow-modal__footer { padding:12px 16px; } .workflow-modal__body--grid { grid-template-columns:1fr; } .message-cards,.automation-cards { grid-template-columns:1fr; } }
+
+
+/* Ajuste compacto inspirado na referência visual enviada */
+.message-cards,.automation-cards { grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); gap:11px; }
+.message-card,.automation-card { border-radius:13px; }
+.message-card__image { height:82px; }
+.message-card__image--empty { min-height:82px; }
+.message-card__content { gap:7px; padding:11px 12px; }
+.message-card__title strong { font-size:12px; }
+.message-card__content > p { min-height:36px; font-size:10.5px; line-height:1.45; -webkit-line-clamp:2; }
+.message-card__actions { padding-top:7px; }
+.message-card__actions .btn { min-height:29px; padding:5px 9px; font-size:10.5px; }
+.automation-card { gap:8px; padding:12px; }
+.automation-card__icon { width:30px; height:30px; border-radius:9px; }
+.automation-card h3 { font-size:12.5px; }
+.automation-card__trigger { font-size:10.5px; }
+.automation-card__details { gap:5px; padding:8px 0; font-size:10px; }
+.automation-card__footer { gap:5px; }
+.automation-card__footer .btn { min-height:28px; padding:4px 7px; font-size:10px; }
+.automation-note { margin:10px 2px 0; color:var(--text-subtle); font-size:10px; line-height:1.45; }
+@media(min-width:1200px) { .message-cards,.automation-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
