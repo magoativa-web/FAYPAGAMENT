@@ -518,18 +518,17 @@ export function Contratos(): ReactNode {
         size="xl"
         footer={
           details ? (
-            <>
-              {details.derived !== 'cancelado' && details.derived !== 'concluido' ? (
-                <Button variant="ghost" className="btn--danger-text" icon={<Ban size={15} />} onClick={() => setCancelTarget(details.contract)}>
-                  Cancelar contrato
-                </Button>
-              ) : null}
-              <span className="modal-footer-spacer" />
-              <Button variant="ghost" onClick={() => setDetailsId(null)}>Fechar</Button>
+            <div className="contract-detail-actions">
               {details.next ? (
-                <Button icon={<MessageCircle size={15} />} onClick={() => setChargeTarget(details.next ?? null)}>Cobrar parcela</Button>
+                <Button className="contract-detail-actions__charge" icon={<MessageCircle size={16} />} onClick={() => setChargeTarget(details.next ?? null)}>Cobrar parcela</Button>
               ) : null}
-            </>
+              <div className="contract-detail-actions__secondary">
+                {details.derived !== 'cancelado' && details.derived !== 'concluido' ? (
+                  <Button variant="ghost" className="btn--danger-text contract-detail-actions__cancel" icon={<Ban size={15} />} onClick={() => setCancelTarget(details.contract)}>Cancelar contrato</Button>
+                ) : <span />}
+                <Button variant="secondary" className="contract-detail-actions__close" onClick={() => setDetailsId(null)}>Fechar</Button>
+              </div>
+            </div>
           ) : null
         }
       >
