@@ -39,9 +39,7 @@ export function AutomacoesPage(): ReactNode {
         {!rules.length ? <div className="message-empty"><Workflow size={28} /><strong>Nenhuma automação criada</strong><span>Crie uma regra para organizar seus lembretes de cobrança.</span><Button onClick={openNew} icon={<Plus size={15} />}>Criar automação</Button></div> : null}
       </div>
     </Card>
-    <Card className="settings-card-gap"><CardHeading title="Importante sobre os disparos" />
-      <p>As regras ficam salvas na sua conta e permitem montar frequências diárias, de 15, 20 ou 30 dias. O disparo automático real depende da atualização e validação do serviço de agendamento do WhatsApp; ativar uma regra nesta tela ainda não confirma que uma mensagem foi enviada.</p>
-    </Card>
+    <p className="automation-note">As regras ficam salvas na sua conta. O envio automático depende da integração com o serviço de agendamento do WhatsApp.</p>
     {editing ? <div className="workflow-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <section className="workflow-modal" role="dialog" aria-modal="true" aria-labelledby="automation-modal-title">
         <header className="workflow-modal__header"><div><span className="eyebrow">Régua de cobrança</span><h2 id="automation-modal-title">{draft.id ? 'Editar automação' : 'Nova automação'}</h2><p>Configure quando enviar e qual mensagem será usada.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
