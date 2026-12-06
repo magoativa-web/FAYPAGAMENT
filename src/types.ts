@@ -40,6 +40,8 @@ export interface Contract {
   notes: string
   status: ContractStatus
   createdAt: string
+  parentContractId?: string
+  termText?: string
 }
 
 export interface Installment {
