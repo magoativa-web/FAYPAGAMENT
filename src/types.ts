@@ -63,6 +63,7 @@ export interface Payment {
   note: string
   createdAt: string
   interestOnly?: boolean
+  previousPaidAmount?: number
 }
 
 export interface Expense {
