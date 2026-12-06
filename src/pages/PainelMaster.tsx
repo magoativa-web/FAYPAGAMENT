@@ -97,7 +97,7 @@ export function PainelMaster(): ReactNode {
     <Card className="master-referral-card">
       <CardHeading title="Seu link de indicação" subtitle="Compartilhe este endereço para novos usuários criarem uma conta." />
       <div className="master-link-row"><span>{link}</span></div>
-      <Button onClick={copy}>{copied?'Link copiado':'Copiar link de cadastro'}</Button>
+      <Button variant="primary" onClick={copy}>{copied?'Link copiado':'Copiar link de cadastro'}</Button>
     </Card>
     <Card className="master-subscribers">
       <CardHeading title="Clientes e assinaturas" subtitle="Contas cadastradas, períodos de teste e vencimentos." />
