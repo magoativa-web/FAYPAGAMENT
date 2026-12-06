@@ -14,6 +14,8 @@ interface AuthResult {
   needsConfirmation?: boolean
 }
 
+type OAuthProvider = 'google' | 'apple'
+
 interface AuthContextValue {
   authed: boolean
   loading: boolean
@@ -30,6 +32,7 @@ interface AuthContextValue {
   planExpiresAt: string | null
   referralCode: string | null
   login: (email: string, password: string) => Promise<AuthResult>
+  loginWithProvider: (provider: OAuthProvider) => Promise<AuthResult>
   register: (
     email: string,
     password: string,
@@ -153,6 +156,24 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       }
     }
 
+    const loginWithProvider = async (provider: OAuthProvider): Promise<AuthResult> => {
+      if (!supabaseEnabled || !supabase) {
+        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+      }
+      try {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: window.location.origin,
+            queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined,
+          },
+        })
+        return error ? { error: error.message } : {}
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'Não foi possível entrar com essa opção.' }
+      }
+    }
+
     const register = async (
       email: string,
       password: string,
@@ -228,6 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       planExpiresAt,
       referralCode,
       login,
+      loginWithProvider,
       register,
       resetPassword,
       updatePassword,
