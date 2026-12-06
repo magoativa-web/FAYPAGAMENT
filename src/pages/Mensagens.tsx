@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ImagePlus, MessageSquare, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { ImagePlus, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Textarea } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
