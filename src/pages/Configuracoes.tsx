@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ImagePlus, Save, Trash2 } from 'lucide-react'
+import { ImagePlus, Save, Trash2, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
@@ -11,21 +11,29 @@ const MAX_PROFILE_IMAGE_SIZE = 1.5 * 1024 * 1024
 
 export function Configuracoes(): ReactNode {
   const { db, updateSettings } = useData()
-  const { logout, userName, userEmail } = useAuth()
+  const { logout, userName, userEmail, user: authUser } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
   const imageInput = useRef<HTMLInputElement>(null)
 
-  const [user, setUser] = useState({
+  const getSavedProfile = () => ({
     companyName: db.settings.companyName || '',
-    ownerName: db.settings.ownerName || userName || '',
+    ownerName: db.settings.ownerName || userName || authUser?.user_metadata?.nome || '',
     document: db.settings.document || '',
-    email: db.settings.email || userEmail || '',
-    phone: db.settings.phone || '',
+    email: db.settings.email || userEmail || authUser?.email || '',
+    phone: db.settings.phone || authUser?.user_metadata?.whatsapp || '',
     city: db.settings.city || '',
     address: db.settings.address || '',
     profileImage: db.settings.profileImage || '',
   })
+
+  const [user, setUser] = useState(getSavedProfile)
+  const cancelProfileChanges = () => {
+    setUser(getSavedProfile())
+    setError('')
+    setSuccess('')
+    if (imageInput.current) imageInput.current.value = ''
+  }
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -176,7 +184,8 @@ export function Configuracoes(): ReactNode {
                   <Input id="settings-address" value={user.address} onChange={(event) => setUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
                 </Field>
               </div>
-              <div className="form-actions">
+              <div className="form-actions form-actions--end">
+                <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
                 <Button type="submit" variant="primary" icon={<Save size={15} />} disabled={busy}>{busy ? 'Salvando...' : 'Salvar alterações'}</Button>
                 {error ? <span className="field__error">{error}</span> : null}
                 {success ? <span className="field__hint">{success}</span> : null}
