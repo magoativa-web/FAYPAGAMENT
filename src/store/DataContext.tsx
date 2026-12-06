@@ -51,8 +51,16 @@ function normalizeDb(parsed: Partial<Db>): Db {
       lembretes: parsed.settings?.lembretes?.length
         ? parsed.settings.lembretes
         : fallback.settings.lembretes,
-      customMessages: parsed.settings?.customMessages ?? fallback.settings.customMessages,
-      automations: parsed.settings?.automations ?? fallback.settings.automations,
+      customMessages: (() => {
+        const existing = parsed.settings?.customMessages ?? []
+        const ids = new Set(existing.map((item) => item.id))
+        return [...existing, ...(fallback.settings.customMessages ?? []).filter((item) => !ids.has(item.id))]
+      })(),
+      automations: (() => {
+        const existing = parsed.settings?.automations ?? []
+        const ids = new Set(existing.map((item) => item.id))
+        return [...existing, ...(fallback.settings.automations ?? []).filter((item) => !ids.has(item.id))]
+      })(),
     },
     whatsapp: { ...fallback.whatsapp, ...(parsed.whatsapp ?? {}) },
   } as Db
