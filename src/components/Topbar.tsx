@@ -10,7 +10,7 @@ import { classNames } from '../lib/format'
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const { db, updateSettings } = useData()
-  const { logout, userName, userEmail } = useAuth()
+  const { logout, userEmail } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
@@ -93,10 +93,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
               }}
               aria-expanded={profileOpen}
             >
-              <Avatar name={userName ?? 'Usuário'} size="sm" />
+              <Avatar name={userEmail ?? 'Conta'} size="sm" />
               <span className="profile-btn__text">
-                <strong>{userName ?? 'Usuário'}</strong>
-                <small>{userEmail ?? ''}</small>
+                <strong>{userEmail ?? 'Conta'}</strong>
               </span>
               <ChevronDown size={14} className="profile-btn__chevron" />
             </button>
