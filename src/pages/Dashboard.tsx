@@ -148,11 +148,6 @@ export function Dashboard(): ReactNode {
           trend={receivedPrevious > 0 ? { value: receivedTrend, label: 'vs. período anterior' } : undefined}
         />
         <StatCard
-          label="Na rua"
-          value={brl(capitalNaRua)}
-          icon={<Wallet size={18} />}
-          tone="blue"
-          hint="Capital emprestado ainda não recuperado"
         />
         <StatCard
           label="Em atraso"
@@ -186,6 +181,7 @@ export function Dashboard(): ReactNode {
             open={composition.open}
             overdue={composition.overdue}
             total={composition.total}
+            capitalNaRua={capitalNaRua}
           />
         </Card>
       </div>
