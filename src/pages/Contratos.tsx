@@ -301,7 +301,7 @@ export function Contratos(): ReactNode {
                       </td>
                       <td className="num">
                         <strong className="money">{brl(contract.principal)}</strong>
-                        <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% total</span>
+                        <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% {contract.interestMode === 'total' ? 'total' : 'a.m.'}</span>
                       </td>
                       <td>
                         <div className="progress-cell">
@@ -537,7 +537,7 @@ export function Contratos(): ReactNode {
             </div>
 
             <div className="detail-meta-row">
-              <div><span>Juros totais</span><strong>{details.contract.rate.toString().replace('.', ',')}%</strong></div>
+              <div><span>{details.contract.interestMode === 'total' ? 'Juros totais' : 'Taxa mensal'}</span><strong>{details.contract.rate.toString().replace('.', ',')}%</strong></div>
               <div><span>Frequência</span><strong>{frequencyLabel(details.contract.frequency, details.contract.periodDays)}</strong></div>
               <div><span>Primeiro vencimento</span><strong>{formatDate(details.contract.firstDueDate, 'numeric')}</strong></div>
               <div><span>Multa / mora</span><strong>{details.contract.finePercent}% / {details.contract.dailyInterest}% ao dia</strong></div>
