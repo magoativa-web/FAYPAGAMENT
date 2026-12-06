@@ -55,8 +55,7 @@ export function contractTotals(
   const interest = round2(principal * (rate / 100) * (interestMode === 'monthly' ? months : 1))
   const rawTotal = round2(principal + interest)
   const installment = round2(rawTotal / Math.max(installmentsCount, 1))
-  const total = round2(installment * installmentsCount)
-  return { total, interest: round2(total - principal), installment }
+  return { total: rawTotal, interest, installment }
 }
 
 export function buildInstallments(
@@ -65,7 +64,7 @@ export function buildInstallments(
     'id' | 'firstDueDate' | 'frequency' | 'periodDays' | 'installmentsCount' | 'principal' | 'rate' | 'interestMode'
   >,
 ): Installment[] {
-  const { installment } = contractTotals(
+  const { total, installment } = contractTotals(
     contract.principal,
     contract.rate,
     contract.installmentsCount,
@@ -78,7 +77,9 @@ export function buildInstallments(
     contractId: contract.id,
     number: index + 1,
     dueDate: addFrequency(contract.firstDueDate, contract.frequency, index, contract.periodDays),
-    amount: installment,
+    amount: index === contract.installmentsCount - 1
+      ? round2(total - installment * (contract.installmentsCount - 1))
+      : installment,
     paidAmount: 0,
   }))
 }
