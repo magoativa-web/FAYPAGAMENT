@@ -22,7 +22,6 @@ export function PainelMaster(): ReactNode {
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState<string|null>(null)
-  const [openActions,setOpenActions]=useState<string|null>(null)
   const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)
   const [deleteTarget,setDeleteTarget]=useState<Subscriber|null>(null)
   const [selectedPlan,setSelectedPlan]=useState<number>(1)
@@ -89,15 +88,12 @@ export function PainelMaster(): ReactNode {
           <tbody>{rows.map(row=><tr key={row.id}>
             <td><strong>{row.nome||'—'}</strong></td><td>{row.whatsapp||'—'}</td><td>{row.email||'—'}</td><td>{date(row.created_at)}</td><td>{date(row.plan_expires_at??row.trial_ends_at)}</td>
             <td className="master-actions-cell">
-              <button type="button" className="master-actions-trigger" aria-expanded={openActions===row.id} aria-label={`Abrir ações de ${row.nome||row.email}`} disabled={busy===row.id} onClick={()=>setOpenActions(openActions===row.id?null:row.id)}>
-                <MoreHorizontal size={19}/><span>Ações</span>
-              </button>
-              {openActions===row.id&&<div className="master-actions-menu">
-                <button type="button" className="master-action master-action--edit" title="Editar" aria-label="Editar" onClick={()=>{setOpenActions(null);void edit(row)}}><Pencil size={17}/><span>Editar</span></button>
-                <button type="button" className="master-action master-action--renew" title="Renovar" aria-label="Renovar" onClick={()=>{setOpenActions(null);setSelectedPlan(1);setRenewTarget(row)}}><RefreshCw size={17}/><span>Renovar</span></button>
-                <button type="button" className="master-action master-action--message" title="Enviar mensagem" aria-label="Enviar mensagem" onClick={()=>{setOpenActions(null);message(row)}}><MessageCircle size={17}/><span>Mensagem</span></button>
-                <button type="button" className="master-action master-action--delete" title="Apagar perfil" aria-label="Apagar perfil" onClick={()=>{setOpenActions(null);setDeleteTarget(row)}}><Trash2 size={17}/><span>Apagar</span></button>
-              </div>}
+              <div className="master-action-icons">
+                <button type="button" className="master-action-icon master-action-icon--edit" title="Editar" aria-label="Editar" disabled={busy===row.id} onClick={()=>void edit(row)}><Pencil size={17}/></button>
+                <button type="button" className="master-action-icon master-action-icon--renew" title="Renovar" aria-label="Renovar" disabled={busy===row.id} onClick={()=>{setSelectedPlan(1);setRenewTarget(row)}}><RefreshCw size={17}/></button>
+                <button type="button" className="master-action-icon master-action-icon--message" title="Enviar mensagem" aria-label="Enviar mensagem" disabled={busy===row.id} onClick={()=>message(row)}><MessageCircle size={17}/></button>
+                <button type="button" className="master-action-icon master-action-icon--delete" title="Apagar perfil" aria-label="Apagar perfil" disabled={busy===row.id} onClick={()=>setDeleteTarget(row)}><Trash2 size={17}/></button>
+              </div>
             </td>
           </tr>)}</tbody>
         </table></div>
