@@ -48,7 +48,7 @@ export function MeuPlano(): ReactNode {
             <p className="plan-card__period">{plan.description}</p>
             <div className="plan-card__price">{brl(plan.price)}</div>
             <p className="plan-card__term">por {plan.period}</p>
-            <Button block onClick={() => setSelected(plan)}>Contratar plano</Button>
+            <Button variant="primary" block onClick={() => setSelected(plan)}>Contratar plano</Button>
           </article>
         ))}
       </div>
