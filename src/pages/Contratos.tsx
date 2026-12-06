@@ -79,6 +79,7 @@ export function Contratos(): ReactNode {
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
   const [statusFilter, setStatusFilter] = useState('todos')
   const [formOpen, setFormOpen] = useState(false)
+  const [clientPickerOpen, setClientPickerOpen] = useState(false)
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Contract | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Contract | null>(null)
@@ -373,12 +374,15 @@ export function Contratos(): ReactNode {
           <div className="contract-form__fields">
             <div className="form-grid form-grid--2">
               <Field label="Cliente" required htmlFor="contract-client" className="field--span-2">
-                <Select id="contract-client" value={form.clientId} onChange={(event) => setForm({ ...form, clientId: event.target.value })} autoFocus>
-                  <option value="">Selecione um cliente</option>
-                  {db.clients.map((client) => (
-                    <option key={client.id} value={client.id}>{client.name}{client.status === 'inativo' ? ' (inativo)' : ''}</option>
-                  ))}
-                </Select>
+                <div className="panel-select">
+                  <button id="contract-client" type="button" className={`input select panel-select__trigger${clientPickerOpen ? ' panel-select__trigger--open' : ''}`} aria-haspopup="listbox" aria-expanded={clientPickerOpen} onClick={() => setClientPickerOpen((open) => !open)}>
+                    <span>{db.clients.find((client) => client.id === form.clientId)?.name ?? 'Selecione um cliente'}</span>
+                    <span className="panel-select__chevron">⌄</span>
+                  </button>
+                  {clientPickerOpen ? <div className="panel-select__menu" role="listbox" aria-label="Clientes disponíveis">
+                    {db.clients.length ? db.clients.map((client) => <button type="button" role="option" aria-selected={form.clientId === client.id} key={client.id} className={`panel-select__option${form.clientId === client.id ? ' panel-select__option--active' : ''}`} onClick={() => { setForm({ ...form, clientId: client.id }); setClientPickerOpen(false) }}><span className="panel-select__avatar">{client.name.trim().charAt(0).toUpperCase()}</span><span className="panel-select__name">{client.name}<small>{client.status === 'inativo' ? 'Inativo' : 'Cliente cadastrado'}</small></span>{form.clientId === client.id ? <span className="panel-select__check">✓</span> : null}</button>) : <p className="panel-select__empty">Nenhum cliente cadastrado.</p>}
+                  </div> : null}
+                </div>
               </Field>
               <Field label="Valor emprestado" required htmlFor="contract-principal">
                 <div className="input-prefix">
