@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
-  AlertTriangle,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
-  Gift,
   MessageCircle,
   QrCode,
-  ReceiptText,
   RefreshCw,
   Send,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Wifi,
   WifiOff,
 } from 'lucide-react'
@@ -38,7 +35,7 @@ import { installmentStatus, remainingAmount } from '../lib/loan'
 const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim()
 
 export function WhatsAppPage(): ReactNode {
-  const { db, connectWhatsApp, disconnectWhatsApp, updateSettings } = useData()
+  const { db, connectWhatsApp, disconnectWhatsApp } = useData()
   const gateway = useWhatsAppGateway()
   const { push } = useToast()
   const [qrSeed, setQrSeed] = useState(0)
@@ -62,7 +59,7 @@ export function WhatsAppPage(): ReactNode {
   const activeIds = new Set(db.contracts.filter((item) => item.status === 'ativo').map((item) => item.id))
   const openItems = db.installments.filter((item) => activeIds.has(item.contractId) && remainingAmount(item) > 0)
   const overdueItems = openItems.filter((item) => installmentStatus(item) === 'atrasada')
-  const activeRules = db.settings.collectionRules.filter((rule) => rule.enabled).length
+  const activeRules = (db.settings.automations ?? []).filter((rule) => rule.enabled).length
   const token = useMemo(
     () => `FAY-${(Date.now().toString(36) + qrSeed.toString(36)).slice(-6).toUpperCase()}`,
     [qrSeed],
