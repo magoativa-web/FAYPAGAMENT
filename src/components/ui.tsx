@@ -95,10 +95,12 @@ export function Avatar({
   name,
   size = 'md',
   className,
+  image,
 }: {
   name: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   className?: string
+  image?: string
 }): ReactNode {
   const hash = Array.from(name).reduce((total, char) => total + char.charCodeAt(0), 0)
   const variant = hash % AVATAR_GRADIENTS
@@ -106,8 +108,9 @@ export function Avatar({
     <span
       className={classNames('avatar', `avatar--${size}`, `avatar--tone-${variant}`, className)}
       aria-hidden="true"
+      style={image ? { backgroundImage: `url(${image})`, backgroundSize: 'cover', backgroundPosition: 'center', color: 'transparent' } : undefined}
     >
-      {initials(name)}
+      {image ? '' : initials(name)}
     </span>
   )
 }
