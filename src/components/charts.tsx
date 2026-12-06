@@ -107,11 +107,13 @@ export function PortfolioDonut({
   open,
   overdue,
   total,
+  capitalNaRua,
 }: {
   paid: number
   open: number
   overdue: number
   total: number
+  capitalNaRua: number
 }): ReactNode {
   const data = [
     { name: 'Já recebido', value: paid, color: DONUT_COLORS[0] },
@@ -166,6 +168,11 @@ export function PortfolioDonut({
             <strong>{brl(entry.value)}</strong>
           </div>
         ))}
+        <div className="donut-legend__row donut-legend__row--capital">
+          <span className="donut-legend__dot" style={{ background: '#60a5fa' }} />
+          <span className="donut-legend__label">Capital na rua</span>
+          <strong>{brl(capitalNaRua)}</strong>
+        </div>
       </div>
     </div>
   )
