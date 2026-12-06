@@ -8,6 +8,7 @@ import {
   MessageCircle,
   Settings,
   CreditCard,
+  Crown,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -38,6 +39,8 @@ export const PLAN_NAV: NavEntry = {
   icon: CreditCard,
 }
 
+export const MASTER_NAV: NavEntry = { to: '/painel-master', label: 'Painel Master', icon: Crown }
+
 export const CONFIG_NAV: NavEntry = {
   to: '/configuracoes',
   label: 'Configurações',
@@ -48,6 +51,7 @@ export const ALL_NAV: NavEntry[] = [
   ...MAIN_NAV,
   WHATSAPP_NAV,
   PLAN_NAV,
+  MASTER_NAV,
   CONFIG_NAV,
 ]
 
