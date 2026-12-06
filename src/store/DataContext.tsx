@@ -17,7 +17,7 @@ import type {
   SubClient,
 } from '../types'
 import { seedDb } from '../data/seed'
-import { buildInstallments, remainingAmount } from '../lib/loan'
+import { buildInstallments, contractTotals, remainingAmount } from '../lib/loan'
 import { brl, firstName, round2 } from '../lib/format'
 import { addDays, timestampNow, todayISO } from '../lib/dates'
 import { useAuth } from '../context/AuthContext'
@@ -403,12 +403,29 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
 
     const saveContract = (input: ContractInput): Contract => {
       const id = uid('ct')
+      const client = db.clients.find((item) => item.id === input.clientId)
+      const initialTotals = contractTotals(input.principal, input.rate, input.installmentsCount, input.frequency, input.periodDays, 'total')
       const contract: Contract = {
         ...input,
         interestMode: 'total',
         id,
         status: 'ativo',
         createdAt: timestampNow(),
+        termText: [
+          'TERMO DE EMPRÉSTIMO',
+          'Credor: ' + (db.settings.ownerName || db.settings.companyName || 'Credor não informado'),
+          'Devedor: ' + (client?.name || 'Cliente'),
+          'Valor principal: ' + brl(input.principal),
+          'Taxa total contratada: ' + input.rate + '%',
+          'Total previsto: ' + brl(initialTotals.total),
+          'Quantidade de parcelas: ' + input.installmentsCount,
+          'Frequência: ' + input.frequency,
+          'Primeiro vencimento: ' + input.firstDueDate,
+          'Multa informada: ' + input.finePercent + '%',
+          'Juros de mora informados: ' + input.dailyInterest + '% ao dia',
+          'Renovações com nova incidência de juros exigem concordância expressa das partes e devem respeitar a legislação aplicável.',
+          'Este registro é um resumo operacional e não substitui instrumento jurídico revisado e assinado pelas partes.',
+        ].join('\n'),
       }
       const installments = buildInstallments(contract)
       setDb((prev) => {
