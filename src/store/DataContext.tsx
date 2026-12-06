@@ -470,8 +470,11 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         }
         const updatedInstallment: Installment = {
           ...installment,
-          paidAmount: Math.round((installment.paidAmount + amount + Number.EPSILON) * 100) / 100,
+          paidAmount: input.interestOnly
+            ? installment.amount
+            : Math.round((installment.paidAmount + amount + Number.EPSILON) * 100) / 100,
           paidAt: input.date,
+          settledAsInterestOnly: input.interestOnly || installment.settledAsInterestOnly,
         }
         return {
           ...prev,
