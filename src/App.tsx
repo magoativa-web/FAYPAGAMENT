@@ -11,12 +11,19 @@ import { Notificacoes } from './pages/Notificacoes'
 import { WhatsAppPage } from './pages/WhatsApp'
 import { Configuracoes } from './pages/Configuracoes'
 import { MeuPlano } from './pages/MeuPlano'
+import { PainelMaster } from './pages/PainelMaster'
 import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
 import { RedefinirSenha } from './pages/RedefinirSenha'
 import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute'
 
 import { useAuth } from './context/AuthContext'
+
+function MasterOnly({ children }: { children: React.ReactNode }) {
+  const { isMaster, loading } = useAuth()
+  if (loading) return null
+  return isMaster ? <>{children}</> : <Navigate to="/" replace />
+}
 
 function App() {
   const { loading, supabaseError } = useAuth()
@@ -75,6 +82,7 @@ function App() {
           <Route path="/whatsapp" element={<WhatsAppPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="/meu-plano" element={<MeuPlano />} />
+          <Route path="/painel-master" element={<ProtectedRoute><MasterOnly><PainelMaster /></MasterOnly></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
