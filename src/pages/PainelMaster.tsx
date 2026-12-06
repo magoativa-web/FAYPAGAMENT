@@ -8,10 +8,10 @@ type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:str
 type Plan = { months:number; name:string; price:string; term:string }
 
 const plans:Plan[] = [
-  {months:1,name:'Mensal',price:'R$ 59,90',term:'1 mês'},
-  {months:3,name:'Trimestral',price:'R$ 149,90',term:'3 meses'},
-  {months:6,name:'Semestral',price:'R$ 279,90',term:'6 meses'},
-  {months:12,name:'Anual',price:'R$ 319,90',term:'12 meses'},
+  {months:1,name:'Mensal',price:'R$ 40,00',term:'1 mês'},
+  {months:3,name:'Trimestral',price:'R$ 110,00',term:'3 meses'},
+  {months:6,name:'Semestral',price:'R$ 190,00',term:'6 meses'},
+  {months:12,name:'Anual',price:'R$ 320,00',term:'12 meses'},
 ]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 
