@@ -2047,3 +2047,9 @@ svg { flex: none; }
  .contract-detail-actions__cancel { border:1px solid rgba(248,113,113,.24); border-radius:10px; background:rgba(248,113,113,.06); }
  .contract-detail-actions__close { min-width:88px; }
 }
+
+
+.contract-detail-actions__renew { width:100%; min-height:44px; border:1px solid rgba(59,130,246,.28); color:#60a5fa; background:rgba(59,130,246,.08); }
+.contract-term { margin:16px 0; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+.contract-term pre { margin:8px 0 0; white-space:pre-wrap; color:var(--text-secondary); font: inherit; font-size:11px; line-height:1.7; }
+.contract-term--notice p { margin-top:6px; color:var(--text-muted); font-size:11px; line-height:1.6; }
