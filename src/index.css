@@ -2024,3 +2024,10 @@ svg { flex: none; }
 .panel-select__name small { color: var(--text-muted); font-size: 10px; font-weight: 450; }
 .panel-select__check { color: var(--emerald-bright); font-weight: 800; }
 .panel-select__empty { padding: 14px; color: var(--text-muted); font-size: 12px; text-align: center; }
+
+
+.contract-weekend-options { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); }
+.contract-weekend-options > strong { color: var(--text-primary); font-size: 12px; }
+.contract-weekend-options label { display: flex; align-items: center; gap: 9px; color: var(--text-secondary); font-size: 11.5px; cursor: pointer; }
+.contract-weekend-options input[type="checkbox"] { width: 16px; height: 16px; accent-color: #047857; flex: none; }
+.contract-weekend-options small { color: var(--text-muted); font-size: 10.5px; line-height: 1.55; }
