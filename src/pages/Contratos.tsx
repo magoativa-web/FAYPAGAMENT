@@ -301,7 +301,7 @@ export function Contratos(): ReactNode {
                       </td>
                       <td className="num">
                         <strong className="money">{brl(contract.principal)}</strong>
-                        <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% a.m.</span>
+                        <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% total</span>
                       </td>
                       <td>
                         <div className="progress-cell">
@@ -351,7 +351,7 @@ export function Contratos(): ReactNode {
         )}
         <div className="table-footer">
           <span>Exibindo {filtered.length} de {db.contracts.length} contratos</span>
-          <span className="table-footer__hint">Juros simples por período, calculados na criação do contrato.</span>
+          <span className="table-footer__hint">Juros fixos totais do contrato, distribuídos igualmente entre as parcelas.</span>
         </div>
       </Card>
 
@@ -386,10 +386,10 @@ export function Contratos(): ReactNode {
                   <Input id="contract-principal" type="number" min="1" step="0.01" value={form.principal} onChange={(event) => setForm({ ...form, principal: event.target.value })} />
                 </div>
               </Field>
-              <Field label="Juros ao mês" required htmlFor="contract-rate" hint="Aplicado sobre o valor principal.">
+              <Field label="Juros totais do contrato" required htmlFor="contract-rate" hint="Percentual único sobre o empréstimo inteiro, independentemente da quantidade de parcelas ou do prazo.">
                 <div className="input-suffix">
                   <Input id="contract-rate" type="number" min="0" step="0.01" value={form.rate} onChange={(event) => setForm({ ...form, rate: event.target.value })} />
-                  <span>% a.m.</span>
+                  <span>% total</span>
                 </div>
               </Field>
               <Field label="Número de parcelas" required htmlFor="contract-count">
@@ -478,7 +478,7 @@ export function Contratos(): ReactNode {
               <div><span>Frequência</span><strong>{frequencyLabel(form.frequency, form.frequency === 'personalizado' ? periodDays : undefined)}</strong></div>
             </div>
             <p className="contract-sim__note">
-              O cálculo utiliza juros simples sobre o valor emprestado. Você poderá acompanhar cada parcela na aba Parcelas.
+              O percentual é aplicado uma única vez sobre o valor emprestado. O total com juros é dividido igualmente pela quantidade de parcelas; a frequência define somente as datas.
             </p>
           </aside>
         </form>
@@ -537,7 +537,7 @@ export function Contratos(): ReactNode {
             </div>
 
             <div className="detail-meta-row">
-              <div><span>Taxa mensal</span><strong>{details.contract.rate.toString().replace('.', ',')}%</strong></div>
+              <div><span>Juros totais</span><strong>{details.contract.rate.toString().replace('.', ',')}%</strong></div>
               <div><span>Frequência</span><strong>{frequencyLabel(details.contract.frequency, details.contract.periodDays)}</strong></div>
               <div><span>Primeiro vencimento</span><strong>{formatDate(details.contract.firstDueDate, 'numeric')}</strong></div>
               <div><span>Multa / mora</span><strong>{details.contract.finePercent}% / {details.contract.dailyInterest}% ao dia</strong></div>
