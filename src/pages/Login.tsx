@@ -19,13 +19,14 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 
 export function Login(): ReactNode {
-  const { login, resetPassword } = useAuth()
+  const { login, loginWithProvider, resetPassword } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [socialBusy, setSocialBusy] = useState<'google' | 'apple' | null>(null)
   const [error, setError] = useState('')
   const [forgotOpen, setForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
@@ -48,6 +49,16 @@ export function Login(): ReactNode {
     }
     push('Bem-vindo de volta!', 'success')
     navigate('/', { replace: true })
+  }
+
+  const handleSocialLogin = async (provider: 'google' | 'apple') => {
+    setSocialBusy(provider)
+    setError('')
+    const result = await loginWithProvider(provider)
+    if (result.error) {
+      setError(result.error)
+      setSocialBusy(null)
+    }
   }
 
   const handleForgot = async (event: FormEvent) => {
@@ -188,7 +199,7 @@ export function Login(): ReactNode {
             </Button>
 
             <div className="login-divider">
-              <span>ou continue com</span>
+              <span>ou entre com sua conta cadastrada</span>
             </div>
 
             <Button
@@ -196,22 +207,22 @@ export function Login(): ReactNode {
               block
               variant="secondary"
               size="lg"
-              disabled
+              disabled={busy || socialBusy !== null}
+              onClick={() => handleSocialLogin('google')}
               icon={<GoogleIcon size={20} />}
             >
-              Entrar com Gmail
-              <span className="disabled-tag">Em breve</span>
+              {socialBusy === 'google' ? 'Conectando ao Google...' : 'Continuar com Google'}
             </Button>
             <Button
               type="button"
               block
               variant="secondary"
               size="lg"
-              disabled
+              disabled={busy || socialBusy !== null}
+              onClick={() => handleSocialLogin('apple')}
               icon={<AppleIcon size={20} />}
             >
-              Entrar com Apple
-              <span className="disabled-tag">Em breve</span>
+              {socialBusy === 'apple' ? 'Conectando à Apple...' : 'Continuar com Apple'}
             </Button>
           </form>
 
