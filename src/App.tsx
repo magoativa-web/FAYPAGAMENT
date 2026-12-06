@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from './components/ui'
 import { AppLayout } from './components/AppLayout'
@@ -24,6 +25,33 @@ function MasterOnly({ children }: { children: ReactNode }) {
   const { isMaster, loading } = useAuth()
   if (loading) return null
   return isMaster ? <>{children}</> : <Navigate to="/" replace />
+}
+
+const LAST_APP_LOCATION_KEY = 'faypagament:last-app-location'
+
+function RestoreLastLocation() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const firstRender = useRef(true)
+
+  useEffect(() => {
+    const isAuthPage = ['/login', '/cadastro', '/redefinir-senha'].includes(location.pathname)
+    if (firstRender.current) {
+      firstRender.current = false
+      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+      const isReload = navigation?.type === 'reload'
+      const savedLocation = sessionStorage.getItem(LAST_APP_LOCATION_KEY)
+      if (isReload && location.pathname === '/' && savedLocation && savedLocation !== '/') {
+        navigate(savedLocation, { replace: true })
+        return
+      }
+    }
+    if (!isAuthPage) {
+      sessionStorage.setItem(LAST_APP_LOCATION_KEY, location.pathname + location.search + location.hash)
+    }
+  }, [location.pathname, location.search, location.hash, navigate])
+
+  return null
 }
 
 function App() {
