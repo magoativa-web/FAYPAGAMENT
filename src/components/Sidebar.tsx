@@ -21,7 +21,7 @@ export function Sidebar({
   onNavigate?: () => void
 }): ReactNode {
   const { db } = useData()
-  const { logout, isMaster } = useAuth()
+  const { logout } = useAuth()
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const overdue = db.installments.filter(
@@ -96,9 +96,6 @@ export function Sidebar({
           </div>
           <div className="sidebar__meta">
             <span className={classNames('sync-dot', `sync-dot--${db.settings.theme === 'dark' ? 'dark' : 'light'}`)} />
-            {isMaster ? (
-              <span className="admin-badge">Administrador</span>
-            ) : null}
             <span className="sidebar__meta-sep">•</span>
             <span>FAYPAGAMENT 1.0</span>
           </div>
