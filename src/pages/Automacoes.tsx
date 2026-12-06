@@ -5,7 +5,7 @@ import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
 import type { CollectionAutomation } from '../types'
 
-const blank: CollectionAutomation = { id: '', name: '', enabled: false, intervalDays: 30, trigger: 'before', daysOffset: 1, time: '09:00', messageId: '' }
+const blank: CollectionAutomation = { id: '', name: '', enabled: false, intervalDays: 30, includeSaturday: false, includeSunday: false, trigger: 'before', daysOffset: 1, time: '09:00', messageId: '' }
 
 export function AutomacoesPage(): ReactNode {
   const { db, updateSettings } = useData()
@@ -21,7 +21,7 @@ export function AutomacoesPage(): ReactNode {
   }
   const openNew = () => { setDraft({ ...blank, messageId: messages[0]?.id ?? '' }); setEditing(true) }
   const close = () => { setEditing(false); setDraft(blank) }
-  const edit = (rule: CollectionAutomation) => { setDraft({ ...rule }); setEditing(true) }
+  const edit = (rule: CollectionAutomation) => { setDraft({ ...rule, includeSaturday: rule.includeSaturday ?? true, includeSunday: rule.includeSunday ?? true }); setEditing(true) }
   const toggle = (id: string) => updateSettings({ automations: rules.map((rule) => rule.id === id ? { ...rule, enabled: !rule.enabled } : rule) })
   const remove = (id: string) => { if (window.confirm('Excluir esta automação?')) { updateSettings({ automations: rules.filter((rule) => rule.id !== id) }); push('Automação excluída.', 'info') } }
   const triggerLabel = (rule: CollectionAutomation) => rule.trigger === 'before' ? `${rule.daysOffset} dia(s) antes do vencimento` : rule.trigger === 'due' ? 'No dia do vencimento' : rule.trigger === 'after' ? `${rule.daysOffset} dia(s) após o vencimento` : 'Quando o pagamento for confirmado'
@@ -33,7 +33,7 @@ export function AutomacoesPage(): ReactNode {
         {rules.map((rule) => <article key={rule.id} className="automation-card">
           <div className="automation-card__top"><span className="automation-card__icon"><Workflow size={19} /></span><Badge tone={rule.enabled ? 'emerald' : 'neutral'}>{rule.enabled ? 'Ativa na configuração' : 'Pausada'}</Badge></div>
           <h3>{rule.name}</h3><p className="automation-card__trigger">{triggerLabel(rule)}</p>
-          <div className="automation-card__details"><span><Clock3 size={14} /> {rule.time}</span><span>A cada {rule.intervalDays} dias</span><span>Mensagem: {messages.find((message) => message.id === rule.messageId)?.title ?? 'Mensagem não encontrada'}</span></div>
+          <div className="automation-card__details"><span><Clock3 size={14} /> {rule.time}</span><span>{rule.intervalDays === 20 ? `Ciclo de 20 dias · ${rule.includeSaturday ? 'sábado incluído' : 'sem sábado'} · ${rule.includeSunday ? 'domingo incluído' : 'sem domingo'}` : `A cada ${rule.intervalDays} dias`}</span><span>Mensagem: {messages.find((message) => message.id === rule.messageId)?.title ?? 'Mensagem não encontrada'}</span></div>
           <div className="automation-card__footer"><Toggle checked={rule.enabled} onChange={() => toggle(rule.id)} label="Ativar" /><div><Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => edit(rule)}>Editar</Button><Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => remove(rule.id)}>Excluir</Button></div></div>
         </article>)}
         {!rules.length ? <div className="message-empty"><Workflow size={28} /><strong>Nenhuma automação criada</strong><span>Crie uma regra para organizar seus lembretes de cobrança.</span><Button onClick={openNew} icon={<Plus size={15} />}>Criar automação</Button></div> : null}
@@ -48,6 +48,12 @@ export function AutomacoesPage(): ReactNode {
           <Field label="Mensagem a enviar"><Select value={draft.messageId} onChange={(e) => setDraft({ ...draft, messageId: e.target.value })}><option value="">Selecione uma mensagem</option>{messages.map((message) => <option key={message.id} value={message.id}>{message.title}</option>)}</Select></Field>
           <Field label="Frequência de pagamento"><Select value={String(draft.intervalDays)} onChange={(e) => setDraft({ ...draft, intervalDays: Number(e.target.value) })}><option value="1">Diária (1 dia)</option><option value="15">A cada 15 dias</option><option value="20">A cada 20 dias</option><option value="30">A cada 30 dias</option></Select></Field>
           <Field label="Quando enviar"><Select value={draft.trigger} onChange={(e) => setDraft({ ...draft, trigger: e.target.value as CollectionAutomation['trigger'] })}><option value="before">Antes do vencimento</option><option value="due">No dia do vencimento</option><option value="after">Depois do vencimento</option><option value="paid">Pagamento confirmado</option></Select></Field>
+          {draft.intervalDays === 20 ? <div className="automation-weekend-options">
+            <strong>Contar sábados e domingos no ciclo de 20 dias?</strong>
+            <label><input type="checkbox" checked={Boolean(draft.includeSaturday)} onChange={(e) => setDraft({ ...draft, includeSaturday: e.target.checked })} /> Incluir sábado na contagem e permitir cobrança</label>
+            <label><input type="checkbox" checked={Boolean(draft.includeSunday)} onChange={(e) => setDraft({ ...draft, includeSunday: e.target.checked })} /> Incluir domingo na contagem e permitir cobrança</label>
+            <small>Se deixar os dois desmarcados, os 20 dias serão contados somente de segunda a sexta. Marcando apenas sábado, a contagem será de segunda a sábado. Marcando os dois, serão contados todos os dias.</small>
+          </div> : null}
           {draft.trigger !== 'due' && draft.trigger !== 'paid' ? <Field label={draft.trigger === 'before' ? 'Quantos dias antes?' : 'Quantos dias depois?'}><Input type="number" min="1" max="90" value={draft.daysOffset} onChange={(e) => setDraft({ ...draft, daysOffset: Math.max(1, Number(e.target.value)) })} /></Field> : null}
           <Field label="Horário de envio"><Input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} /></Field>
           <div className="workflow-modal__toggle"><Field label="Status da regra"><Toggle checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label="Ativar automação" /></Field></div>
