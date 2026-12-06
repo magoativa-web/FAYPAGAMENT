@@ -1758,3 +1758,12 @@ svg { flex: none; }
 .master-info-grid p { color:var(--text-muted); font-size:11px; line-height:1.6; }
 .master-info-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; color:#10b981; background:rgba(16,185,129,.1); }
 @media(max-width:620px) { .plan-status { align-items:flex-start; flex-wrap:wrap; } .plan-status > div { min-width:65%; } .master-info-grid { grid-template-columns:1fr; } }
+
+
+.master-subscribers { margin-top:18px; }
+.master-empty { padding:22px 10px; color:var(--text-muted); font-size:12px; text-align:center; }
+.master-error { padding:12px; color:var(--red); font-size:12px; }
+.master-table { min-width:900px; }
+.master-table td { vertical-align:middle; }
+.master-action-select { min-width:112px; max-width:130px; padding:7px 9px; font-size:11px; }
+.master-table-footer { display:flex; justify-content:flex-end; padding-top:14px; }
