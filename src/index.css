@@ -1897,3 +1897,45 @@ svg { flex: none; }
 .automation-card__footer .btn { min-height:28px; padding:4px 7px; font-size:10px; }
 .automation-note { margin:10px 2px 0; color:var(--text-subtle); font-size:10px; line-height:1.45; }
 @media(min-width:1200px) { .message-cards,.automation-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+
+.profile-image-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.profile-image-field__preview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px dashed var(--border-strong);
+  border-radius: 50%;
+  color: var(--text-muted);
+  background: var(--surface-3);
+}
+.profile-image-field__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-image-field__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.profile-image-field__actions strong { font-size: 12px; }
+.profile-image-field__actions > span { color: var(--text-muted); font-size: 10.5px; }
+@media (max-width: 560px) {
+  .profile-image-field { align-items: flex-start; }
+  .profile-image-field__actions .form-actions { flex-wrap: wrap; }
+}
