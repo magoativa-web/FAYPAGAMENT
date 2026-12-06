@@ -6,6 +6,8 @@ import {
   CircleDollarSign,
   Wallet,
   MessageCircle,
+  MessagesSquare,
+  Workflow,
   Settings,
   CreditCard,
   Crown,
@@ -33,6 +35,9 @@ export const WHATSAPP_NAV: NavEntry = {
   icon: MessageCircle,
 }
 
+export const MESSAGES_NAV: NavEntry = { to: '/mensagens', label: 'Mensagens', icon: MessagesSquare }
+export const AUTOMATIONS_NAV: NavEntry = { to: '/automacoes', label: 'Automações', icon: Workflow }
+
 export const PLAN_NAV: NavEntry = {
   to: '/meu-plano',
   label: 'Meu plano',
@@ -50,6 +55,8 @@ export const CONFIG_NAV: NavEntry = {
 export const ALL_NAV: NavEntry[] = [
   ...MAIN_NAV,
   WHATSAPP_NAV,
+  MESSAGES_NAV,
+  AUTOMATIONS_NAV,
   PLAN_NAV,
   MASTER_NAV,
   CONFIG_NAV,
