@@ -28,6 +28,7 @@ export interface Contract {
   clientId: string
   principal: number
   rate: number
+  interestMode?: 'total' | 'monthly'
   installmentsCount: number
   frequency: Frequency
   periodDays?: number
