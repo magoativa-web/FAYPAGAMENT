@@ -4,6 +4,21 @@ import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Select, Togg
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
 import type { CollectionAutomation } from '../types'
+import { addDays, formatDate, todayISO } from '../lib/dates'
+
+
+function nextCycleDate(startDate: string, days: number, includeSaturday: boolean, includeSunday: boolean): string {
+  let cursor = startDate
+  let counted = 0
+  while (counted < days) {
+    cursor = addDays(cursor, 1)
+    const weekday = new Date(`${cursor}T12:00:00`).getDay()
+    if (weekday === 6 && !includeSaturday) continue
+    if (weekday === 0 && !includeSunday) continue
+    counted += 1
+  }
+  return cursor
+}
 
 const blank: CollectionAutomation = { id: '', name: '', enabled: false, intervalDays: 30, includeSaturday: false, includeSunday: false, trigger: 'before', daysOffset: 1, time: '09:00', messageId: '' }
 
@@ -24,6 +39,7 @@ export function AutomacoesPage(): ReactNode {
   const edit = (rule: CollectionAutomation) => { setDraft({ ...rule, includeSaturday: rule.includeSaturday ?? true, includeSunday: rule.includeSunday ?? true }); setEditing(true) }
   const toggle = (id: string) => updateSettings({ automations: rules.map((rule) => rule.id === id ? { ...rule, enabled: !rule.enabled } : rule) })
   const remove = (id: string) => { if (window.confirm('Excluir esta automação?')) { updateSettings({ automations: rules.filter((rule) => rule.id !== id) }); push('Automação excluída.', 'info') } }
+  const previewDate = draft.intervalDays === 20 ? nextCycleDate(todayISO(), 20, Boolean(draft.includeSaturday), Boolean(draft.includeSunday)) : ''
   const triggerLabel = (rule: CollectionAutomation) => rule.trigger === 'before' ? `${rule.daysOffset} dia(s) antes do vencimento` : rule.trigger === 'due' ? 'No dia do vencimento' : rule.trigger === 'after' ? `${rule.daysOffset} dia(s) após o vencimento` : 'Quando o pagamento for confirmado'
 
   return <>
@@ -39,7 +55,7 @@ export function AutomacoesPage(): ReactNode {
         {!rules.length ? <div className="message-empty"><Workflow size={28} /><strong>Nenhuma automação criada</strong><span>Crie uma regra para organizar seus lembretes de cobrança.</span><Button onClick={openNew} icon={<Plus size={15} />}>Criar automação</Button></div> : null}
       </div>
     </Card>
-    <p className="automation-note">As regras ficam salvas na sua conta. O envio automático depende da integração com o serviço de agendamento do WhatsApp.</p>
+    <p className="automation-note">As regras e os critérios de contagem ficam salvos na sua conta. O painel usa essas configurações para calcular os dias válidos de cada ciclo; a execução dos envios será feita pelo próprio fluxo de automações do sistema.</p>
     {editing ? <div className="workflow-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <section className="workflow-modal" role="dialog" aria-modal="true" aria-labelledby="automation-modal-title">
         <header className="workflow-modal__header"><div><span className="eyebrow">Régua de cobrança</span><h2 id="automation-modal-title">{draft.id ? 'Editar automação' : 'Nova automação'}</h2><p>Configure quando enviar e qual mensagem será usada.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
@@ -52,7 +68,8 @@ export function AutomacoesPage(): ReactNode {
             <strong>Contar sábados e domingos no ciclo de 20 dias?</strong>
             <label><input type="checkbox" checked={Boolean(draft.includeSaturday)} onChange={(e) => setDraft({ ...draft, includeSaturday: e.target.checked })} /> Incluir sábado na contagem e permitir cobrança</label>
             <label><input type="checkbox" checked={Boolean(draft.includeSunday)} onChange={(e) => setDraft({ ...draft, includeSunday: e.target.checked })} /> Incluir domingo na contagem e permitir cobrança</label>
-            <small>Se deixar os dois desmarcados, os 20 dias serão contados somente de segunda a sexta. Marcando apenas sábado, a contagem será de segunda a sábado. Marcando os dois, serão contados todos os dias.</small>
+            <small>Sem marcar os dois: conta apenas segunda a sexta. Marcando sábado: conta de segunda a sábado. Marcando domingo: conta segunda a sexta e domingo. Marcando ambos: conta todos os dias. O sistema calcula o próximo ciclo com essa regra.</small>
+            <div className="automation-cycle-preview"><span>Exemplo de próximo ciclo, começando hoje:</span><strong>{formatDate(previewDate, 'long')}</strong></div>
           </div> : null}
           {draft.trigger !== 'due' && draft.trigger !== 'paid' ? <Field label={draft.trigger === 'before' ? 'Quantos dias antes?' : 'Quantos dias depois?'}><Input type="number" min="1" max="90" value={draft.daysOffset} onChange={(e) => setDraft({ ...draft, daysOffset: Math.max(1, Number(e.target.value)) })} /></Field> : null}
           <Field label="Horário de envio"><Input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} /></Field>
