@@ -2005,3 +2005,7 @@ svg { flex: none; }
 }
 .automation-cycle-preview span { color: var(--text-muted); font-size: 10.5px; }
 .automation-cycle-preview strong { color: var(--text-primary); font-size: 12px; }
+
+
+.automation-interval-hint { grid-column: 1 / -1; margin: -8px 0 0; color: var(--text-muted); font-size: 10.5px; line-height: 1.5; }
+.automation-interval-hint strong { color: var(--text-primary); }
