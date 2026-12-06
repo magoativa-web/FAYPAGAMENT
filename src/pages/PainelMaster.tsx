@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { MessageCircle, MoreHorizontal, Pencil, RefreshCw, Trash2, Users, X } from 'lucide-react'
+import { MessageCircle, Pencil, RefreshCw, Trash2, Users, X } from 'lucide-react'
 import { Button, Card, CardHeading, PageTitle } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -28,14 +28,23 @@ export function PainelMaster(): ReactNode {
   const OFFICIAL_SITE_URL = 'https://faypagament.site'
   const link = `${OFFICIAL_SITE_URL}/cadastro?ref=${referralCode ?? ''}`
 
-  const load=useCallback(async()=>{
-    if(!supabase){setError('Banco de dados indisponível.');setLoading(false);return}
-    setLoading(true);setError('')
+  const load=useCallback(async(silent=false)=>{
+    if(!supabase){setError('Banco de dados indisponível.');if(!silent)setLoading(false);return}
+    if(!silent){setLoading(true);setError('')}
     const {data,error}=await supabase.from('profiles').select('id,nome,email,whatsapp,created_at,plan_status,trial_ends_at,plan_expires_at,is_master').eq('is_master',false).order('created_at',{ascending:false})
     if(error)setError(error.message);else setRows((data??[]) as Subscriber[])
-    setLoading(false)
+    if(!silent)setLoading(false)
   },[])
   useEffect(()=>{void load()},[load])
+  useEffect(()=>{
+    const refreshWhenReturning=()=>{if(document.visibilityState==='visible')void load(true)}
+    window.addEventListener('focus',refreshWhenReturning)
+    document.addEventListener('visibilitychange',refreshWhenReturning)
+    return ()=>{
+      window.removeEventListener('focus',refreshWhenReturning)
+      document.removeEventListener('visibilitychange',refreshWhenReturning)
+    }
+  },[load])
 
   const copy = async () => {try { await navigator.clipboard.writeText(link);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}catch{setCopied(false)}}
   const edit = async(row:Subscriber)=>{
