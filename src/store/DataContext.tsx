@@ -461,43 +461,55 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
 
     const payInstallment = (input: PaymentInput): void => {
       setDb((prev) => {
-        const installment = prev.installments.find((item) => item.id === input.installmentId)
-        if (!installment) return prev
-        const contract = prev.contracts.find((item) => item.id === installment.contractId)
-        const client = contract ? prev.clients.find((item) => item.id === contract.clientId) : undefined
-        const amount = Math.round((input.amount + Number.EPSILON) * 100) / 100
-        const payment: Payment = {
+        const selected = prev.installments.find((item) => item.id === input.installmentId)
+        if (!selected) return prev
+        const contract = prev.contracts.find((item) => item.id === selected.contractId)
+        if (!contract) return prev
+        const client = prev.clients.find((item) => item.id === contract.clientId)
+        let remainingToAllocate = Math.round((input.amount + Number.EPSILON) * 100) / 100
+        const eligible = prev.installments
+          .filter((item) => item.contractId === contract.id && item.paidAmount + 0.009 < item.amount)
+          .filter((item) => item.dueDate <= input.date || item.id === selected.id)
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.number - b.number)
+        const allocations: Array<{ installment: Installment; amount: number }> = []
+        for (const item of eligible) {
+          if (remainingToAllocate <= 0.009) break
+          const balance = Math.max(0, Math.round((item.amount - item.paidAmount + Number.EPSILON) * 100) / 100)
+          const amount = Math.min(balance, remainingToAllocate)
+          if (amount <= 0) continue
+          allocations.push({ installment: item, amount })
+          remainingToAllocate = Math.round((remainingToAllocate - amount + Number.EPSILON) * 100) / 100
+        }
+        const received = allocations.reduce((sum, item) => sum + item.amount, 0)
+        if (received <= 0) return prev
+        const payments: Payment[] = allocations.map(({ installment, amount }) => ({
           id: uid('pg'),
           installmentId: installment.id,
-          contractId: installment.contractId,
-          clientId: contract?.clientId ?? '',
+          contractId: contract.id,
+          clientId: contract.clientId,
           amount,
           date: input.date,
           method: input.method,
-          note: input.note,
+          note: input.note || (allocations.length > 1 ? 'Recebimento distribuído automaticamente pelas parcelas mais antigas.' : ''),
           createdAt: timestampNow(),
           interestOnly: input.interestOnly,
           previousPaidAmount: installment.paidAmount,
-        }
-        const updatedInstallment: Installment = {
-          ...installment,
-          paidAmount: input.interestOnly
-            ? installment.amount
-            : Math.round((installment.paidAmount + amount + Number.EPSILON) * 100) / 100,
-          paidAt: input.date,
-          settledAsInterestOnly: input.interestOnly || installment.settledAsInterestOnly,
-        }
+        }))
+        const allocationById = new Map(allocations.map(({ installment, amount }) => [installment.id, amount]))
         return {
           ...prev,
-          installments: prev.installments.map((item) =>
-            item.id === installment.id ? updatedInstallment : item,
-          ),
-          payments: [payment, ...prev.payments],
+          installments: prev.installments.map((item) => {
+            const amount = allocationById.get(item.id)
+            if (amount === undefined) return item
+            const paidAmount = Math.round((item.paidAmount + amount + Number.EPSILON) * 100) / 100
+            return { ...item, paidAmount, paidAt: input.date }
+          }),
+          payments: [...payments, ...prev.payments],
           notifications: [
             makeNotification(
               'payment',
               'Pagamento recebido',
-              `${firstName(client?.name ?? 'Cliente')} • parcela ${installment.number}/${contract?.installmentsCount ?? '?'} • ${brl(amount)} via ${input.method}.`,
+              `${firstName(client?.name ?? 'Cliente')} • ${allocations.length} parcela(s) contemplada(s) • ${brl(received)} via ${input.method}.`,
               '/recebimentos',
             ),
             ...prev.notifications,
