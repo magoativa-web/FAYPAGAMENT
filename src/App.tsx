@@ -11,6 +11,8 @@ import { Recebimentos } from './pages/Recebimentos'
 import { Financeiro } from './pages/Financeiro'
 import { Notificacoes } from './pages/Notificacoes'
 import { WhatsAppPage } from './pages/WhatsApp'
+import { MensagensPage } from './pages/Mensagens'
+import { AutomacoesPage } from './pages/Automacoes'
 import { Configuracoes } from './pages/Configuracoes'
 import { MeuPlano } from './pages/MeuPlano'
 import { PainelMaster } from './pages/PainelMaster'
@@ -110,6 +112,8 @@ function App() {
           <Route path="/financeiro" element={<Financeiro />} />
           <Route path="/notificacoes" element={<Notificacoes />} />
           <Route path="/whatsapp" element={<WhatsAppPage />} />
+          <Route path="/mensagens" element={<MensagensPage />} />
+          <Route path="/automacoes" element={<AutomacoesPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="/meu-plano" element={<MeuPlano />} />
           <Route path="/painel-master" element={<ProtectedRoute><MasterOnly><PainelMaster /></MasterOnly></ProtectedRoute>} />
