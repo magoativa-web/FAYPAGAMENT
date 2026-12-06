@@ -67,6 +67,14 @@ export function Dashboard(): ReactNode {
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   const overdueValue = overduePortfolio(db.contracts, db.installments)
   const totalOpen = totalPortfolio(db.contracts, db.installments)
+  // Capital principal ainda na rua: parcela do principal proporcional ao saldo das parcelas em aberto.
+  const capitalNaRua = activeContracts.reduce((total, contract) => {
+    const contractInstallments = db.installments.filter((item) => item.contractId === contract.id)
+    const contractReceivable = contractInstallments.reduce((sum, item) => sum + item.amount, 0)
+    const contractOutstanding = contractInstallments.reduce((sum, item) => sum + remainingAmount(item), 0)
+    if (contractReceivable <= 0 || contractOutstanding <= 0) return total
+    return total + contract.principal * Math.min(1, contractOutstanding / contractReceivable)
+  }, 0)
   const composition = portfolioComposition(db)
   const cashflow = monthlyFlow(db.payments, db.expenses, 6)
   const upcoming = [...openInstallments]
@@ -138,6 +146,13 @@ export function Dashboard(): ReactNode {
           tone="blue"
           hint={`${paymentsInRange.length} recebimentos`}
           trend={receivedPrevious > 0 ? { value: receivedTrend, label: 'vs. período anterior' } : undefined}
+        />
+        <StatCard
+          label="Na rua"
+          value={brl(capitalNaRua)}
+          icon={<Wallet size={18} />}
+          tone="blue"
+          hint="Capital emprestado ainda não recuperado"
         />
         <StatCard
           label="Em atraso"
