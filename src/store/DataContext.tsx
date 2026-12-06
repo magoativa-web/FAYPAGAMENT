@@ -51,6 +51,8 @@ function normalizeDb(parsed: Partial<Db>): Db {
       lembretes: parsed.settings?.lembretes?.length
         ? parsed.settings.lembretes
         : fallback.settings.lembretes,
+      customMessages: parsed.settings?.customMessages ?? fallback.settings.customMessages,
+      automations: parsed.settings?.automations ?? fallback.settings.automations,
     },
     whatsapp: { ...fallback.whatsapp, ...(parsed.whatsapp ?? {}) },
   } as Db
