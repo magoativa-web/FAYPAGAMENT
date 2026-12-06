@@ -25,6 +25,26 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
     setProfileOpen(false)
   }, [location.pathname])
 
+  useEffect(() => {
+    if (!profileOpen) return
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileRef.current?.contains(event.target)) {
+        setProfileOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setProfileOpen(false)
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [profileOpen])
+
   const toggleTheme = () => {
     updateSettings({ theme: isDark ? 'light' : 'dark' })
   }
