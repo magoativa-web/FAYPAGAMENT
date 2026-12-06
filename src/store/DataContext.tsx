@@ -17,9 +17,9 @@ import type {
   SubClient,
 } from '../types'
 import { seedDb } from '../data/seed'
-import { buildInstallments } from '../lib/loan'
-import { brl, firstName } from '../lib/format'
-import { timestampNow, todayISO } from '../lib/dates'
+import { buildInstallments, remainingAmount } from '../lib/loan'
+import { brl, firstName, round2 } from '../lib/format'
+import { addDays, timestampNow, todayISO } from '../lib/dates'
 import { useAuth } from '../context/AuthContext'
 import { supabase, supabaseEnabled } from '../lib/supabase'
 
