@@ -37,6 +37,12 @@ export function seedDb(): Db {
         receipt: '',
       },
       collectionRules: [],
+      customMessages: [
+        { id: 'msg-tomorrow', title: 'Pagamento amanhã', text: 'Olá, {cliente}! Passando para lembrar que seu pagamento de {valor} vence amanhã ({vencimento}). Qualquer dúvida, estamos à disposição. {empresa}' },
+        { id: 'msg-today', title: 'Pagamento é hoje', text: 'Olá, {cliente}! Seu pagamento de {valor} vence hoje ({vencimento}). Conte com a gente! {empresa}' },
+        { id: 'msg-paid', title: 'Pagamento confirmado', text: 'Olá, {cliente}! Confirmamos o recebimento do seu pagamento de {valor}. Obrigado! {empresa}' },
+      ],
+      automations: [],
       lembretes: [
         {
           tipo: 'antecipado',
