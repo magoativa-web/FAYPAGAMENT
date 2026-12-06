@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
   AppNotification,
   Client,
@@ -130,7 +130,7 @@ const DataContext = createContext<DataContextValue | null>(null)
 
 export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   const { userId } = useAuth()
-  const [db, setDb] = useState<Db>(() => (supabaseEnabled ? seedDb() : loadDb()))
+  const [db, setDb] = useState<Db>(() => loadDb())
   const [remoteReady, setRemoteReady] = useState(!supabaseEnabled)
   const [remoteFailed, setRemoteFailed] = useState(false)
 
@@ -177,12 +177,15 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         if (isValidDb(payload)) {
           setDb(normalizeDb(payload))
         } else {
-          const fresh = seedDb()
+          // Se ainda não existe cópia remota, preserva o cache deste navegador
+          // e cria a primeira cópia persistente no Supabase.
+          const fresh = loadDb()
           setDb(fresh)
-          void client.from('user_data').upsert(
+          const { error: seedError } = await client.from('user_data').upsert(
             { user_id: userId, data: fresh, updated_at: new Date().toISOString() },
             { onConflict: 'user_id' },
           )
+          if (seedError) throw seedError
         }
         setRemoteReady(true)
       } catch {
@@ -196,18 +199,37 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
   }, [userId])
 
-  // Salva automaticamente no Supabase após cada alteração.
+  // Salva automaticamente todo o estado do usuário no Supabase.
+  // A fila mantém a ordem das gravações e o erro nunca é descartado silenciosamente.
+  const saveQueue = useRef<Promise<void>>(Promise.resolve())
   useEffect(() => {
     const client = supabase
-    if (!client || !userId || !remoteReady || remoteFailed) return
+    if (!client || !userId || !remoteReady) return
+    let cancelled = false
+    const snapshot = db
     const timer = window.setTimeout(() => {
-      void client.from('user_data').upsert(
-        { user_id: userId, data: db, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' },
-      )
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [db, userId, remoteReady, remoteFailed])
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (cancelled) return
+        const { error } = await client.from('user_data').upsert(
+          { user_id: userId, data: snapshot, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' },
+        )
+        if (cancelled) return
+        if (error) {
+          setRemoteFailed(true)
+          console.error('[FayPagament] Falha ao salvar dados no Supabase:', error.message)
+        } else {
+          setRemoteFailed(false)
+        }
+      }).catch((error: unknown) => {
+        if (!cancelled) {
+          setRemoteFailed(true)
+          console.error('[FayPagament] Erro inesperado ao salvar dados:', error)
+        }
+      })
+    }, 350)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [db, userId, remoteReady])
 
   // Carrega clientes do Supabase quando o usuário está autenticado.
   useEffect(() => {
