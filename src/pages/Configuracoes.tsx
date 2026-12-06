@@ -177,7 +177,7 @@ export function Configuracoes(): ReactNode {
                 </Field>
               </div>
               <div className="form-actions">
-                <Button type="submit" icon={<Save size={15} />} disabled={busy}>{busy ? 'Salvando...' : 'Salvar alterações'}</Button>
+                <Button type="submit" variant="primary" icon={<Save size={15} />} disabled={busy}>{busy ? 'Salvando...' : 'Salvar alterações'}</Button>
                 {error ? <span className="field__error">{error}</span> : null}
                 {success ? <span className="field__hint">{success}</span> : null}
               </div>
