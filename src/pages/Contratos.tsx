@@ -80,6 +80,7 @@ export function Contratos(): ReactNode {
   const [statusFilter, setStatusFilter] = useState('todos')
   const [formOpen, setFormOpen] = useState(false)
   const [clientPickerOpen, setClientPickerOpen] = useState(false)
+  const [frequencyPickerOpen, setFrequencyPickerOpen] = useState(false)
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Contract | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Contract | null>(null)
@@ -112,6 +113,8 @@ export function Contratos(): ReactNode {
       notes: '',
     })
     setError('')
+    setClientPickerOpen(false)
+    setFrequencyPickerOpen(false)
     setFormOpen(true)
   }
 
@@ -400,17 +403,19 @@ export function Contratos(): ReactNode {
                 <Input id="contract-count" type="number" min="1" max="60" step="1" value={form.count} onChange={(event) => setForm({ ...form, count: event.target.value })} />
               </Field>
               <Field label="Frequência" required htmlFor="contract-frequency">
-                <Select id="contract-frequency" value={form.frequency} onChange={(event) => {
-                  const frequency = event.target.value as Frequency
-                  const days = Math.max(1, Number(form.periodDays) || 20)
-                  setForm({
-                    ...form,
-                    frequency,
-                    firstDueDate: addFrequency(todayISO(), frequency, 1, days),
-                  })
-                }}>
-                  {FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                </Select>
+                <div className="panel-select">
+                  <button id="contract-frequency" type="button" className={'input select panel-select__trigger' + (frequencyPickerOpen ? ' panel-select__trigger--open' : '')} aria-haspopup="listbox" aria-expanded={frequencyPickerOpen} onClick={() => setFrequencyPickerOpen((open) => !open)}>
+                    <span>{FREQUENCIES.find((item) => item.value === form.frequency)?.label ?? 'Selecione a frequência'}</span>
+                    <span className="panel-select__chevron">⌄</span>
+                  </button>
+                  {frequencyPickerOpen ? <div className="panel-select__menu" role="listbox" aria-label="Frequências disponíveis">
+                    {FREQUENCIES.map((item) => <button type="button" role="option" aria-selected={form.frequency === item.value} key={item.value} className={'panel-select__option panel-select__option--frequency' + (form.frequency === item.value ? ' panel-select__option--active' : '')} onClick={() => {
+                      const days = Math.max(1, Number(form.periodDays) || 20)
+                      setForm({ ...form, frequency: item.value, firstDueDate: addFrequency(todayISO(), item.value, 1, days) })
+                      setFrequencyPickerOpen(false)
+                    }}><span className="panel-select__name">{item.label}</span>{form.frequency === item.value ? <span className="panel-select__check">✓</span> : null}</button>)}
+                  </div> : null}
+                </div>
               </Field>
               {form.frequency === 'personalizado' ? (
                 <Field label="Intervalo entre parcelas" required htmlFor="contract-period-days" hint="Ex.: 20 dias entre cada pagamento.">
