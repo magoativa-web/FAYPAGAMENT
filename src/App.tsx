@@ -90,6 +90,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <RestoreLastLocation />
       <Routes>
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/cadastro" element={<GuestRoute><Cadastro /></GuestRoute>} />
