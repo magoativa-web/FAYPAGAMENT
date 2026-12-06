@@ -1993,3 +1993,15 @@ svg { flex: none; }
   font-size: 10.5px;
   line-height: 1.55;
 }
+
+
+.automation-cycle-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(4, 120, 87, 0.09);
+}
+.automation-cycle-preview span { color: var(--text-muted); font-size: 10.5px; }
+.automation-cycle-preview strong { color: var(--text-primary); font-size: 12px; }
