@@ -49,8 +49,10 @@ export function contractTotals(
   frequency: Frequency,
   periodDays?: number,
 ): { total: number; interest: number; installment: number } {
-  const months = monthsPerInstallment(frequency, periodDays) * installmentsCount
-  const interest = round2(principal * (rate / 100) * months)
+  // A taxa informada representa os juros totais do contrato, independentemente do prazo.
+  void frequency
+  void periodDays
+  const interest = round2(principal * (rate / 100))
   const rawTotal = round2(principal + interest)
   const installment = round2(rawTotal / Math.max(installmentsCount, 1))
   const total = round2(installment * installmentsCount)
