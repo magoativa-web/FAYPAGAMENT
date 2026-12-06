@@ -116,7 +116,7 @@ export interface CollectionRule {
 
 export interface CustomMessage { id: string; title: string; text: string; image?: string; imageName?: string }
 
-export interface CollectionAutomation { id: string; name: string; enabled: boolean; intervalDays: number; includeSaturday?: boolean; includeSunday?: boolean; trigger: 'before' | 'due' | 'after' | 'paid'; daysOffset: number; time: string; messageId: string }
+export interface CollectionAutomation { id: string; name: string; enabled: boolean; paymentFrequency?: Frequency | 'all'; intervalDays: number; includeSaturday?: boolean; includeSunday?: boolean; trigger: 'before' | 'due' | 'after' | 'paid'; daysOffset: number; time: string; messageId: string }
 
 export interface Settings {
   companyName: string
