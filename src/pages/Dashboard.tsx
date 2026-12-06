@@ -148,8 +148,6 @@ export function Dashboard(): ReactNode {
           trend={receivedPrevious > 0 ? { value: receivedTrend, label: 'vs. período anterior' } : undefined}
         />
         <StatCard
-        />
-        <StatCard
           label="Em atraso"
           value={brl(overdueValue)}
           icon={<AlertCircle size={18} />}
