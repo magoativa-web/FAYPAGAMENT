@@ -110,6 +110,10 @@ export interface CollectionRule {
   template: keyof MessageTemplates
 }
 
+export interface CustomMessage { id: string; title: string; text: string; image?: string; imageName?: string }
+
+export interface CollectionAutomation { id: string; name: string; enabled: boolean; intervalDays: number; trigger: 'before' | 'due' | 'after' | 'paid'; daysOffset: number; time: string; messageId: string }
+
 export interface Settings {
   companyName: string
   ownerName: string
@@ -127,6 +131,8 @@ export interface Settings {
   templates: MessageTemplates
   collectionRules: CollectionRule[]
   lembretes: LembreteConfig[]
+  customMessages?: CustomMessage[]
+  automations?: CollectionAutomation[]
 }
 
 export interface LembreteConfig {
