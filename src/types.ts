@@ -125,6 +125,8 @@ export interface Settings {
   phone: string
   email: string
   address: string
+  city?: string
+  profileImage?: string
   defaultRate: number
   defaultFine: number
   defaultDailyInterest: number
