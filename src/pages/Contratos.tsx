@@ -57,6 +57,8 @@ interface ContractForm {
   rate: string
   count: string
   frequency: Frequency
+  includeSaturday: boolean
+  includeSunday: boolean
   periodDays: string
   firstDueDate: string
   fine: string
@@ -92,6 +94,8 @@ export function Contratos(): ReactNode {
     rate: String(db.settings.defaultRate),
     count: '',
     frequency: 'mensal',
+    includeSaturday: false,
+    includeSunday: false,
     periodDays: '20',
     firstDueDate: addDays(todayISO(), 30),
     fine: String(db.settings.defaultFine),
@@ -106,6 +110,8 @@ export function Contratos(): ReactNode {
       rate: String(db.settings.defaultRate),
       count: '',
       frequency: 'mensal',
+      includeSaturday: false,
+      includeSunday: false,
       periodDays: '20',
       firstDueDate: addDays(todayISO(), 30),
       fine: String(db.settings.defaultFine),
@@ -209,6 +215,8 @@ export function Contratos(): ReactNode {
       rate,
       installmentsCount: count,
       frequency: form.frequency,
+      includeSaturday: form.frequency === 'diaria' ? form.includeSaturday : false,
+      includeSunday: form.frequency === 'diaria' ? form.includeSunday : false,
       periodDays: form.frequency === 'personalizado' ? periodDays : undefined,
       firstDueDate: form.firstDueDate,
       finePercent: Number(form.fine) || 0,
@@ -417,6 +425,14 @@ export function Contratos(): ReactNode {
                   </div> : null}
                 </div>
               </Field>
+              {form.frequency === 'diaria' ? (
+                <div className="contract-weekend-options">
+                  <strong>Dias de cobrança</strong>
+                  <label><input type="checkbox" checked={form.includeSaturday} onChange={(event) => setForm({ ...form, includeSaturday: event.target.checked })} /> Cobrar aos sábados</label>
+                  <label><input type="checkbox" checked={form.includeSunday} onChange={(event) => setForm({ ...form, includeSunday: event.target.checked })} /> Cobrar aos domingos</label>
+                  <small>Marque os dias em que deseja permitir cobranças para este contrato diário. Se deixar desmarcado, não haverá cobrança nesses dias.</small>
+                </div>
+              ) : null}
               {form.frequency === 'personalizado' ? (
                 <Field label="Intervalo entre parcelas" required htmlFor="contract-period-days" hint="Ex.: 20 dias entre cada pagamento.">
                   <div className="input-suffix">
