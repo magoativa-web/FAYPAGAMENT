@@ -2009,3 +2009,18 @@ svg { flex: none; }
 
 .automation-interval-hint { grid-column: 1 / -1; margin: -8px 0 0; color: var(--text-muted); font-size: 10.5px; line-height: 1.5; }
 .automation-interval-hint strong { color: var(--text-primary); }
+
+
+/* Seletor de clientes no padrão visual do painel */
+.panel-select { position: relative; }
+.panel-select__trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.panel-select__trigger--open { border-color: var(--emerald-bright); box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
+.panel-select__chevron { color: var(--text-muted); font-size: 19px; line-height: 1; }
+.panel-select__menu { position: absolute; z-index: 40; top: calc(100% + 7px); left: 0; right: 0; max-height: 260px; overflow-y: auto; padding: 6px; border: 1px solid var(--border-strong); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.panel-select__option { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
+.panel-select__option:hover, .panel-select__option--active { background: var(--surface-2); }
+.panel-select__avatar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--emerald-soft); color: var(--emerald-bright); font-weight: 750; }
+.panel-select__name { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 650; }
+.panel-select__name small { color: var(--text-muted); font-size: 10px; font-weight: 450; }
+.panel-select__check { color: var(--emerald-bright); font-weight: 800; }
+.panel-select__empty { padding: 14px; color: var(--text-muted); font-size: 12px; text-align: center; }
