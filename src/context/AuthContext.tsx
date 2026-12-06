@@ -25,6 +25,10 @@ interface AuthContextValue {
   isMaster: boolean
   userName: string | null
   userEmail: string | null
+  planStatus: string
+  trialEndsAt: string | null
+  planExpiresAt: string | null
+  referralCode: string | null
   login: (email: string, password: string) => Promise<AuthResult>
   register: (
     email: string,
@@ -45,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [isMaster, setIsMaster] = useState(false)
   const [userName, setUserName] = useState<string | null>(null)
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [planStatus, setPlanStatus] = useState('trial')
+  const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null)
+  const [planExpiresAt, setPlanExpiresAt] = useState<string | null>(null)
+  const [referralCode, setReferralCode] = useState<string | null>(null)
   let active = true
 
   async function loadProfile(userId: string): Promise<void> {
@@ -52,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('nome, email, is_master')
+        .select('nome, email, is_master, plan_status, trial_ends_at, plan_expires_at, referral_code')
         .eq('id', userId)
         .single()
       if (!active) return
@@ -60,16 +68,28 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         setIsMaster(false)
         setUserName(null)
         setUserEmail(null)
+        setPlanStatus('trial')
+        setTrialEndsAt(null)
+        setPlanExpiresAt(null)
+        setReferralCode(null)
         return
       }
       setIsMaster(Boolean(data?.is_master))
       setUserName(data?.nome ?? null)
       setUserEmail(data?.email ?? null)
+      setPlanStatus(data?.is_master ? 'master' : data?.plan_status ?? 'trial')
+      setTrialEndsAt(data?.trial_ends_at ?? null)
+      setPlanExpiresAt(data?.plan_expires_at ?? null)
+      setReferralCode(data?.referral_code ?? null)
     } catch {
       if (!active) return
       setIsMaster(false)
       setUserName(null)
       setUserEmail(null)
+      setPlanStatus('trial')
+      setTrialEndsAt(null)
+      setPlanExpiresAt(null)
+      setReferralCode(null)
     }
   }
 
@@ -203,13 +223,17 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       isMaster,
       userName,
       userEmail,
+      planStatus,
+      trialEndsAt,
+      planExpiresAt,
+      referralCode,
       login,
       register,
       resetPassword,
       updatePassword,
       logout,
     }
-  }, [session, loading, supabaseEnabled, supabaseInitError, isMaster, userName, userEmail])
+  }, [session, loading, supabaseEnabled, supabaseInitError, isMaster, userName, userEmail, planStatus, trialEndsAt, planExpiresAt, referralCode])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
