@@ -9,7 +9,7 @@ import { ConfirmDialog } from './Modal'
 import { IconButton } from './ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
-import { MAIN_NAV, WHATSAPP_NAV, PLAN_NAV, CONFIG_NAV } from '../data/navigation'
+import { MAIN_NAV, WHATSAPP_NAV, PLAN_NAV, MASTER_NAV, CONFIG_NAV } from '../data/navigation'
 import { classNames } from '../lib/format'
 import { installmentStatus } from '../lib/loan'
 
@@ -21,7 +21,7 @@ export function Sidebar({
   onNavigate?: () => void
 }): ReactNode {
   const { db } = useData()
-  const { logout } = useAuth()
+  const { logout, isMaster } = useAuth()
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const overdue = db.installments.filter(
@@ -85,6 +85,8 @@ export function Sidebar({
             <PLAN_NAV.icon size={18} strokeWidth={1.9} />
             <span>{PLAN_NAV.label}</span>
           </NavLink>
+
+          {isMaster ? <NavLink key={MASTER_NAV.to} to={MASTER_NAV.to} className={navClass} onClick={onNavigate}><MASTER_NAV.icon size={18} strokeWidth={1.9} /><span>{MASTER_NAV.label}</span></NavLink> : null}
 
           <NavLink
             key={CONFIG_NAV.to}
