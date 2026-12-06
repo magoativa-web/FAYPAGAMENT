@@ -47,6 +47,7 @@ export interface Installment {
   amount: number
   paidAmount: number
   paidAt?: string
+  settledAsInterestOnly?: boolean
 }
 
 export type InstallmentStatus = 'paga' | 'atrasada' | 'aberta'
@@ -61,6 +62,7 @@ export interface Payment {
   method: PaymentMethod
   note: string
   createdAt: string
+  interestOnly?: boolean
 }
 
 export interface Expense {
