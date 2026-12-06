@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
           email,
           password,
           options: {
-            data: { nome, whatsapp },
+            data: { nome, whatsapp, referral_code: new URLSearchParams(window.location.search).get('ref') },
             emailRedirectTo: window.location.origin,
           },
         })
