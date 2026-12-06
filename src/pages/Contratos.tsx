@@ -74,6 +74,35 @@ const STATUS_FILTERS = [
   { value: 'cancelado', label: 'Cancelados' },
 ]
 
+
+function printContractReceipt(contract: Contract, client: NonNullable<ReturnType<typeof useData>['db']['clients'][number]>, installments: Installment[], companyName: string) {
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char)
+  const money = (value: number) => brl(value)
+  const rows = [...installments].sort((a, b) => a.number - b.number).map((item) => `
+    <tr><td>${item.number}/${contract.installmentsCount}</td><td>${formatDate(item.dueDate, 'numeric')}</td><td>${money(item.amount)}</td></tr>
+  `).join('')
+  const total = contractTotalValue(contract)
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprovante do empréstimo</title>
+  <style>
+    *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17231f;margin:0;padding:32px;background:#fff}.sheet{max-width:760px;margin:auto;border:1px solid #d7e2dc;border-radius:14px;padding:32px}.head{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #087f5b;padding-bottom:20px;margin-bottom:24px}.brand{font-size:21px;font-weight:700;color:#087f5b}.muted{color:#64746d;font-size:12px}.code{font-size:12px;color:#64746d;text-align:right}.title{font-size:22px;margin:0 0 6px}.section{margin:22px 0}.section h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#64746d;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{background:#f3f7f4;border-radius:8px;padding:12px}.field span{display:block;font-size:11px;color:#64746d;margin-bottom:5px}.field strong{font-size:14px}.total{font-size:22px;color:#087f5b}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e0e8e3}th{background:#f3f7f4;color:#64746d;font-size:11px;text-transform:uppercase}.terms{font-size:12px;line-height:1.6;color:#46564e}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:58px}.sign{border-top:1px solid #64746d;text-align:center;padding-top:8px;font-size:12px}.foot{margin-top:26px;font-size:10px;color:#75827b;text-align:center}@media print{body{padding:0}.sheet{border:0;max-width:none;padding:12mm}@page{size:A4;margin:10mm}}@media(max-width:520px){body{padding:12px}.sheet{padding:18px}.grid{grid-template-columns:1fr}.head{flex-direction:column}.code{text-align:left}}
+  </style></head><body><main class="sheet">
+  <header class="head"><div><div class="brand">${escapeHtml(companyName || 'FayPagament')}</div><p class="muted">Comprovante de empréstimo e cronograma de pagamento</p></div><div class="code">CONTRATO ${escapeHtml(contract.id.replace('ct-','CT-').toUpperCase())}<br>Emitido em ${formatDate(todayISO(),'numeric')}</div></header>
+  <h1 class="title">Comprovante do empréstimo</h1><p class="muted">Confira os dados e as condições registradas para esta operação.</p>
+  <section class="section"><h2>Identificação</h2><div class="grid"><div class="field"><span>Credor</span><strong>${escapeHtml(companyName || '—')}</strong></div><div class="field"><span>Cliente / Devedor</span><strong>${escapeHtml(client.name)}</strong></div><div class="field"><span>CPF/CNPJ</span><strong>${escapeHtml(client.document || 'Não informado')}</strong></div><div class="field"><span>Telefone</span><strong>${escapeHtml(client.phone || 'Não informado')}</strong></div></div></section>
+  <section class="section"><h2>Resumo financeiro</h2><div class="grid"><div class="field"><span>Valor emprestado</span><strong>${money(contract.principal)}</strong></div><div class="field"><span>Juros ${contract.interestMode === 'total' ? 'totais' : 'mensais'}</span><strong>${contract.rate}%</strong></div><div class="field"><span>Total do contrato</span><strong class="total">${money(total)}</strong></div><div class="field"><span>Quantidade de parcelas</span><strong>${contract.installmentsCount}</strong></div><div class="field"><span>Frequência</span><strong>${escapeHtml(frequencyLabel(contract.frequency, contract.periodDays))}</strong></div><div class="field"><span>Multa / mora</span><strong>${contract.finePercent}% / ${contract.dailyInterest}% ao dia</strong></div></div></section>
+  <section class="section"><h2>Cronograma de parcelas</h2><table><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${rows}</tbody></table></section>
+  ${contract.notes ? `<section class="section"><h2>Observações</h2><p class="terms">${escapeHtml(contract.notes)}</p></section>` : ''}
+  <section class="section"><h2>Declaração</h2><p class="terms">Este comprovante resume os dados cadastrados no sistema. As partes devem conferir as informações e formalizar a operação em instrumento próprio, quando necessário. A emissão deste comprovante não representa assinatura eletrônica nem comprova, por si só, a entrega do dinheiro.</p></section>
+  <div class="signatures"><div class="sign">Assinatura do credor</div><div class="sign">Assinatura do cliente</div></div>
+  <p class="foot">Documento gerado pelo FayPagament · Guarde uma cópia deste comprovante.</p></main><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250))</script></body></html>`
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) return false
+  printWindow.document.open()
+  printWindow.document.write(html)
+  printWindow.document.close()
+  return true
+}
+
 export function Contratos(): ReactNode {
   const { db, saveContract, renewContract, cancelContract, deleteContract } = useData()
   const { push } = useToast()
@@ -532,6 +561,7 @@ export function Contratos(): ReactNode {
         footer={
           details ? (
             <div className="contract-detail-actions">
+              <Button variant="secondary" icon={<FileText size={15} />} onClick={() => { const opened = printContractReceipt(details.contract, details.client ?? { id: '', name: 'Cliente', document: '', phone: '', email: '', city: '', status: 'ativo', notes: '', createdAt: '' }, details.installments, db.settings.companyName); if (!opened) push('Permita abrir janelas para gerar o comprovante em PDF.', 'error') }}>Comprovante PDF</Button>
               {details.derived === 'atrasado' ? (
                 <Button variant="secondary" className="contract-detail-actions__renew" onClick={() => setRenewTarget(details.contract)}>Renovar dívida por 30 dias</Button>
               ) : null}
