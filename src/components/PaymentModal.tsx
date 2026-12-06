@@ -34,17 +34,24 @@ export function PaymentModal({
   }, [contract, installment])
 
   const remaining = installment ? remainingAmount(installment) : 0
-  const maxTotal = charges.total
+  const eligibleInstallments = installment
+    ? db.installments.filter((item) =>
+        item.contractId === installment.contractId &&
+        item.paidAmount + 0.009 < item.amount &&
+        (item.dueDate <= todayISO() || item.id === installment.id),
+      )
+    : []
+  const maxTotal = eligibleInstallments.reduce((sum, item) => sum + remainingAmount(item), 0)
 
 
   useEffect(() => {
     if (!installment) return
-    setAmount(charges.total.toFixed(2))
+    setAmount(maxTotal.toFixed(2))
     setDate(todayISO())
     setMethod('PIX')
     setNote('')
     setError('')
-  }, [charges.total, installment?.id])
+  }, [maxTotal, installment?.id])
 
   if (!installment || !contract || !client) return null
 
@@ -57,7 +64,7 @@ export function PaymentModal({
       return
     }
     if (parsed > maxTotal + 0.01) {
-      setError(`O valor máximo para esta parcela é ${brl(maxTotal)}.`)
+      setError(`O valor máximo disponível nas parcelas vencidas deste contrato é ${brl(maxTotal)}.`)
       return
     }
     payInstallment({
@@ -67,7 +74,7 @@ export function PaymentModal({
       method,
       note,
     })
-    push(`Recebimento de ${brl(parsed)} registrado para ${client.name.split(' ')[0]}.`, 'success')
+    push(`Recebimento de ${brl(parsed)} registrado. O valor foi distribuído das parcelas mais antigas para as mais recentes.`, 'success')
     onClose()
   }
 
@@ -110,7 +117,7 @@ export function PaymentModal({
             <strong>{brl(installment.paidAmount)}</strong>
           </div>
           <div>
-            <span>Saldo da parcela</span>
+            <span>Saldo desta parcela</span>
             <strong>{brl(remaining)}</strong>
           </div>
           <div>
@@ -118,7 +125,7 @@ export function PaymentModal({
             <strong>{brl(charges.fine + charges.interest)}</strong>
           </div>
           <div className="payment-summary__accent">
-            <span>Total atualizado</span>
+            <span>Total das parcelas vencidas</span>
             <strong>{brl(maxTotal)}</strong>
           </div>
         </div>
@@ -134,7 +141,7 @@ export function PaymentModal({
       </div>
 
       <div className="form-grid form-grid--2">
-        <Field label="Valor recebido" htmlFor="payment-amount" required hint="Aceita pagamento parcial.">
+        <Field label="Valor recebido" htmlFor="payment-amount" required hint={`Pode quitar até ${eligibleInstallments.length} parcela(s) vencida(s) deste contrato. O sistema distribui o valor começando pelas mais antigas.`}>
           <div className="input-prefix">
             <span>R$</span>
             <Input
@@ -194,7 +201,7 @@ export function PaymentModal({
         <p className="form-error"><AlertCircle size={15} /> {error}</p>
       ) : (
         <p className="form-note">
-          <Ban size={14} /> O recebimento será abatido do saldo da parcela; pagamentos parciais continuam em aberto até quitar o valor.
+          <Ban size={14} /> O recebimento será distribuído automaticamente entre as parcelas vencidas mais antigas. Parcelas futuras não serão baixadas antes do vencimento.
         </p>
       )}
     </Modal>
