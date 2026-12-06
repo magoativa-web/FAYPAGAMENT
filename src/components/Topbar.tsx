@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, LogOut, Menu, Moon, Sun } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
 import { Avatar, IconButton } from './ui'
 import { ConfirmDialog } from './Modal'
 import { useData } from '../store/DataContext'
@@ -93,7 +93,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
               }}
               aria-expanded={profileOpen}
             >
-              <Avatar name={userEmail ?? 'Conta'} size="sm" />
+              <Avatar name={db.settings.ownerName || db.settings.companyName || userEmail || 'Conta'} image={db.settings.profileImage} size="sm" />
               <span className="profile-btn__text">
                 <strong>{userEmail ?? 'Conta'}</strong>
               </span>
@@ -121,6 +121,15 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
                   >
                     <Bell size={16} /> Notificações
                     {unread > 0 ? <span className="nav-badge nav-badge--warn">{unread}</span> : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      navigate('/configuracoes')
+                    }}
+                  >
+                    <Settings size={16} /> Configurações
                   </button>
                 </div>
                 <div className="dropdown__menu dropdown__menu--border">
