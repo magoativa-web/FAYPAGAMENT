@@ -54,9 +54,6 @@ export function MensagensPage(): ReactNode {
         {!messages.length ? <div className="message-empty"><ImagePlus size={28} /><strong>Sua biblioteca está vazia</strong><span>Crie sua primeira mensagem para usar nas automações.</span><Button onClick={startNew} icon={<Plus size={15} />}>Criar mensagem</Button></div> : null}
       </div>
     </Card>
-    <Card className="settings-card-gap"><CardHeading title="Variáveis disponíveis" subtitle="Serão substituídas pelos dados do cliente e da parcela no momento do envio." />
-      <p><strong>{'{cliente}'}</strong> nome do cliente · <strong>{'{valor}'}</strong> valor · <strong>{'{vencimento}'}</strong> vencimento · <strong>{'{parcela}'}</strong> parcela · <strong>{'{contrato}'}</strong> contrato · <strong>{'{empresa}'}</strong> empresa.</p>
-    </Card>
     {editing ? <div className="workflow-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <section className="workflow-modal" role="dialog" aria-modal="true" aria-labelledby="message-modal-title">
         <header className="workflow-modal__header"><div><span className="eyebrow">Biblioteca WhatsApp</span><h2 id="message-modal-title">{draft.id ? 'Editar mensagem' : 'Nova mensagem'}</h2><p>Defina o nome, o conteúdo e uma imagem opcional.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
