@@ -191,7 +191,7 @@ export function PaymentModal({
           <button type="button" onClick={() => setAmount(remaining.toFixed(2))}>
             Somente principal
           </button>
-          <button type="button" onClick={() => setAmount(charges.total.toFixed(2))}>
+          <button type="button" onClick={() => setAmount(maxTotal.toFixed(2))}>
             Valor com encargos
           </button>
         </div>
