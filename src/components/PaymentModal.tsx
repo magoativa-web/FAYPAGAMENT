@@ -192,7 +192,7 @@ export function PaymentModal({
             Somente principal
           </button>
           <button type="button" onClick={() => setAmount(maxTotal.toFixed(2))}>
-            Valor com encargos
+            Todas as vencidas
           </button>
         </div>
       ) : null}
