@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Users } from 'lucide-react'
+import { MessageCircle, MoreHorizontal, Pencil, RefreshCw, Trash2, Users, X } from 'lucide-react'
 import { Button, Card, CardHeading, PageTitle } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 
 type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:string|null; created_at:string; plan_status:string; trial_ends_at:string|null; plan_expires_at:string|null; is_master:boolean }
+type Plan = { months:number; name:string; price:string; term:string }
 
+const plans:Plan[] = [
+  {months:1,name:'Mensal',price:'R$ 59,90',term:'1 mês'},
+  {months:3,name:'Trimestral',price:'R$ 149,90',term:'3 meses'},
+  {months:6,name:'Semestral',price:'R$ 279,90',term:'6 meses'},
+  {months:12,name:'Anual',price:'R$ 319,90',term:'12 meses'},
+]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 
 export function PainelMaster(): ReactNode {
@@ -15,6 +22,10 @@ export function PainelMaster(): ReactNode {
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState<string|null>(null)
+  const [openActions,setOpenActions]=useState<string|null>(null)
+  const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)
+  const [deleteTarget,setDeleteTarget]=useState<Subscriber|null>(null)
+  const [selectedPlan,setSelectedPlan]=useState<number>(1)
   const OFFICIAL_SITE_URL = 'https://faypagament.site'
   const link = `${OFFICIAL_SITE_URL}/cadastro?ref=${referralCode ?? ''}`
 
@@ -28,32 +39,38 @@ export function PainelMaster(): ReactNode {
   useEffect(()=>{void load()},[load])
 
   const copy = async () => {try { await navigator.clipboard.writeText(link);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}catch{setCopied(false)}}
-  const act=async(row:Subscriber,action:string)=>{
+  const edit = async(row:Subscriber)=>{
+    const nome=window.prompt('Nome do cliente:',row.nome??'');if(nome===null)return
+    const whatsapp=window.prompt('WhatsApp com DDD:',row.whatsapp??'');if(whatsapp===null)return
     if(!supabase)return
-    if(action==='edit'){
-      const nome=window.prompt('Nome do cliente:',row.nome??'');if(nome===null)return
-      const whatsapp=window.prompt('WhatsApp com DDD:',row.whatsapp??'');if(whatsapp===null)return
-      const {error}=await supabase.from('profiles').update({nome,whatsapp}).eq('id',row.id)
-      if(error)window.alert(error.message);else await load()
-    }
-    if(action==='renew'){
-      const months=Number(window.prompt('Quantos meses deseja acrescentar? Digite 1, 3, 6 ou 12:', '1'))
-      if(![1,3,6,12].includes(months))return
-      setBusy(row.id)
-      const {error}=await supabase.rpc('master_renew_profile',{target_user:row.id,months_to_add:months})
-      setBusy(null)
-      if(error)window.alert(error.message);else await load()
-    }
-    if(action==='delete'){
-      if(!window.confirm(`Apagar o perfil de ${row.nome||row.email}? A conta de autenticação não será apagada por esta ação.`))return
-      const {error}=await supabase.rpc('master_delete_profile',{target_user:row.id})
-      if(error)window.alert(error.message);else await load()
-    }
-    if(action==='message'){
-      const phone=(row.whatsapp??'').replace(/\D/g,'')
-      if(!phone){window.alert('Este cadastro não possui WhatsApp.');return}
-      window.open(`https://wa.me/55${phone}`,'_blank','noopener,noreferrer')
-    }
+    setBusy(row.id)
+    const {error}=await supabase.from('profiles').update({nome,whatsapp}).eq('id',row.id)
+    setBusy(null)
+    if(error)window.alert(error.message);else await load()
+  }
+  const renew = async()=>{
+    if(!supabase||!renewTarget)return
+    setBusy(renewTarget.id)
+    const {error}=await supabase.rpc('master_renew_profile',{target_user:renewTarget.id,months_to_add:selectedPlan})
+    setBusy(null)
+    if(error){window.alert(error.message);return}
+    setRenewTarget(null)
+    await load()
+  }
+  const removeProfile = async()=>{
+    if(!supabase||!deleteTarget)return
+    setBusy(deleteTarget.id)
+    const {error}=await supabase.rpc('master_delete_profile',{target_user:deleteTarget.id})
+    setBusy(null)
+    if(error){window.alert(error.message);return}
+    setDeleteTarget(null)
+    await load()
+  }
+  const message = (row:Subscriber)=>{
+    const phone=(row.whatsapp??'').replace(/\D/g,'')
+    if(!phone){window.alert('Este cadastro não possui WhatsApp.');return}
+    const fullPhone=phone.startsWith('55')?phone:`55${phone}`
+    window.open(`https://wa.me/${fullPhone}`,'_blank','noopener,noreferrer')
   }
 
   return <>
@@ -71,13 +88,42 @@ export function PainelMaster(): ReactNode {
         <div className="table-wrap"><table className="table master-table"><thead><tr><th>Nome</th><th>WhatsApp</th><th>E-mail</th><th>Cadastro</th><th>Vencimento</th><th>Ações</th></tr></thead>
           <tbody>{rows.map(row=><tr key={row.id}>
             <td><strong>{row.nome||'—'}</strong></td><td>{row.whatsapp||'—'}</td><td>{row.email||'—'}</td><td>{date(row.created_at)}</td><td>{date(row.plan_expires_at??row.trial_ends_at)}</td>
-            <td><select className="input master-action-select" aria-label={`Ações para ${row.nome||row.email}`} value="" disabled={busy===row.id} onChange={e=>{const v=e.target.value;e.target.value='';if(v)void act(row,v)}}>
-              <option value="">Ações</option><option value="edit">Editar</option><option value="renew">Renovar</option><option value="delete">Apagar perfil</option><option value="message">Enviar mensagem</option>
-            </select></td>
+            <td className="master-actions-cell">
+              <button type="button" className="master-actions-trigger" aria-expanded={openActions===row.id} aria-label={`Abrir ações de ${row.nome||row.email}`} disabled={busy===row.id} onClick={()=>setOpenActions(openActions===row.id?null:row.id)}>
+                <MoreHorizontal size={19}/><span>Ações</span>
+              </button>
+              {openActions===row.id&&<div className="master-actions-menu">
+                <button type="button" className="master-action master-action--edit" title="Editar" aria-label="Editar" onClick={()=>{setOpenActions(null);void edit(row)}}><Pencil size={17}/><span>Editar</span></button>
+                <button type="button" className="master-action master-action--renew" title="Renovar" aria-label="Renovar" onClick={()=>{setOpenActions(null);setSelectedPlan(1);setRenewTarget(row)}}><RefreshCw size={17}/><span>Renovar</span></button>
+                <button type="button" className="master-action master-action--message" title="Enviar mensagem" aria-label="Enviar mensagem" onClick={()=>{setOpenActions(null);message(row)}}><MessageCircle size={17}/><span>Mensagem</span></button>
+                <button type="button" className="master-action master-action--delete" title="Apagar perfil" aria-label="Apagar perfil" onClick={()=>{setOpenActions(null);setDeleteTarget(row)}}><Trash2 size={17}/><span>Apagar</span></button>
+              </div>}
+            </td>
           </tr>)}</tbody>
         </table></div>
       )}
       <div className="master-table-footer"><Button variant="secondary" size="sm" onClick={()=>void load()}>Atualizar lista</Button></div>
     </Card>
+
+    {renewTarget&&<div className="modal-backdrop master-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setRenewTarget(null)}}>
+      <section className="modal master-action-modal" role="dialog" aria-modal="true" aria-labelledby="master-renew-title">
+        <header className="modal__header"><div><h2 id="master-renew-title">Renovar assinatura</h2><p>Cliente: {renewTarget.nome||renewTarget.email}</p></div><button type="button" className="modal__close" aria-label="Fechar" onClick={()=>setRenewTarget(null)}><X size={20}/></button></header>
+        <div className="modal__body">
+          <div className="master-renew-notice"><RefreshCw size={18}/><span><strong>Renovação administrativa</strong>Esta ação libera o período escolhido sem gerar cobrança ou exigir pagamento do cliente. Use somente quando desejar conceder a renovação.</span></div>
+          <div className="master-plan-options">{plans.map(plan=><button type="button" key={plan.months} className={`master-plan-option ${selectedPlan===plan.months?'is-selected':''}`} onClick={()=>setSelectedPlan(plan.months)}>
+            <span className="master-plan-radio">{selectedPlan===plan.months?'✓':''}</span><span><strong>{plan.name}</strong><small>{plan.term}</small></span><b>{plan.price}</b>
+          </button>)}</div>
+        </div>
+        <footer className="modal__footer"><Button variant="secondary" onClick={()=>setRenewTarget(null)}>Cancelar</Button><Button onClick={()=>void renew()} disabled={busy===renewTarget.id}>{busy===renewTarget.id?'Renovando...':'Confirmar renovação'}</Button></footer>
+      </section>
+    </div>}
+
+    {deleteTarget&&<div className="modal-backdrop master-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDeleteTarget(null)}}>
+      <section className="modal master-action-modal master-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="master-delete-title">
+        <header className="modal__header"><div><h2 id="master-delete-title">Confirmar exclusão</h2><p>Esta ação exige sua confirmação.</p></div><button type="button" className="modal__close" aria-label="Fechar" onClick={()=>setDeleteTarget(null)}><X size={20}/></button></header>
+        <div className="modal__body"><p>Tem certeza de que deseja apagar o perfil de <strong>{deleteTarget.nome||deleteTarget.email}</strong>?</p><p className="master-delete-warning">Atenção: esta ação apaga o perfil no FayPagament, mas não remove a conta de autenticação do usuário.</p></div>
+        <footer className="modal__footer"><Button variant="secondary" onClick={()=>setDeleteTarget(null)}>Cancelar</Button><Button variant="danger" onClick={()=>void removeProfile()} disabled={busy===deleteTarget.id}>{busy===deleteTarget.id?'Apagando...':'Sim, apagar perfil'}</Button></footer>
+      </section>
+    </div>}
   </>
 }
