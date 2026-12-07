@@ -7,10 +7,12 @@ import {
   Phone,
   User,
   CheckCircle2,
+  BellRing,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { Button, Field, Input } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
+import { requestBrowserNotifications } from '../lib/browserNotifications'
 
 export function Cadastro(): ReactNode {
   const { register } = useAuth()
@@ -22,6 +24,24 @@ export function Cadastro(): ReactNode {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const [notificationStatus, setNotificationStatus] = useState<'idle' | 'enabled' | 'denied' | 'unsupported' | 'skipped'>(
+    typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'enabled' : 'idle',
+  )
+  const [notificationBusy, setNotificationBusy] = useState(false)
+
+  const handleEnableNotifications = async () => {
+    setNotificationBusy(true)
+    try {
+      const permission = await requestBrowserNotifications()
+      if (permission === 'granted') setNotificationStatus('enabled')
+      else if (permission === 'denied') setNotificationStatus('denied')
+      else setNotificationStatus('unsupported')
+    } catch {
+      setNotificationStatus('unsupported')
+    } finally {
+      setNotificationBusy(false)
+    }
+  }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   const whatsappRegex = /^\d{10,11}$/
@@ -97,6 +117,27 @@ export function Cadastro(): ReactNode {
               <p>
                 Enviamos um e-mail de verificação. Clique no botão <strong>Verificar site</strong> dentro do e-mail.
               </p>
+              <div className="cadastro-notification-prompt">
+                <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
+                <div className="cadastro-notification-prompt__copy">
+                  <strong>Deseja receber notificações?</strong>
+                  <span>Avise-me sobre cobranças próximas, vencimentos e pagamentos, inclusive nas notificações do dispositivo quando disponíveis.</span>
+                </div>
+                {notificationStatus === 'idle' ? (
+                  <Button block size="lg" loading={notificationBusy} onClick={() => void handleEnableNotifications()}>
+                    Ativar notificações
+                  </Button>
+                ) : notificationStatus === 'enabled' ? (
+                  <p className="cadastro-notification-prompt__status is-enabled">Notificações permitidas neste dispositivo.</p>
+                ) : notificationStatus === 'denied' ? (
+                  <p className="cadastro-notification-prompt__status">Permissão bloqueada. Você pode liberá-la nas configurações do navegador.</p>
+                ) : notificationStatus === 'unsupported' ? (
+                  <p className="cadastro-notification-prompt__status">Este navegador não oferece suporte a notificações.</p>
+                ) : null}
+                {notificationStatus === 'idle' ? (
+                  <button type="button" className="cadastro-notification-skip" onClick={() => setNotificationStatus('skipped')}>Agora não</button>
+                ) : null}
+              </div>
               <Button block size="lg" onClick={() => navigate('/login', { replace: true })}>
                 Entrar
               </Button>
