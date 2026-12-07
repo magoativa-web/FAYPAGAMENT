@@ -2216,7 +2216,6 @@ svg { flex: none; }
 }
 
 
-/* Ranking de pontualidade na dashboard */
 
 /* Ações por cliente */
 .client-actions-menu { position: relative; display: flex; justify-content: center; }
@@ -2234,25 +2233,6 @@ svg { flex: none; }
 .action-icon--red { color: #f87171; }
 
 
-/* Dashboard: ranking em bloco próprio, com respiro e alinhamento consistente */
-.dashboard-grid--charts { align-items: start; }
-  display: grid;
-  grid-template-columns: 28px 36px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  min-height: 58px;
-  padding: 10px 2px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-}
-  display: block;
-  width: 28px;
-  white-space: nowrap;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 800;
-}
 
 /* Ações da tabela de clientes: menu visível sem alterar a ordem das colunas */
 .client-actions-menu { z-index: 12; }
@@ -2263,21 +2243,6 @@ svg { flex: none; }
 }
 
 
-/* Ajustes finais do ranking e da tabela de clientes */
-  display: block;
-  width: 100%;
-  margin: 22px 0 20px;
-  padding: 22px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 16px);
-  background: var(--surface, #101916);
-}
-  width: 100%;
-  grid-template-columns: 34px 38px minmax(0, 1fr) 112px;
-  min-height: 66px;
-  padding: 12px 6px;
-  column-gap: 14px;
-}
 
 .clients-table { min-width: 820px; table-layout: fixed; }
 .clients-table th:nth-child(1), .clients-table td:nth-child(1) { width: 21%; }
