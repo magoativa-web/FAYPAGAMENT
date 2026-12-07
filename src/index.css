@@ -2448,3 +2448,9 @@ svg { flex: none; }
 }
 .dashboard-side-stack .punctuality-position { width: 25px; height: 25px; }
 .dashboard-side-stack .punctuality-score { font-size: 12px; }
+
+
+/* Mais respiro entre o avatar e os dados do cliente no ranking */
+.dashboard-side-stack .punctuality-row__details {
+  padding-left: 6px;
+}
