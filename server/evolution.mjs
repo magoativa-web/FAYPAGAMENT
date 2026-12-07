@@ -151,7 +151,7 @@ export function verifyEvolutionWebhook(req) {
 }
 
 export function summarizeEvolutionWebhook(payload) {
-  const event = String(payload?.event || payload?.type || 'UNKNOWN').toUpperCase()
+  const event = String(payload?.event || payload?.type || 'UNKNOWN').toUpperCase().replace(/[.-]/g, '_')
   const { instance: configuredInstance } = readConfig()
   const instance = String(payload?.instance || configuredInstance)
   const data = payload?.data || {}
