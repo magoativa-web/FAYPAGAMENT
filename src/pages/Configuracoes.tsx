@@ -5,7 +5,6 @@ import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../co
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
-import { classNames } from '../lib/format'
 import { NotificationPreferences } from '../components/NotificationPreferences'
 
 const MAX_PROFILE_IMAGE_SIZE = 10 * 1024 * 1024
