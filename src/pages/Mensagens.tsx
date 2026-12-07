@@ -60,7 +60,7 @@ export function MensagensPage(): ReactNode {
         <div className="workflow-modal__body">
           <Field label="Nome do modelo"><Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Ex.: Lembrete de pagamento" /></Field>
           <Field label="Texto da mensagem"><Textarea rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="Escreva a mensagem que será enviada..." /></Field>
-          <div className="template-vars">{['{cliente}', '{valor}', '{vencimento}', '{parcela}', '{contrato}', '{empresa}'].map((variable) => <button key={variable} type="button" onClick={() => setDraft((current) => ({ ...current, text: current.text + variable }))}>{variable}</button>)}</div>
+          <div className="template-vars">{['{cliente}', '{valor}', '{vencimento}', '{parcela}', '{contrato}', '{chave_pix}', '{empresa}'].map((variable) => <button key={variable} type="button" onClick={() => setDraft((current) => ({ ...current, text: current.text + variable }))}>{variable}</button>)}</div>
           <Field label="Imagem opcional" hint="PNG, JPG ou WEBP. Tamanho máximo de 1,5 MB.">
             <label className="btn btn--secondary btn--sm workflow-upload"><ImagePlus size={15} /> Anexar imagem<input type="file" accept="image/*" hidden onChange={(event) => upload(event.target.files?.[0])} /></label>
           </Field>
