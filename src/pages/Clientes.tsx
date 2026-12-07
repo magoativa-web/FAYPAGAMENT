@@ -18,6 +18,7 @@ import type { Client, ClientStatus } from '../types'
 import { Modal, ConfirmDialog } from '../components/Modal'
 import {
   Avatar,
+  Badge,
   Button,
   Card,
   EmptyState,
