@@ -102,7 +102,7 @@ export function Sidebar({
             <span>{PLAN_NAV.label}</span>
           </NavLink>
 
-          {isMaster ? <NavLink key={MASTER_NAV.to} to={MASTER_NAV.to} className={navClass} onClick={onNavigate}><MASTER_NAV.icon size={18} strokeWidth={1.9} /><span>{MASTER_NAV.label}</span></NavLink> : null}
+          {isMaster ? <NavLink key={MASTER_NAV.to} to={MASTER_NAV.to} className={navClass} title={MASTER_NAV.label} onClick={onNavigate}><MASTER_NAV.icon size={18} strokeWidth={1.9} /><span>{MASTER_NAV.label}</span></NavLink> : null}
 
           <NavLink
             key={CONFIG_NAV.to}
