@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ImagePlus, Save, Trash2, X } from 'lucide-react'
+import { Bell, Building2, ImagePlus, LogOut, Plug, Save, ShieldCheck, SlidersHorizontal, Trash2, UserRound, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
@@ -36,6 +36,7 @@ export function Configuracoes(): ReactNode {
     setSuccess('')
     if (imageInput.current) imageInput.current.value = ''
   }
+  const [activeModule, setActiveModule] = useState('empresa')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -119,115 +120,162 @@ export function Configuracoes(): ReactNode {
     navigate('/login', { replace: true })
   }
 
+  const modules = [
+    { id: 'empresa', label: 'Empresa', description: 'Dados e identificação da empresa', icon: Building2 },
+    { id: 'conta', label: 'Meus dados', description: 'Responsável e contato da conta', icon: UserRound },
+    { id: 'notificacoes', label: 'Notificações', description: 'Alertas neste dispositivo', icon: Bell },
+    { id: 'seguranca', label: 'Segurança', description: 'Senha e acesso à conta', icon: ShieldCheck },
+    { id: 'preferencias', label: 'Preferências', description: 'Personalização do sistema', icon: SlidersHorizontal, future: true },
+    { id: 'integracoes', label: 'Integrações', description: 'Serviços conectados', icon: Plug, future: true },
+  ]
+  const selectedModule = modules.find((item) => item.id === activeModule) ?? modules[0]
+
   return (
     <>
-      <PageTitle eyebrow="Sistema" title="Configurações" subtitle="Dados da empresa, perfil e preferências da conta." />
+      <PageTitle eyebrow="Sistema" title="Configurações" subtitle="Gerencie os dados da empresa, sua conta e as preferências do FAYPAGAMENT." />
 
-      <div className="settings-layout">
-        <aside className="settings-nav">
-          <button key="perfil" type="button" className="settings-nav__item settings-nav__item--active">
-            <span>Perfil</span>
-          </button>
-          <div className="settings-nav__status">
-            <span className={classNames('sync-dot', `sync-dot--${db.settings.theme === 'dark' ? 'dark' : 'light'}`)} />
+      <div className="settings-modules">
+        <nav className="settings-modules__nav" aria-label="Módulos de configurações">
+          {modules.map((item) => {
+            const Icon = item.icon
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`settings-module-tab ${activeModule === item.id ? 'is-active' : ''} ${item.future ? 'is-future' : ''}`}
+                onClick={() => setActiveModule(item.id)}
+              >
+                <Icon size={15} />
+                <span>{item.label}</span>
+                {item.future ? <small>Em breve</small> : null}
+              </button>
+            )
+          })}
+        </nav>
+
+        <section className="settings-module-panel">
+          <div className="settings-module-panel__heading">
             <div>
-              <strong>{user.ownerName || user.companyName || 'Usuário'}</strong>
-              <span>{user.email}</span>
+              <span className="eyebrow">Configurações</span>
+              <h2>{selectedModule.label}</h2>
+              <p>{selectedModule.description}</p>
             </div>
+            <span className="settings-module-panel__icon">{(() => { const Icon = selectedModule.icon; return <Icon size={20} /> })()}</span>
           </div>
-        </aside>
 
-        <div className="settings-content">
-          <Card>
-            <CardHeading title="Meus dados" subtitle="Informações da empresa e do responsável pela conta." />
-            <form onSubmit={saveProfile}>
-              <div className="profile-image-field">
-                <div className="profile-image-field__preview">
-                  {user.profileImage
-                    ? <img src={user.profileImage} alt="Imagem do perfil" />
-                    : <ImagePlus size={25} />}
-                </div>
-                <div className="profile-image-field__actions">
-                  <strong>Imagem do perfil</strong>
-                  <span>Essa imagem aparecerá no ícone de perfil ao lado do sino.</span>
-                  <div className="form-actions">
-                    <Button type="button" variant="secondary" icon={<ImagePlus size={15} />} onClick={() => imageInput.current?.click()}>
-                      Escolher imagem
-                    </Button>
-                    {user.profileImage ? (
-                      <Button type="button" variant="ghost" icon={<Trash2 size={15} />} onClick={() => setUser((current) => ({ ...current, profileImage: '' }))}>
-                        Remover
-                      </Button>
-                    ) : null}
+          {activeModule === 'empresa' ? (
+            <Card>
+              <CardHeading title="Informações da empresa" subtitle="Dados exibidos nos contratos, cobranças e mensagens." />
+              <form onSubmit={saveProfile}>
+                <div className="profile-image-field">
+                  <div className="profile-image-field__preview">
+                    {user.profileImage ? <img src={user.profileImage} alt="Imagem da empresa" /> : <ImagePlus size={25} />}
                   </div>
-                  <input ref={imageInput} type="file" accept="image/*" hidden onChange={handleImage} />
+                  <div className="profile-image-field__actions">
+                    <strong>Logo ou imagem da empresa</strong>
+                    <span>Imagem usada para identificar sua empresa no painel.</span>
+                    <div className="form-actions">
+                      <Button type="button" variant="secondary" icon={<ImagePlus size={15} />} onClick={() => imageInput.current?.click()}>Enviar imagem</Button>
+                      {user.profileImage ? <Button type="button" variant="ghost" icon={<Trash2 size={15} />} onClick={() => setUser((current) => ({ ...current, profileImage: '' }))}>Remover</Button> : null}
+                    </div>
+                    <input ref={imageInput} type="file" accept="image/*" hidden onChange={handleImage} />
+                  </div>
                 </div>
-              </div>
+                <div className="form-grid form-grid--2">
+                  <Field label="Nome da empresa" required htmlFor="settings-company">
+                    <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
+                  </Field>
+                  <Field label="CPF ou CNPJ" htmlFor="settings-document">
+                    <Input id="settings-document" value={user.document} onChange={(event) => setUser({ ...user, document: event.target.value })} placeholder="Documento da empresa" />
+                  </Field>
+                  <Field label="Chave Pix" htmlFor="settings-pix" hint="Opcional. Será usada nos modelos de mensagem.">
+                    <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="Sua chave Pix" />
+                  </Field>
+                  <Field label="Telefone / WhatsApp" htmlFor="settings-phone">
+                    <Input id="settings-phone" type="tel" value={user.phone} onChange={(event) => setUser({ ...user, phone: event.target.value })} placeholder="(00) 00000-0000" />
+                  </Field>
+                  <Field label="Cidade" htmlFor="settings-city">
+                    <Input id="settings-city" value={user.city} onChange={(event) => setUser({ ...user, city: event.target.value })} placeholder="Sua cidade" />
+                  </Field>
+                  <Field label="Endereço completo" htmlFor="settings-address">
+                    <Input id="settings-address" value={user.address} onChange={(event) => setUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
+                  </Field>
+                </div>
+                <div className="form-actions form-actions--end settings-module-actions">
+                  <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
+                  <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
+                </div>
+                {error ? <p className="field__error">{error}</p> : null}
+                {success ? <p className="field__hint">{success}</p> : null}
+              </form>
+            </Card>
+          ) : null}
 
-              <div className="form-grid form-grid--2">
-                <Field label="Nome da empresa" required htmlFor="settings-company">
-                  <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
-                </Field>
-                <Field label="Chave Pix" htmlFor="settings-pix" hint="Informe sua chave Pix para incluí-la nos modelos de mensagem. Deixe vazio para não exibir.">
-                  <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" />
-                </Field>
-                <Field label="Nome do responsável" htmlFor="settings-owner">
-                  <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
-                </Field>
-                <Field label="CPF ou CNPJ" htmlFor="settings-document">
-                  <Input id="settings-document" value={user.document} onChange={(event) => setUser({ ...user, document: event.target.value })} placeholder="Documento da empresa ou responsável" />
-                </Field>
-                <Field label="E-mail" required htmlFor="settings-email">
-                  <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} />
-                </Field>
-                <Field label="WhatsApp" htmlFor="settings-phone">
-                  <Input id="settings-phone" type="tel" value={user.phone} onChange={(event) => setUser({ ...user, phone: event.target.value })} placeholder="(00) 00000-0000" />
-                </Field>
-                <Field label="Cidade" htmlFor="settings-city">
-                  <Input id="settings-city" value={user.city} onChange={(event) => setUser({ ...user, city: event.target.value })} placeholder="Sua cidade" />
-                </Field>
-                <Field label="Endereço completo" htmlFor="settings-address">
-                  <Input id="settings-address" value={user.address} onChange={(event) => setUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
-                </Field>
-              </div>
-              <div className="form-actions form-actions--end">
-                <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
-                <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
-                {error ? <span className="field__error">{error}</span> : null}
-                {success ? <span className="field__hint">{success}</span> : null}
-              </div>
-            </form>
-          </Card>
+          {activeModule === 'conta' ? (
+            <Card>
+              <CardHeading title="Dados do responsável" subtitle="Informações pessoais vinculadas ao acesso da conta." />
+              <form onSubmit={saveProfile}>
+                <div className="form-grid form-grid--2">
+                  <Field label="Nome completo" htmlFor="settings-owner">
+                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
+                  </Field>
+                  <Field label="E-mail da conta" required htmlFor="settings-email">
+                    <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} />
+                  </Field>
+                </div>
+                <div className="settings-account-note"><UserRound size={17} /><span>O e-mail exibido aqui é o contato cadastrado no perfil. A alteração do e-mail de login pode exigir confirmação de segurança.</span></div>
+                <div className="form-actions form-actions--end settings-module-actions">
+                  <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
+                  <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
+                </div>
+                {error ? <p className="field__error">{error}</p> : null}
+                {success ? <p className="field__hint">{success}</p> : null}
+              </form>
+            </Card>
+          ) : null}
 
-          <NotificationPreferences />
+          {activeModule === 'notificacoes' ? <NotificationPreferences /> : null}
 
-          <Card className="settings-card-gap">
-            <CardHeading title="Alterar senha" subtitle="Defina uma nova senha para sua conta." />
-            <form onSubmit={changePassword}>
-              <div className="form-grid form-grid--2">
-                <Field label="Nova senha" required htmlFor="settings-password">
-                  <Input id="settings-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" />
-                </Field>
-                <Field label="Confirmar senha" required htmlFor="settings-confirm-password">
-                  <Input id="settings-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="••••••••" />
-                </Field>
-              </div>
-              <div className="form-actions">
-                <Button type="submit" disabled={busy || password.length < 6 || password !== confirmPassword}>Alterar senha</Button>
-                {error ? <span className="field__error">{error}</span> : null}
-              </div>
-            </form>
-          </Card>
+          {activeModule === 'seguranca' ? (
+            <>
+              <Card>
+                <CardHeading title="Alterar senha" subtitle="Mantenha sua conta protegida." />
+                <form onSubmit={changePassword}>
+                  <div className="form-grid form-grid--2">
+                    <Field label="Nova senha" required htmlFor="settings-password">
+                      <Input id="settings-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo de 6 caracteres" />
+                    </Field>
+                    <Field label="Confirmar nova senha" required htmlFor="settings-confirm-password">
+                      <Input id="settings-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repita a nova senha" />
+                    </Field>
+                  </div>
+                  <div className="form-actions settings-module-actions">
+                    <Button type="submit" disabled={busy || password.length < 6 || password !== confirmPassword}>Alterar senha</Button>
+                    {error ? <span className="field__error">{error}</span> : null}
+                  </div>
+                </form>
+                <p className="settings-security-hint">Para redefinir a senha, utilize a opção “Esqueci minha senha” na tela de entrada.</p>
+              </Card>
+              <Card className="danger-zone">
+                <CardHeading title="Sair da conta" subtitle="Encerre sua sessão neste dispositivo." action={<Badge tone="red" dot>Área de segurança</Badge>} />
+                <div className="form-actions form-actions--end">
+                  <Button variant="danger" icon={<LogOut size={15} />} onClick={() => void handleLogout()} disabled={busy}>Sair da conta</Button>
+                </div>
+              </Card>
+            </>
+          ) : null}
 
-          <Card className="settings-card-gap danger-zone">
-            <CardHeading title="Sair da conta" subtitle="Encerrar a sessão atual." action={<Badge tone="red" dot>Perigo</Badge>} />
-            <form onSubmit={(event) => { event.preventDefault(); void handleLogout() }}>
-              <div className="form-actions form-actions--end">
-                <Button variant="danger" type="submit" disabled={busy}>Sair da conta</Button>
+          {activeModule === 'preferencias' || activeModule === 'integracoes' ? (
+            <Card>
+              <div className="settings-coming-soon">
+                <span>{activeModule === 'preferencias' ? <SlidersHorizontal size={23} /> : <Plug size={23} />}</span>
+                <strong>{activeModule === 'preferencias' ? 'Preferências do sistema' : 'Integrações'}</strong>
+                <p>Este módulo já está reservado na organização das configurações. As opções serão adicionadas quando essa área entrar no planejamento.</p>
+                <Badge tone="blue">Módulo preparado para expansão</Badge>
               </div>
-            </form>
-          </Card>
-        </div>
+            </Card>
+          ) : null}
+        </section>
       </div>
     </>
   )
