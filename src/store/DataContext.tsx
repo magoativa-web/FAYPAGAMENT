@@ -53,9 +53,12 @@ function normalizeDb(parsed: Partial<Db>): Db {
         ? parsed.settings.lembretes
         : fallback.settings.lembretes,
       // Mantém as edições dos quatro modelos oficiais e inclui defaults ausentes.
-      customMessages: (fallback.settings.customMessages ?? []).map((defaultMessage) =>
-        parsed.settings?.customMessages?.find((message) => message.id === defaultMessage.id) ?? defaultMessage,
-      ),
+      customMessages: (fallback.settings.customMessages ?? []).map((defaultMessage) => {
+        const savedMessage = parsed.settings?.customMessages?.find((message) => message.id === defaultMessage.id)
+        if (!savedMessage) return defaultMessage
+        if (savedMessage.text.includes('{chave_pix}')) return savedMessage
+        return { ...savedMessage, text: `${savedMessage.text.trim()}\n\nChave Pix: {chave_pix}` }
+      }),
       // Regras antigas são substituídas pelas três regras compatíveis com os novos modelos.
       automations: fallback.settings.automations ?? [],
     },
