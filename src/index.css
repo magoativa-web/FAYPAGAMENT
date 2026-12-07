@@ -2420,3 +2420,31 @@ svg { flex: none; }
 .punctuality-section .punctuality-score {
   font-size: 12px;
 }
+
+
+/* Coluna direita: composição e ranking em cartões independentes */
+.dashboard-side-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.dashboard-side-stack > .chart-card,
+.dashboard-side-stack > .punctuality-card {
+  min-width: 0;
+  margin: 0;
+}
+.dashboard-side-stack .punctuality-list { gap: 9px; }
+.dashboard-side-stack .punctuality-row {
+  grid-template-columns: 26px 32px minmax(0, 1fr) 42px;
+  gap: 8px;
+  padding: 9px;
+}
+.dashboard-side-stack .punctuality-row__topline {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+.dashboard-side-stack .punctuality-position { width: 25px; height: 25px; }
+.dashboard-side-stack .punctuality-score { font-size: 12px; }
