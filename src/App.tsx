@@ -35,23 +35,42 @@ function RestoreLastLocation() {
   const location = useLocation()
   const navigate = useNavigate()
   const firstRender = useRef(true)
+  const currentLocation = useRef(location.pathname + location.search + location.hash)
 
   useEffect(() => {
+    currentLocation.current = location.pathname + location.search + location.hash
     const isAuthPage = ['/login', '/cadastro', '/redefinir-senha'].includes(location.pathname)
     if (firstRender.current) {
       firstRender.current = false
       const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
       const isReload = navigation?.type === 'reload'
       const savedLocation = sessionStorage.getItem(LAST_APP_LOCATION_KEY)
-      if (isReload && location.pathname === '/' && savedLocation && savedLocation !== '/') {
+      // Alguns ambientes de hospedagem entregam o app pela rota raiz após o refresh.
+      // Nesse caso, recuperamos a última rota interna visitada.
+      if (isReload && (location.pathname === '/' || location.pathname === '/index.html') && savedLocation && savedLocation !== '/') {
         navigate(savedLocation, { replace: true })
         return
       }
     }
     if (!isAuthPage) {
-      sessionStorage.setItem(LAST_APP_LOCATION_KEY, location.pathname + location.search + location.hash)
+      sessionStorage.setItem(LAST_APP_LOCATION_KEY, currentLocation.current)
     }
   }, [location.pathname, location.search, location.hash, navigate])
+
+  useEffect(() => {
+    const persistCurrentLocation = () => {
+      const path = currentLocation.current
+      if (path && !['/login', '/cadastro', '/redefinir-senha'].includes(path.split('?')[0].split('#')[0])) {
+        sessionStorage.setItem(LAST_APP_LOCATION_KEY, path)
+      }
+    }
+    window.addEventListener('pagehide', persistCurrentLocation)
+    window.addEventListener('beforeunload', persistCurrentLocation)
+    return () => {
+      window.removeEventListener('pagehide', persistCurrentLocation)
+      window.removeEventListener('beforeunload', persistCurrentLocation)
+    }
+  }, [])
 
   return null
 }
