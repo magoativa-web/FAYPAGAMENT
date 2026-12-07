@@ -2159,3 +2159,42 @@ svg { flex: none; }
 
 .btn__spinner svg { animation: btn-spin 0.8s linear infinite; }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+
+/* Sidebar compacta: recolhe para ícones sem perder a navegação */
+.app-shell--sidebar-collapsed .sidebar { width: 78px; padding-left: 10px; padding-right: 10px; transition: width 0.24s var(--ease); }
+.app-shell--sidebar-collapsed .app-main { margin-left: 78px; transition: margin-left 0.24s var(--ease); }
+.sidebar { transition: width 0.24s var(--ease); }
+.app-main { transition: margin-left 0.24s var(--ease); }
+.sidebar__collapse { display: inline-grid; color: var(--sidebar-text); width: 30px; height: 30px; flex: none; }
+.app-shell--sidebar-collapsed .sidebar__brand { justify-content: center; padding-left: 0; padding-right: 0; }
+.app-shell--sidebar-collapsed .sidebar__brand .brand { justify-content: center; }
+.app-shell--sidebar-collapsed .sidebar__brand .brand__mark { width: 40px; height: 40px; }
+.app-shell--sidebar-collapsed .sidebar__collapse { position: absolute; right: -3px; top: 48px; width: 25px; height: 25px; background: rgba(255,255,255,.08); border-radius: 7px; }
+.app-shell--sidebar-collapsed .sidebar__brand { padding-bottom: 24px; }
+.app-shell--sidebar-collapsed .nav-group-label,
+.app-shell--sidebar-collapsed .nav-item > span,
+.app-shell--sidebar-collapsed .sidebar__actions .sidebar-action span,
+.app-shell--sidebar-collapsed .sidebar__meta { display: none; }
+.app-shell--sidebar-collapsed .sidebar__nav { padding-left: 0; padding-right: 0; }
+.app-shell--sidebar-collapsed .nav-item { justify-content: center; gap: 0; padding: 0; width: 48px; height: 42px; margin: 0 auto 5px; }
+.app-shell--sidebar-collapsed .nav-item > svg { flex: none; }
+.app-shell--sidebar-collapsed .nav-badge { display: inline-flex; position: absolute; top: -3px; right: -5px; min-width: 16px; padding: 0 4px; font-size: 9px; }
+.app-shell--sidebar-collapsed .sidebar__actions .sidebar-action { justify-content: center; padding: 10px 0; }
+.app-shell--sidebar-collapsed .sidebar__footer { padding-top: 8px; }
+@media (max-width: 1024px) {
+  .sidebar__collapse { display: none !important; }
+  .app-shell--sidebar-collapsed .sidebar { width: 272px; padding: 18px 14px 12px; }
+  .app-shell--sidebar-collapsed .sidebar__brand { justify-content: space-between; padding: 4px 8px 18px; }
+  .app-shell--sidebar-collapsed .sidebar__brand .brand__text,
+  .app-shell--sidebar-collapsed .nav-group-label,
+  .app-shell--sidebar-collapsed .nav-item > span,
+  .app-shell--sidebar-collapsed .sidebar__actions .sidebar-action span,
+  .app-shell--sidebar-collapsed .sidebar__meta { display: revert; }
+  .app-shell--sidebar-collapsed .sidebar__brand .brand__mark { width: 43px; height: 43px; }
+  .app-shell--sidebar-collapsed .sidebar__nav { padding: 2px 2px 8px; }
+  .app-shell--sidebar-collapsed .nav-item { justify-content: flex-start; width: auto; height: 39px; margin: 0 0 2px; padding: 0 11px; gap: 11px; }
+  .app-shell--sidebar-collapsed .nav-badge { position: static; min-width: 19px; padding: 1px 6px; font-size: 10px; }
+  .app-shell--sidebar-collapsed .sidebar__actions .sidebar-action { justify-content: flex-start; padding: 10px; }
+  .app-shell--sidebar-collapsed .sidebar__footer { padding-top: 10px; }
+}
