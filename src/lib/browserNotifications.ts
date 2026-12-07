@@ -33,7 +33,7 @@ export async function showBrowserNotification(title: string, body: string, href?
   const options: NotificationOptions = {
     body,
     icon: '/icons/notification-icon.svg',
-    badge: '/icons/notification-icon.svg',
+    badge: '/icons/notification-badge.svg',
     tag: `faypagament-${title}-${Date.now()}`,
     data: { href: href || '/' },
   }
