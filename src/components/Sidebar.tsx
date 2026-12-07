@@ -43,7 +43,7 @@ export function Sidebar({
       <aside className={classNames('sidebar', open && 'sidebar--open', collapsed && 'sidebar--collapsed')} aria-label="Menu principal">
         <div className="sidebar__glow" />
         <div className="sidebar__brand">
-          <Logo />
+          <Logo compact={collapsed} />
           <IconButton label={collapsed ? 'Expandir menu' : 'Recolher menu'} className="sidebar__collapse" onClick={onToggleCollapse}>
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </IconButton>
