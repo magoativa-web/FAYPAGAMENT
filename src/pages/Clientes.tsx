@@ -125,6 +125,7 @@ export function Clientes(): ReactNode {
             phone: client.phone,
             email: client.email,
             city: client.city,
+            status: client.status,
             notes: client.notes,
           }
         : EMPTY_FORM,
