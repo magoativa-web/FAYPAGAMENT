@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from 'lucide-react'
 import { Logo } from './Logo'
@@ -16,9 +18,13 @@ import { installmentStatus } from '../lib/loan'
 export function Sidebar({
   open,
   onNavigate,
+  collapsed = false,
+  onToggleCollapse,
 }: {
   open: boolean
   onNavigate?: () => void
+  collapsed?: boolean
+  onToggleCollapse?: () => void
 }): ReactNode {
   const { db } = useData()
   const { logout, isMaster } = useAuth()
@@ -34,10 +40,13 @@ export function Sidebar({
   return (
     <>
       <div className={classNames('sidebar-overlay', open && 'sidebar-overlay--visible')} onClick={onNavigate} />
-      <aside className={classNames('sidebar', open && 'sidebar--open')} aria-label="Menu principal">
+      <aside className={classNames('sidebar', open && 'sidebar--open', collapsed && 'sidebar--collapsed')} aria-label="Menu principal">
         <div className="sidebar__glow" />
         <div className="sidebar__brand">
           <Logo />
+          <IconButton label={collapsed ? 'Expandir menu' : 'Recolher menu'} className="sidebar__collapse" onClick={onToggleCollapse}>
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </IconButton>
           <IconButton label="Fechar menu" className="sidebar__close" onClick={onNavigate}>
             <X size={18} />
           </IconButton>
