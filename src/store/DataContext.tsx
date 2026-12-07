@@ -22,6 +22,7 @@ import { brl, firstName, round2 } from '../lib/format'
 import { addDays, timestampNow, todayISO } from '../lib/dates'
 import { useAuth } from '../context/AuthContext'
 import { supabase, supabaseEnabled } from '../lib/supabase'
+import { showBrowserNotification } from '../lib/browserNotifications'
 
 const STORAGE_KEY = 'faypagament.db.v2'
 
@@ -96,6 +97,7 @@ function makeNotification(
   title: string,
   message: string,
   href?: string,
+  eventKey?: string,
 ): AppNotification {
   return {
     id: uid('nt'),
@@ -105,6 +107,7 @@ function makeNotification(
     date: timestampNow(),
     read: false,
     href,
+    eventKey,
   }
 }
 
@@ -207,6 +210,69 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       active = false
     }
   }, [userId])
+
+  // Exibe no dispositivo apenas notificações criadas depois que os dados remotos foram carregados.
+  const notificationBaselineReady = useRef(false)
+  const knownNotificationIds = useRef(new Set<string>())
+  useEffect(() => {
+    if (!remoteReady) return
+    const currentIds = new Set(db.notifications.map((item) => item.id))
+    if (!notificationBaselineReady.current) {
+      knownNotificationIds.current = currentIds
+      notificationBaselineReady.current = true
+      return
+    }
+    const fresh = db.notifications.filter((item) => !knownNotificationIds.current.has(item.id))
+    knownNotificationIds.current = currentIds
+    for (const item of fresh) {
+      void showBrowserNotification(item.title, item.message, item.href)
+    }
+  }, [db.notifications, remoteReady])
+
+  // Gera lembretes internos para parcelas que vencem amanhã, hoje ou já estão atrasadas.
+  // A chave estável evita repetir o mesmo aviso a cada atualização da página.
+  useEffect(() => {
+    if (!userId || !remoteReady) return
+    const checkInstallmentReminders = () => {
+      const today = todayISO()
+      const tomorrow = addDays(today, 1)
+      setDb((prev) => {
+        const existingKeys = new Set(prev.notifications.map((item) => item.eventKey).filter(Boolean))
+        const reminders: AppNotification[] = []
+        for (const installment of prev.installments) {
+          if (installment.paidAmount >= installment.amount - 0.009) continue
+          let type: AppNotification['type'] | null = null
+          let title = ''
+          if (installment.dueDate < today) {
+            type = 'overdue'
+            title = 'Parcela em atraso'
+          } else if (installment.dueDate === today) {
+            type = 'due'
+            title = 'Parcela vence hoje'
+          } else if (installment.dueDate === tomorrow) {
+            type = 'due'
+            title = 'Cobrança próxima'
+          }
+          if (!type) continue
+          const eventKey = `${type}:${installment.id}:${installment.dueDate}`
+          if (existingKeys.has(eventKey)) continue
+          const contract = prev.contracts.find((item) => item.id === installment.contractId)
+          const client = prev.clients.find((item) => item.id === contract?.clientId)
+          const balance = Math.max(0, round2(installment.amount - installment.paidAmount))
+          const dueLabel = installment.dueDate.split('-').reverse().join('/')
+          const message = `${client?.name ?? 'Cliente'} • Parcela ${installment.number} • ${brl(balance)} • Vencimento: ${dueLabel}.`
+          reminders.push(makeNotification(type, title, message, `/parcelas?parcela=${encodeURIComponent(installment.id)}`, eventKey))
+          existingKeys.add(eventKey)
+        }
+        return reminders.length
+          ? { ...prev, notifications: [...reminders, ...prev.notifications] }
+          : prev
+      })
+    }
+    checkInstallmentReminders()
+    const timer = window.setInterval(checkInstallmentReminders, 5 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [userId, remoteReady])
 
   // Salva automaticamente todo o estado do usuário no Supabase.
   // A fila mantém a ordem das gravações e o erro nunca é descartado silenciosamente.
