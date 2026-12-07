@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 
 function readConfig() {
   return {
-    apiUrl: (process.env.EVOLUTION_API_URL || '').trim().replace(/\\/+$/, ''),
+    apiUrl: (process.env.EVOLUTION_API_URL || '').trim().replace(/\/+$/, ''),
     apiKey: (process.env.EVOLUTION_API_KEY || '').trim(),
     instance: (process.env.EVOLUTION_INSTANCE_NAME || 'faypagament').trim(),
     webhookSecret: (process.env.EVOLUTION_WEBHOOK_SECRET || '').trim(),
@@ -30,7 +30,7 @@ async function evolutionRequest(path, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
-    const response = await fetch(${API_URL}${path}, {
+    const response = await fetch(`${config.apiUrl}${path}`, {
       ...options,
       signal: controller.signal,
       headers: {
