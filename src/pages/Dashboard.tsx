@@ -6,7 +6,6 @@ import {
   CircleDollarSign,
   FileText,
   Wallet,
-  Trophy,
 } from 'lucide-react'
 import { Avatar, Badge, Card, CardHeading, EmptyState, PageTitle, StatCard } from '../components/ui'
 import { CashflowChart, PortfolioDonut } from '../components/charts'
@@ -77,27 +76,6 @@ export function Dashboard(): ReactNode {
     return total + contract.principal * Math.min(1, contractOutstanding / contractReceivable)
   }, 0)
   const composition = portfolioComposition(db)
-  const paymentRanking = db.clients.map((client) => {
-    const clientInstallments = db.installments.filter((installment) => {
-      const contract = db.contracts.find((item) => item.id === installment.contractId)
-      return contract?.clientId === client.id && installment.paidAmount >= installment.amount - 0.009
-    })
-    const settledOnTime = clientInstallments.filter((installment) => {
-      const payments = db.payments.filter((payment) => payment.installmentId === installment.id)
-      const settledDate = payments.length
-        ? payments.map((payment) => payment.date).sort()[payments.length - 1]
-        : installment.paidAt
-      return Boolean(settledDate && settledDate <= installment.dueDate)
-    }).length
-    return {
-      client,
-      paid: clientInstallments.length,
-      onTime: settledOnTime,
-      rate: clientInstallments.length ? settledOnTime / clientInstallments.length : 0,
-    }
-  }).filter((item) => item.paid > 0)
-    .sort((a, b) => b.rate - a.rate || b.onTime - a.onTime || b.paid - a.paid || a.client.name.localeCompare(b.client.name))
-    .slice(0, 5)
   const cashflow = monthlyFlow(db.payments, db.expenses, 6)
   const upcoming = [...openInstallments]
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -206,29 +184,7 @@ export function Dashboard(): ReactNode {
         </Card>
       </div>
 
-      <Card className="payment-ranking-card">
-        <CardHeading title="Ranking — quem paga em dia" subtitle="Pontualidade calculada sobre parcelas totalmente quitadas" />
-        {paymentRanking.length ? (
-          <div className="payment-ranking-list">
-            {paymentRanking.map((item, index) => (
-              <div className="payment-ranking-item" key={item.client.id}>
-                <span className="payment-ranking-position">{index + 1}º</span>
-                <Avatar name={item.client.name} size="sm" />
-                <div className="payment-ranking-person">
-                  <strong>{item.client.name}</strong>
-                  <span>{item.onTime} de {item.paid} parcelas quitadas até o vencimento</span>
-                </div>
-                <Badge tone={item.rate >= 0.9 ? 'emerald' : item.rate >= 0.7 ? 'blue' : 'amber'}>
-                  {Math.round(item.rate * 100)}% em dia
-                </Badge>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={<Trophy size={20} />} title="Ranking em formação" description="Os clientes aparecerão aqui quando houver parcelas totalmente quitadas." />
-        )}
-      </Card>
-
+      
       <div className="dashboard-grid dashboard-grid--lower">
         <Card className="due-card">
           <CardHeading
