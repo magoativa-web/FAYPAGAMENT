@@ -2053,3 +2053,18 @@ svg { flex: none; }
 .contract-term { margin:16px 0; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
 .contract-term pre { margin:8px 0 0; white-space:pre-wrap; color:var(--text-secondary); font: inherit; font-size:11px; line-height:1.7; }
 .contract-term--notice p { margin-top:6px; color:var(--text-muted); font-size:11px; line-height:1.6; }
+
+
+/* Identidade visual multicolorida: cartões com tons suaves sem perder o verde da marca */
+.stat-card { border-color: color-mix(in srgb, var(--stat-accent, var(--emerald-bright)) 22%, var(--border)); }
+.stat-card::after { background: var(--stat-glow, var(--emerald-glow)); }
+.stat-card--emerald { --stat-accent:#34d399; --stat-glow:rgba(16,185,129,.14); background:linear-gradient(145deg,rgba(16,185,129,.105),rgba(16,185,129,.025) 62%,var(--surface)); }
+.stat-card--blue { --stat-accent:#60a5fa; --stat-glow:rgba(59,130,246,.16); background:linear-gradient(145deg,rgba(59,130,246,.12),rgba(59,130,246,.025) 62%,var(--surface)); }
+.stat-card--red { --stat-accent:#f87171; --stat-glow:rgba(239,68,68,.14); background:linear-gradient(145deg,rgba(239,68,68,.105),rgba(239,68,68,.02) 62%,var(--surface)); }
+.stat-card--gold { --stat-accent:#e8bd72; --stat-glow:rgba(217,170,91,.15); background:linear-gradient(145deg,rgba(217,170,91,.12),rgba(217,170,91,.025) 62%,var(--surface)); }
+.stat-card--violet { --stat-accent:#a78bfa; --stat-glow:rgba(139,92,246,.14); background:linear-gradient(145deg,rgba(139,92,246,.11),rgba(139,92,246,.02) 62%,var(--surface)); }
+.stat-card__label { color:color-mix(in srgb,var(--stat-accent,var(--text-subtle)) 48%,var(--text-subtle)); }
+.stat-card__value { color:var(--text-primary); }
+.stat-card__icon { border:1px solid color-mix(in srgb,var(--stat-accent,var(--emerald-bright)) 24%,transparent); }
+.clients-new-button { background:#245c88!important; border-color:#245c88!important; color:#fff!important; box-shadow:0 8px 18px -12px rgba(36,92,136,.85); }
+.clients-new-button:hover:not(:disabled) { background:#1d4d73!important; border-color:#1d4d73!important; color:#fff!important; }
