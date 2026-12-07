@@ -52,8 +52,10 @@ function normalizeDb(parsed: Partial<Db>): Db {
       lembretes: parsed.settings?.lembretes?.length
         ? parsed.settings.lembretes
         : fallback.settings.lembretes,
-      // Biblioteca padronizada: mantém somente os quatro modelos definidos pelo produto.
-      customMessages: fallback.settings.customMessages ?? [],
+      // Mantém as edições dos quatro modelos oficiais e inclui defaults ausentes.
+      customMessages: (fallback.settings.customMessages ?? []).map((defaultMessage) =>
+        parsed.settings?.customMessages?.find((message) => message.id === defaultMessage.id) ?? defaultMessage,
+      ),
       // Regras antigas são substituídas pelas três regras compatíveis com os novos modelos.
       automations: fallback.settings.automations ?? [],
     },
