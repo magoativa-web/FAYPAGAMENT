@@ -165,7 +165,7 @@ export function Clientes(): ReactNode {
         title="Clientes"
         subtitle="Cadastre, acompanhe e mantenha o contato próximo de quem confia no seu crédito."
         actions={
-          <Button icon={<Plus size={16} />} onClick={() => openForm()}>
+          <Button className="clients-new-button" icon={<Plus size={16} />} onClick={() => openForm()}>
             Novo cliente
           </Button>
         }
