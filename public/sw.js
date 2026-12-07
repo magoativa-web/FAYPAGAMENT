@@ -14,8 +14,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'FayPagament'
   const options = {
     body: payload.body || 'Você tem uma nova atualização na sua carteira.',
-    icon: payload.icon || '/icons/notification-icon.svg',
-    badge: payload.badge || '/icons/notification-badge.svg',
+    icon: payload.icon || '/icons/notification-icon.png',
+    badge: payload.badge || '/icons/notification-badge.png',
     data: { href: payload.href || '/' },
     tag: payload.tag || 'faypagament-push',
     renotify: true,
