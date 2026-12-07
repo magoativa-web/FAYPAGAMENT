@@ -198,6 +198,14 @@ export function Dashboard(): ReactNode {
 
       <div className="dashboard-grid dashboard-grid--charts">
         <Card className="chart-card">
+          <CardHeading
+            title="Evolução financeira"
+            subtitle="Receitas recebidas e despesas dos últimos 6 meses"
+          />
+          <CashflowChart data={cashflow} />
+        </Card>
+
+        <Card className="chart-card">
           <CardHeading title="Composição da carteira" subtitle="Como está o seu capital" />
           <PortfolioDonut
             paid={composition.paid}
