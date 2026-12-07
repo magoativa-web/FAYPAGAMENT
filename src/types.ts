@@ -125,6 +125,7 @@ export interface CollectionAutomation { id: string; name: string; enabled: boole
 
 export interface Settings {
   companyName: string
+  pixKey?: string
   ownerName: string
   document: string
   phone: string
