@@ -12,12 +12,14 @@ export function templateVariables(
   installment: Installment,
   companyName: string,
   today = todayISO(),
+  pixKey = '',
 ): Record<string, string> {
   const charges = lateCharges(installment, contract, today)
   return {
     cliente: clientName.split(' ')[0] ?? clientName,
     cliente_completo: clientName,
     empresa: companyName,
+    chave_pix: pixKey,
     valor: brl(charges.total),
     valor_original: brl(installment.amount),
     parcela: `${installment.number}/${contract.installmentsCount}`,
@@ -28,13 +30,15 @@ export function templateVariables(
 }
 
 export function fillTemplate(template: string, variables: Record<string, string>): string {
-  const filled = template.replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? `{${key}}`)
-  if (variables.empresa?.trim()) return filled.trim()
-  return filled
+  const optionalTokens = ['empresa', 'chave_pix']
+  const withoutEmptyOptionalLines = template
     .split('\n')
-    .filter((line) => line.trim() !== '{empresa}')
+    .filter((line) => optionalTokens.every((key) => variables[key]?.trim() || !line.includes(`{${key}}`)))
     .join('\n')
-    .replace(/\n+$/, '')
+  return withoutEmptyOptionalLines
+    .replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? `{${key}}`)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 export function greetingForHour(hour = new Date().getHours()): string {
@@ -52,6 +56,7 @@ export function collectionSummaryVariables(
   companyName: string,
   referenceDate = todayISO(),
   receivedAmount = 0,
+  pixKey = '',
 ): Record<string, string> {
   const related = installments
     .filter((item) => item.contractId === contract.id)
@@ -71,6 +76,7 @@ export function collectionSummaryVariables(
     cliente_completo: clientName,
     saudacao: greetingForHour(),
     empresa: companyName,
+    chave_pix: pixKey,
     contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
     valorParcela: brl(next?.amount ?? 0),
     vencimento: next ? formatDate(next.dueDate, 'numeric') : '',
