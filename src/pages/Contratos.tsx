@@ -34,6 +34,7 @@ import {
 import { ChargeModal } from '../components/ChargeModal'
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
+import { useWhatsAppGateway } from '../context/WhatsAppGatewayContext'
 import {
   addFrequency,
   contractDerivedStatus,
@@ -106,6 +107,9 @@ function printContractReceipt(contract: Contract, client: NonNullable<ReturnType
 export function Contratos(): ReactNode {
   const { db, saveContract, renewContract, cancelContract, deleteContract } = useData()
   const { push } = useToast()
+  const whatsapp = useWhatsAppGateway()
+  const [createdContractId, setCreatedContractId] = useState<string | null>(null)
+  const [sendingContractMessage, setSendingContractMessage] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
   const [statusFilter, setStatusFilter] = useState('todos')
@@ -255,7 +259,57 @@ export function Contratos(): ReactNode {
     })
     push(`Contrato criado com ${count} parcelas de ${brl(totals.installment)}.`, 'success')
     setFormOpen(false)
-    setDetailsId(contract.id)
+    setCreatedContractId(contract.id)
+  }
+
+  const createdContract = enriched.find((item) => item.contract.id === createdContractId) ?? null
+  const createdClient = createdContract?.client
+  const contractMessage = createdContract && createdClient ? [
+    'Olá, ' + createdClient.name.split(' ')[0] + '! 😊',
+    '',
+    'Seu novo contrato foi cadastrado no FayPagament. Confira o resumo da operação:',
+    '',
+    '📄 *Contrato:* ' + createdContract.contract.id.replace('ct-', 'CT-').toUpperCase(),
+    '💰 *Valor emprestado:* ' + brl(createdContract.contract.principal),
+    '📈 *Juros do contrato:* ' + createdContract.contract.rate + '% ' + (createdContract.contract.interestMode === 'total' ? 'total' : 'ao mês'),
+    '💵 *Total do contrato:* ' + brl(createdContract.total),
+    '🧾 *Parcelas:* ' + createdContract.contract.installmentsCount + 'x de ' + brl(createdContract.installments[0]?.amount ?? 0),
+    '🔁 *Frequência:* ' + frequencyLabel(createdContract.contract.frequency, createdContract.contract.periodDays),
+    '📅 *Primeiro vencimento:* ' + formatDate(createdContract.contract.firstDueDate, 'numeric'),
+    '⚠️ *Multa por atraso:* ' + createdContract.contract.finePercent + '%',
+    '⏱️ *Juros de mora:* ' + createdContract.contract.dailyInterest + '% ao dia',
+    '',
+    'Este é o resumo eletrônico dos dados cadastrados. Confira as condições e guarde este comprovante.',
+    '— ' + (db.settings.companyName || 'FayPagament'),
+  ].join('\n') : ''
+
+  const copyContractMessage = async () => {
+    if (!contractMessage) return
+    try {
+      await navigator.clipboard.writeText(contractMessage)
+      push('Mensagem do contrato copiada.', 'success')
+    } catch {
+      push('Não foi possível copiar. Verifique a permissão do navegador.', 'danger')
+    }
+  }
+
+  const sendContractMessage = async () => {
+    if (!createdContract || !createdClient || !contractMessage) return
+    const phone = (createdClient.phone || '').replace(/\D/g, '')
+    if (!phone) { push('Este cliente não tem telefone cadastrado.', 'danger'); return }
+    if (!whatsapp.status.connected) { push('Conecte o WhatsApp antes de enviar. Você ainda pode copiar a mensagem ou salvar o PDF.', 'danger'); return }
+    setSendingContractMessage(true)
+    const result = await whatsapp.sendMessage(phone, contractMessage)
+    setSendingContractMessage(false)
+    if (result.ok) push('Recibo do novo contrato enviado pelo WhatsApp.', 'success')
+    else push(result.error || 'Não foi possível enviar a mensagem.', 'danger')
+  }
+
+  const cancelCreatedContract = () => {
+    if (!createdContract) return
+    cancelContract(createdContract.contract.id)
+    setCreatedContractId(null)
+    push('Contrato cancelado. As parcelas em aberto deixaram de ser cobradas.', 'info')
   }
 
   const confirmRenew = () => {
@@ -549,6 +603,42 @@ export function Contratos(): ReactNode {
             </p>
           </aside>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(createdContract)}
+        onClose={() => setCreatedContractId(null)}
+        title="Recibo do novo contrato"
+        description={createdClient ? createdClient.name + ' · ' + createdContract?.contract.id.replace('ct-', 'CT-').toUpperCase() : undefined}
+        icon={<FileText size={18} />}
+        size="lg"
+        footer={createdContract ? (
+          <div className="contract-detail-actions">
+            <Button variant="secondary" icon={<MessageCircle size={15} />} onClick={() => void sendContractMessage()} disabled={sendingContractMessage || !whatsapp.status.connected || !createdClient?.phone}>{sendingContractMessage ? 'Enviando...' : 'Enviar pelo WhatsApp'}</Button>
+            <Button variant="secondary" icon={<FileText size={15} />} onClick={() => { if (!createdClient) return; const opened = printContractReceipt(createdContract.contract, createdClient, createdContract.installments, db.settings.companyName); if (!opened) push('Permita abrir janelas para gerar o PDF.', 'danger') }}>Baixar / imprimir PDF</Button>
+            <Button variant="secondary" onClick={() => void copyContractMessage()}>Copiar mensagem</Button>
+            <Button variant="ghost" className="btn--danger-text" icon={<Ban size={15} />} onClick={cancelCreatedContract}>Cancelar contrato</Button>
+            <Button onClick={() => { setCreatedContractId(null); setDetailsId(createdContract.contract.id) }}>Concluir</Button>
+          </div>
+        ) : null}
+      >
+        {createdContract && createdClient ? (
+          <div className="contract-detail">
+            <div className="contract-detail__stats">
+              <div><span>Valor emprestado</span><strong>{brl(createdContract.contract.principal)}</strong></div>
+              <div><span>Juros</span><strong>{createdContract.contract.rate}% {createdContract.contract.interestMode === 'total' ? 'total' : 'ao mês'}</strong></div>
+              <div><span>Total do contrato</span><strong>{brl(createdContract.total)}</strong></div>
+              <div><span>Parcelas</span><strong>{createdContract.contract.installmentsCount}x de {brl(createdContract.installments[0]?.amount ?? 0)}</strong></div>
+              <div><span>Frequência</span><strong>{frequencyLabel(createdContract.contract.frequency, createdContract.contract.periodDays)}</strong></div>
+              <div><span>Primeiro vencimento</span><strong>{formatDate(createdContract.contract.firstDueDate, 'numeric')}</strong></div>
+              <div><span>Multa / juros de mora</span><strong>{createdContract.contract.finePercent}% / {createdContract.contract.dailyInterest}% ao dia</strong></div>
+              <div><span>Cliente</span><strong>{createdClient.name}</strong></div>
+            </div>
+            <div className="contract-term"><strong>Mensagem para o cliente</strong><pre>{contractMessage}</pre></div>
+            {!whatsapp.status.connected ? <p className="form-note">WhatsApp não conectado. Copie a mensagem ou salve o comprovante em PDF; o envio não será simulado.</p> : null}
+            <p className="form-note">Registro eletrônico dos dados informados. A emissão deste recibo não comprova, por si só, assinatura digital nem entrega do valor emprestado.</p>
+          </div>
+        ) : null}
       </Modal>
 
       <Modal
