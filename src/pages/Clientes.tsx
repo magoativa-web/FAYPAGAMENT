@@ -253,11 +253,6 @@ export function Clientes(): ReactNode {
         <div className="table-toolbar">
           <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nome, CPF, telefone ou cidade..." />
           <div className="table-toolbar__filters">
-            <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as 'todos' | ClientStatus)} aria-label="Filtrar por status">
-              <option value="todos">Todos os status</option>
-              <option value="ativo">Ativos</option>
-              <option value="inativo">Inativos</option>
-            </Select>
             <span className="table-toolbar__count">{filtered.length} {filtered.length === 1 ? 'cliente' : 'clientes'}</span>
           </div>
         </div>
