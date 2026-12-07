@@ -16,8 +16,8 @@ export async function requestBrowserNotifications(): Promise<NotificationPermiss
   if (permission === 'granted') {
     await registration?.showNotification('Notificações ativadas', {
       body: 'O FayPagament avisará quando houver novidades na sua carteira.',
-      icon: '/icons/notification-icon.svg',
-      badge: '/icons/notification-badge.svg',
+      icon: '/icons/notification-icon.png',
+      badge: '/icons/notification-badge.png',
       tag: 'faypagament-welcome',
     })
     localStorage.setItem('faypagament:notifications-enabled', 'true')
@@ -32,8 +32,8 @@ export async function showBrowserNotification(title: string, body: string, href?
   const registration = await registerNotificationWorker()
   const options: NotificationOptions = {
     body,
-    icon: '/icons/notification-icon.svg',
-    badge: '/icons/notification-badge.svg',
+    icon: '/icons/notification-icon.png',
+    badge: '/icons/notification-badge.png',
     tag: `faypagament-${title}-${Date.now()}`,
     data: { href: href || '/' },
   }
