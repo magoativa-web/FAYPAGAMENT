@@ -257,7 +257,34 @@ export function Contratos(): ReactNode {
       dailyInterest: Number(form.dailyInterest) || 0,
       notes: form.notes,
     })
-    push(`Contrato criado com ${count} parcelas de ${brl(totals.installment)}.`, 'success')
+    push('Contrato criado com ' + count + ' parcelas de ' + brl(totals.installment) + '.', 'success')
+    const client = db.clients.find((item) => item.id === contract.clientId)
+    if (client?.phone && whatsapp.available && whatsapp.status.connected) {
+      const automaticMessage = [
+        'Olá, ' + client.name.split(' ')[0] + '! 😊',
+        '',
+        'Seu novo contrato foi cadastrado no FayPagament. Confira os dados:',
+        '',
+        '📄 *Contrato:* ' + contract.id.replace('ct-', 'CT-').toUpperCase(),
+        '💰 *Valor emprestado:* ' + brl(contract.principal),
+        '📈 *Juros:* ' + contract.rate + '% ' + (contract.interestMode === 'total' ? 'total' : 'ao mês'),
+        '💵 *Total do contrato:* ' + brl(contractTotalValue(contract)),
+        '🧾 *Parcelas:* ' + contract.installmentsCount + 'x de ' + brl(totals.installment),
+        '🔁 *Frequência:* ' + frequencyLabel(contract.frequency, contract.periodDays),
+        '📅 *Primeiro vencimento:* ' + formatDate(contract.firstDueDate, 'numeric'),
+        '⚠️ *Multa por atraso:* ' + contract.finePercent + '%',
+        '⏱️ *Juros de mora:* ' + contract.dailyInterest + '% ao dia',
+        '',
+        'Este é o resumo eletrônico dos dados cadastrados. Confira as condições e guarde este comprovante.',
+        '— ' + (db.settings.companyName || 'FayPagament'),
+      ].join('\n')
+      void whatsapp.sendMessage(client.phone, automaticMessage).then((result) => {
+        if (result.ok) push('Recibo do novo contrato enviado automaticamente pelo WhatsApp.', 'success')
+        else push('Contrato criado, mas a mensagem não foi enviada: ' + (result.error || 'falha no WhatsApp') + '. Use as opções do recibo.', 'danger')
+      })
+    } else {
+      push('Conecte o WhatsApp para enviar automaticamente. O recibo já está disponível para copiar ou salvar em PDF.', 'info')
+    }
     setFormOpen(false)
     setCreatedContractId(contract.id)
   }
@@ -295,7 +322,7 @@ export function Contratos(): ReactNode {
 
   const sendContractMessage = async () => {
     if (!createdContract || !createdClient || !contractMessage) return
-    const phone = (createdClient.phone || '').replace(/\D/g, '')
+    const phone = createdClient.phone || ''
     if (!phone) { push('Este cliente não tem telefone cadastrado.', 'danger'); return }
     if (!whatsapp.status.connected) { push('Conecte o WhatsApp antes de enviar. Você ainda pode copiar a mensagem ou salvar o PDF.', 'danger'); return }
     setSendingContractMessage(true)
