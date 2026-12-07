@@ -2118,3 +2118,26 @@ svg { flex: none; }
 .stat-card--violet { --stat-glow:rgba(139,92,246,.08); }
 .sidebar-collection { background:linear-gradient(135deg,rgba(16,185,129,.13),rgba(6,95,70,.12)); border-color:rgba(52,211,153,.16); }
 .sidebar-collection--active { border-color:rgba(167,243,208,.38); }
+
+
+/* Indicadores gerais do Painel Master */
+.master-metrics {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:14px;
+  margin:0 0 18px;
+}
+.master-metrics .stat-card { min-width:0; }
+.master-metrics .stat-card__label { font-size:9px; }
+.master-metrics .stat-card__value { font-size:clamp(21px,2vw,27px); }
+.master-metrics .stat-card__hint { font-size:10px; }
+@media(max-width:1100px) {
+  .master-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:620px) {
+  .master-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .master-metrics .stat-card { padding:13px; }
+  .master-metrics .stat-card__label { font-size:8.5px; }
+  .master-metrics .stat-card__value { font-size:22px; }
+  .master-metrics .stat-card__icon { width:29px; height:29px; }
+}
