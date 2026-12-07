@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   Check,
-  ExternalLink,
   MessageCircle,
   RefreshCw,
   Send,
