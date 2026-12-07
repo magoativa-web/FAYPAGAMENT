@@ -2214,3 +2214,31 @@ svg { flex: none; }
   justify-content: center;
   padding: 10px 0;
 }
+
+
+/* Ranking de pontualidade na dashboard */
+.dashboard-side-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.payment-ranking-card { min-width: 0; }
+.payment-ranking-list { display: flex; flex-direction: column; gap: 10px; }
+.payment-ranking-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.07)); }
+.payment-ranking-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.payment-ranking-position { width: 24px; flex: none; color: var(--text-muted); font-size: 12px; font-weight: 800; }
+.payment-ranking-person { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.payment-ranking-person strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.payment-ranking-person span { color: var(--text-muted); font-size: 10px; }
+.payment-ranking-item .badge { flex: none; }
+
+/* Ações por cliente */
+.client-actions-menu { position: relative; display: flex; justify-content: center; }
+.client-actions-trigger { color: #aebdb5; background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.08); }
+.client-actions-trigger:hover { color: #fff; background: rgba(255,255,255,.1); }
+.client-actions-dropdown { position: absolute; z-index: 30; top: calc(100% + 7px); right: 0; min-width: 190px; padding: 6px; border: 1px solid rgba(148,163,184,.18); border-radius: 12px; background: #111b18; box-shadow: 0 16px 38px rgba(0,0,0,.42); display: flex; flex-direction: column; gap: 2px; }
+.client-actions-dropdown button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #d6e0da; text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.client-actions-dropdown button:hover { background: rgba(255,255,255,.07); }
+.client-actions-dropdown .client-actions-danger { color: #fca5a5; }
+.client-actions-dropdown .action-icon { flex: none; }
+.action-icon--green { color: #34d399; }
+.action-icon--blue { color: #60a5fa; }
+.action-icon--gold { color: #fbbf24; }
+.action-icon--violet { color: #c4b5fd; }
+.action-icon--red { color: #f87171; }
