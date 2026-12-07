@@ -2155,3 +2155,7 @@ svg { flex: none; }
   .master-referral-combined .master-link-row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .master-referral-combined .master-link-row .btn { padding-left:10px; padding-right:10px; font-size:10px; }
 }
+
+
+.btn__spinner svg { animation: btn-spin 0.8s linear infinite; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
