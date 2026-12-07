@@ -167,7 +167,10 @@ export function Configuracoes(): ReactNode {
                 <Field label="Nome da empresa" required htmlFor="settings-company">
                   <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
                 </Field>
-                <Field label="Chave Pix" htmlFor="settings-pix" hint="Informe sua chave Pix para incluí-la nos modelos de mensagem. Deixe vazio para não exibir.">\n                  <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" />\n                </Field>\n                <Field label="Nome do responsável" htmlFor="settings-owner">
+                <Field label="Chave Pix" htmlFor="settings-pix" hint="Informe sua chave Pix para incluí-la nos modelos de mensagem. Deixe vazio para não exibir.">
+                  <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" />
+                </Field>
+                <Field label="Nome do responsável" htmlFor="settings-owner">
                   <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
                 </Field>
                 <Field label="CPF ou CNPJ" htmlFor="settings-document">
