@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactNode 
       counter.current += 1
       const id = counter.current
       setToasts((prev) => [...prev.slice(-2), { id, message, tone }])
-      window.setTimeout(() => dismiss(id), 4200)
+      window.setTimeout(() => dismiss(id), 1500)
     },
     [dismiss],
   )
