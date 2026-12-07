@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
+  Check,
   ExternalLink,
   MessageCircle,
   QrCode,
@@ -129,12 +130,7 @@ export function WhatsAppPage(): ReactNode {
                 <div>
                   <span>Número conectado</span>
                   <strong>{displayPhone}</strong>
-                  <small>
-                    {displayDevice}
-                    {db.whatsapp.connectedAt
-                      ? ` · desde ${formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}`
-                      : ''}
-                  </small>
+                  <small>{displayDevice}{db.whatsapp.connectedAt ? \` · desde \${formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}\` : ''}</small>
                 </div>
                 <span className="wa-connected-panel__live"><span className="pulse-dot pulse-dot--on" /> Online</span>
               </div>
@@ -148,12 +144,9 @@ export function WhatsAppPage(): ReactNode {
                 <Button icon={<Send size={15} />} onClick={openTest}>Enviar mensagem de teste</Button>
                 <Button variant="ghost" icon={<WifiOff size={15} />} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
               </div>
-              <div className="wa-connected-note">
-                <ShieldCheck size={15} />
-                Conexão protegida. O FayPagament não armazena o conteúdo das suas conversas.
-              </div>
+              <div className="wa-connected-note"><ShieldCheck size={15} /> Conexão protegida pela API da VPS.</div>
             </div>
-          ) : (
+          ) : !realMode ? (
             <div className="wa-pair wa-pair--pending">
               <div className="wa-qr-box">
                 <div className="wa-qr-box__label"><Smartphone size={14} /> QR Code de conexão</div>
@@ -172,8 +165,35 @@ export function WhatsAppPage(): ReactNode {
                 <p className="wa-demo-note"><ShieldCheck size={13} /> Nenhum QR ou status fictício será exibido enquanto a VPS não estiver pronta.</p>
               </div>
             </div>
-          )
           ) : (
+            <div className="wa-pair">
+              <div className="wa-qr-box">
+                <div className="wa-qr-box__label"><Smartphone size={14} /> QR Code de conexão</div>
+                <div className="qr-frame qr-frame--lg">
+                  {gateway.status.qr ? (
+                    gateway.status.qr.startsWith('data:image/')
+                      ? <img src={gateway.status.qr} alt="QR Code para conectar o WhatsApp" width={226} height={226} />
+                      : <QRCodeSVG value={gateway.status.qr} size={226} level="M" marginSize={2} bgColor="#ffffff" fgColor="#0a1f17" />
+                  ) : (
+                    <div className="qr-loading"><RefreshCw size={22} /><span>Gerando QR...</span></div>
+                  )}
+                </div>
+                <div className="wa-qr-box__expires"><span className="pulse-dot pulse-dot--on" /> QR Code fornecido pela Evolution API</div>
+                <button type="button" className="wa-qr-box__refresh" onClick={() => void gateway.start()}>
+                  <RefreshCw size={13} /> Solicitar novo QR
+                </button>
+                {gateway.status.lastError ? <p className="wa-error">{gateway.status.lastError}</p> : null}
+              </div>
+              <div className="wa-steps">
+                <h3>Conecte em 3 passos</h3>
+                <ol>
+                  <li><span>1</span><div><strong>Abra o WhatsApp no celular</strong><p>Toque em Configurações ou nos três pontinhos.</p></div></li>
+                  <li><span>2</span><div><strong>Dispositivos conectados</strong><p>Escolha “Conectar um dispositivo”.</p></div></li>
+                  <li><span>3</span><div><strong>Aponte a câmera para o QR</strong><p>A conexão será confirmada pelo status real da instância na VPS.</p></div></li>
+                </ol>
+                <Button block variant="secondary" onClick={() => void gateway.refresh()} icon={<RefreshCw size={16} />}>Verificar status da conexão</Button>
+                <p className="wa-demo-note"><ShieldCheck size={13} /> A conexão será confirmada pelo status real da instância Evolution na VPS.</p>
+              </div>
             </div>
           )}
         </Card>
