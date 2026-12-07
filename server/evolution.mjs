@@ -24,7 +24,7 @@ async function evolutionRequest(path, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
-    const response = await fetch(\${API_URL}\${path}, {
+    const response = await fetch(${API_URL}${path}, {
       ...options,
       signal: controller.signal,
       headers: {
@@ -36,7 +36,7 @@ async function evolutionRequest(path, options = {}) {
     })
     const payload = await response.json().catch(() => ({}))
     if (!response.ok) {
-      const message = payload?.message || payload?.error || \`Evolution API respondeu HTTP \${response.status}.\`
+      const message = payload?.message || payload?.error || `Evolution API respondeu HTTP ${response.status}.`
       throw new Error(String(message))
     }
     return payload
@@ -51,7 +51,7 @@ function normalizedState(payload) {
 }
 
 export async function evolutionStatus() {
-  const payload = await evolutionRequest(\`/instance/connectionState/\${encodeURIComponent(INSTANCE)}\`)
+  const payload = await evolutionRequest(`/instance/connectionState/${encodeURIComponent(INSTANCE)}`)
   const state = normalizedState(payload)
   const connected = state === 'open' || state === 'connected'
   if (connected) currentQr = null
@@ -64,7 +64,7 @@ export async function evolutionStatus() {
 }
 
 export async function evolutionStart() {
-  const payload = await evolutionRequest(\`/instance/connect/\${encodeURIComponent(INSTANCE)}\`)
+  const payload = await evolutionRequest(`/instance/connect/${encodeURIComponent(INSTANCE)}`)
   currentQr = typeof payload?.base64 === 'string'
     ? payload.base64
     : typeof payload?.qrcode?.base64 === 'string'
@@ -87,7 +87,7 @@ export async function evolutionStart() {
 }
 
 export async function evolutionLogout() {
-  await evolutionRequest(\`/instance/logout/\${encodeURIComponent(INSTANCE)}\`, { method: 'DELETE' })
+  await evolutionRequest(`/instance/logout/${encodeURIComponent(INSTANCE)}`, { method: 'DELETE' })
   currentQr = null
   return { ok: true }
 }
@@ -100,8 +100,8 @@ export async function evolutionSendText(to, message) {
   if (!String(message || '').trim()) {
     throw new Error('A mensagem está vazia.')
   }
-  const number = digits.startsWith('55') ? digits : \`55\${digits}\`
-  const result = await evolutionRequest(\`/message/sendText/\${encodeURIComponent(INSTANCE)}\`, {
+  const number = digits.startsWith('55') ? digits : `55${digits}`
+  const result = await evolutionRequest(`/message/sendText/${encodeURIComponent(INSTANCE)}`, {
     method: 'POST',
     body: JSON.stringify({
       number,
@@ -115,7 +115,7 @@ export async function evolutionConfigureWebhook() {
   if (!WEBHOOK_URL || !WEBHOOK_SECRET) {
     throw new Error('Defina EVOLUTION_WEBHOOK_URL e EVOLUTION_WEBHOOK_SECRET na VPS antes de configurar o webhook.')
   }
-  return evolutionRequest(\`/event/webhook/set/\${encodeURIComponent(INSTANCE)}\`, {
+  return evolutionRequest(`/event/webhook/set/${encodeURIComponent(INSTANCE)}`, {
     method: 'POST',
     body: JSON.stringify({
       webhook: {
