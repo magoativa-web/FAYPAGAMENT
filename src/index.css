@@ -2613,3 +2613,6 @@ svg { flex: none; }
 .settings-construction-modal > button:last-child { min-width: 130px; margin-top: 5px; }
 @keyframes settings-modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .settings-module-tab.is-future { color: var(--text-muted); }
+
+.settings-module-tab { color: var(--text-primary); }
+.settings-module-tab:hover { color: var(--text-primary); }
