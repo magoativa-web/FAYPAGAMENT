@@ -107,7 +107,11 @@ export function PainelMaster(): ReactNode {
 
   return <>
     <PageTitle eyebrow="Administração" title="Painel Master" subtitle="Gerencie convites, cadastros e assinaturas dos clientes." />
-    <div className="master-intro"><Users size={20}/><div><strong>Indicação com 3 dias grátis</strong><span>Quem criar uma conta pelo seu link começa automaticamente um período de teste de três dias.</span></div></div>
+    <Card className="master-referral-card master-referral-combined">
+      <div className="master-intro"><Users size={20}/><div><strong>Indicação com 3 dias grátis</strong><span>Quem criar uma conta pelo seu link começa automaticamente um período de teste de três dias.</span></div></div>
+      <CardHeading title="Seu link de indicação" subtitle="Compartilhe este endereço para novos usuários criarem uma conta." />
+      <div className="master-link-row"><span>{link}</span><Button variant="primary" size="sm" onClick={copy}>{copied?'Link copiado':'Copiar link de cadastro'}</Button></div>
+    </Card>
     <div className="master-metrics" aria-label="Resumo de todos os cadastros">
       <StatCard label="Total de clientes" value={loading?'—':String(metrics.total)} icon={<Users size={17}/>} tone="blue" hint="Todos os cadastros do site"/>
       <StatCard label="Clientes ativos" value={loading?'—':String(metrics.active)} icon={<UserCheck size={17}/>} tone="emerald" hint="Assinaturas ativas"/>
@@ -115,11 +119,6 @@ export function PainelMaster(): ReactNode {
       <StatCard label="Inativos" value={loading?'—':String(metrics.inactive)} icon={<UserX size={17}/>} tone="violet" hint="Contas desativadas"/>
       <StatCard label="Vencidos" value={loading?'—':String(metrics.expired)} icon={<AlertTriangle size={17}/>} tone="red" hint="Teste ou plano vencido"/>
     </div>
-    <Card className="master-referral-card">
-      <CardHeading title="Seu link de indicação" subtitle="Compartilhe este endereço para novos usuários criarem uma conta." />
-      <div className="master-link-row"><span>{link}</span></div>
-      <Button variant="primary" onClick={copy}>{copied?'Link copiado':'Copiar link de cadastro'}</Button>
-    </Card>
     <Card className="master-subscribers">
       <CardHeading title="Clientes e assinaturas" subtitle="Contas cadastradas, períodos de teste e vencimentos." />
       {error?<p className="master-error">{error}</p>:null}
