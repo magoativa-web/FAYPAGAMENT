@@ -198,14 +198,6 @@ export function Dashboard(): ReactNode {
 
       <div className="dashboard-grid dashboard-grid--charts">
         <Card className="chart-card">
-          <CardHeading
-            title="Evolução financeira"
-            subtitle="Receitas recebidas e despesas dos últimos 6 meses"
-          />
-          <CashflowChart data={cashflow} />
-        </Card>
-
-        <Card className="chart-card">
           <CardHeading title="Composição da carteira" subtitle="Como está o seu capital" />
           <PortfolioDonut
             paid={composition.paid}
@@ -214,39 +206,41 @@ export function Dashboard(): ReactNode {
             total={composition.total}
             capitalNaRua={capitalNaRua}
           />
-      <div className="punctuality-sec      <Card className="punctuality-card">
-        <CardHeading
-          title="Ranking de pontualidade"
-          subtitle="Clientes que mantêm as parcelas em dia, considerando o vencimento original"
-          action={<Badge tone="emerald">Pagamentos em dia</Badge>}
-        />
-        {punctualityRanking.length === 0 ? (
-          <EmptyState
-            icon={<Trophy size={22} />}
-            title="O ranking está começando"
-            description="Quando houver parcelas quitadas integralmente até o vencimento, os clientes mais pontuais aparecerão aqui."
-          />
-        ) : (
-          <div className="punctuality-list">
-            {punctualityRanking.map((item, index) => (
-              <div className={classNames('punctuality-row', index === 0 && 'punctuality-row--first')} key={item.clientId}>
-                <span className={classNames('punctuality-position', index === 0 && 'punctuality-position--first')}>
-                  {index === 0 ? <Trophy size={17} /> : index === 1 ? <Medal size={17} /> : String(index + 1) + 'º'}
-                </span>
-                <Avatar name={item.name} size="md" />
-                <div className="punctuality-row__details">
-                  <div className="punctuality-row__topline">
-                    <strong>{item.name}</strong>
-                    <span>{item.onTime} de {item.due} parcelas em dia</span>
+          <div className="punctuality-section">
+            <CardHeading
+              title="Ranking de pontualidade"
+              subtitle="Clientes que mantêm as parcelas em dia"
+              action={<Badge tone="emerald">Em dia</Badge>}
+            />
+            {punctualityRanking.length === 0 ? (
+              <EmptyState
+                icon={<Trophy size={22} />}
+                title="O ranking está começando"
+                description="Os clientes mais pontuais aparecerão aqui quando houver parcelas quitadas até o vencimento."
+              />
+            ) : (
+              <div className="punctuality-list">
+                {punctualityRanking.map((item, index) => (
+                  <div className={classNames('punctuality-row', index === 0 && 'punctuality-row--first')} key={item.clientId}>
+                    <span className={classNames('punctuality-position', index === 0 && 'punctuality-position--first')}>
+                      {index === 0 ? <Trophy size={17} /> : index === 1 ? <Medal size={17} /> : String(index + 1) + 'º'}
+                    </span>
+                    <Avatar name={item.name} size="md" />
+                    <div className="punctuality-row__details">
+                      <div className="punctuality-row__topline">
+                        <strong>{item.name}</strong>
+                        <span>{item.onTime}/{item.due} em dia</span>
+                      </div>
+                      <Progress value={item.score} tone={index === 0 ? 'gold' : 'emerald'} />
+                    </div>
+                    <strong className="punctuality-score">{Math.round(item.score)}%</strong>
                   </div>
-                  <Progress value={item.score} tone={index === 0 ? 'gold' : 'emerald'} />
-                </div>
-                <strong className="punctuality-score">{Math.round(item.score)}%</strong>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        )}
-      </Card>
+        </Card>
+      </div>
 
       <div className="dashboard-grid dashboard-grid--lower">
         <Card className="due-card">
