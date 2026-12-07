@@ -2242,3 +2242,45 @@ svg { flex: none; }
 .action-icon--gold { color: #fbbf24; }
 .action-icon--violet { color: #c4b5fd; }
 .action-icon--red { color: #f87171; }
+
+
+/* Dashboard: ranking em bloco próprio, com respiro e alinhamento consistente */
+.dashboard-grid--charts { align-items: start; }
+.payment-ranking-card { margin-top: 18px; padding: 20px; }
+.payment-ranking-list { display: flex; flex-direction: column; gap: 0; }
+.payment-ranking-item {
+  display: grid;
+  grid-template-columns: 28px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 58px;
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+.payment-ranking-item:last-child { border-bottom: 0; }
+.payment-ranking-position {
+  display: block;
+  width: 28px;
+  white-space: nowrap;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 800;
+}
+.payment-ranking-item > .avatar { width: 34px; height: 34px; flex: none; }
+.payment-ranking-person { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.payment-ranking-person strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.2; }
+.payment-ranking-person span { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
+.payment-ranking-item .badge { justify-self: end; white-space: nowrap; }
+
+/* Ações da tabela de clientes: menu visível sem alterar a ordem das colunas */
+.client-actions-menu { z-index: 12; }
+.client-actions-dropdown { min-width: 205px; }
+.table-wrap:has(.client-actions-menu) { overflow: visible; }
+@media (max-width: 760px) {
+  .table-wrap:has(.client-actions-menu) { overflow-x: auto; overflow-y: visible; }
+  .payment-ranking-card { margin-top: 14px; padding: 16px; }
+  .payment-ranking-item { grid-template-columns: 24px 32px minmax(0, 1fr); column-gap: 9px; }
+  .payment-ranking-item .badge { grid-column: 3; justify-self: start; margin-top: 2px; }
+}
