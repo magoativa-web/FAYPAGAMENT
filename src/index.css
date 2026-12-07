@@ -2066,10 +2066,7 @@ svg { flex: none; }
 .stat-card__label { color:color-mix(in srgb,var(--stat-accent,var(--text-subtle)) 48%,var(--text-subtle)); }
 .stat-card__value { color:var(--text-primary); }
 .stat-card__icon { border:1px solid color-mix(in srgb,var(--stat-accent,var(--emerald-bright)) 24%,transparent); }
-.clients-new-button { background:#245c88!important; border-color:#245c88!important; color:#fff!important; box-shadow:0 8px 18px -12px rgba(36,92,136,.85); }
-.clients-new-button:hover:not(:disabled) { background:#1d4d73!important; border-color:#1d4d73!important; color:#fff!important; }
-
-
+/* O botão Novo cliente utiliza o padrão global .btn--primary. */
 /* Refinamento do tema: superfícies mais grafite e menos saturação verde */
 :root {
   --bg: #090e0d;
