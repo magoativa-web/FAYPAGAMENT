@@ -58,7 +58,7 @@ export function NotificationPreferences() {
 
   return (
     <Card className="settings-card-gap">
-      <CardHeading title="Notificações no celular" subtitle="Escolha quais avisos deseja receber na tela de bloqueio do celular." action={<Badge tone={preferences.enabled && permission === 'granted' ? 'green' : 'neutral'} dot>{preferences.enabled && permission === 'granted' ? 'Ativadas' : 'Desativadas'}</Badge>} />
+      <CardHeading title="Notificações no celular" subtitle="Escolha quais avisos deseja receber na tela de bloqueio do celular." action={<Badge tone={preferences.enabled && permission === 'granted' ? 'emerald' : 'neutral'} dot>{preferences.enabled && permission === 'granted' ? 'Ativadas' : 'Desativadas'}</Badge>} />
       <div className="notification-preferences">
         <div className="notification-preferences__intro">
           <span className="notification-preferences__icon"><Smartphone size={20} /></span>
