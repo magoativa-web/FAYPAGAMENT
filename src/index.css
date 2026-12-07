@@ -2141,3 +2141,17 @@ svg { flex: none; }
   .master-metrics .stat-card__value { font-size:22px; }
   .master-metrics .stat-card__icon { width:29px; height:29px; }
 }
+
+
+/* Card único de indicação no Painel Master */
+.master-referral-combined { padding:18px; }
+.master-referral-combined .master-intro { margin:0 0 17px; }
+.master-referral-combined .master-link-row { margin:10px 0 0; }
+.master-referral-combined .master-link-row span { flex:1; min-width:0; }
+.master-referral-combined .master-link-row .btn { flex:none; white-space:nowrap; }
+@media(max-width:620px) {
+  .master-referral-combined { padding:14px; }
+  .master-referral-combined .master-link-row { align-items:stretch; }
+  .master-referral-combined .master-link-row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .master-referral-combined .master-link-row .btn { padding-left:10px; padding-right:10px; font-size:10px; }
+}
