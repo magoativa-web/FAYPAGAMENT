@@ -1,10 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   Check,
   ExternalLink,
   MessageCircle,
-  QrCode,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -237,8 +236,8 @@ export function WhatsAppPage(): ReactNode {
         footer={
           <>
             <Button variant="ghost" onClick={() => setTestOpen(false)}>Fechar</Button>
-            <Button icon={realMode && connected ? <Send size={15} /> : <ExternalLink size={15} />} onClick={sendTest}>
-              {realMode && connected ? 'Enviar pelo WhatsApp' : 'Abrir no WhatsApp'}
+            <Button icon={<Send size={15} />} disabled={!connected} onClick={sendTest}>
+              {connected ? 'Enviar pelo WhatsApp' : 'Aguardando conexão'}
             </Button>
           </>
         }
