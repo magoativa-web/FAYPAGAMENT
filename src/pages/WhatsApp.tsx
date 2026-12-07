@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
-  Check,
-  CheckCircle2,
-  Copy,
   ExternalLink,
   MessageCircle,
   QrCode,
@@ -35,11 +32,9 @@ import { installmentStatus, remainingAmount } from '../lib/loan'
 const API_URL = import.meta.env.VITE_WHATSAPP_API_URL?.trim()
 
 export function WhatsAppPage(): ReactNode {
-  const { db, connectWhatsApp, disconnectWhatsApp } = useData()
+  const { db } = useData()
   const gateway = useWhatsAppGateway()
   const { push } = useToast()
-  const [qrSeed, setQrSeed] = useState(0)
-  const [countdown, setCountdown] = useState(60)
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
   const [testOpen, setTestOpen] = useState(false)
   const [testPhone, setTestPhone] = useState('')
@@ -47,11 +42,9 @@ export function WhatsAppPage(): ReactNode {
     'Olá! Este é um teste de envio do FayPagament. Se você recebeu esta mensagem, a integração está funcionando. 💚',
   )
   const [testError, setTestError] = useState('')
-  const [copiedCode, setCopiedCode] = useState(false)
 
-  const dbConnected = db.whatsapp.connected
   const realMode = gateway.checked && gateway.available
-  const connected = realMode ? gateway.status.connected : dbConnected
+  const connected = realMode && gateway.status.connected
   const displayPhone = realMode
     ? db.whatsapp.number || db.settings.phone || 'Número conectado'
     : db.whatsapp.number || 'Número não informado'
@@ -60,43 +53,6 @@ export function WhatsAppPage(): ReactNode {
   const openItems = db.installments.filter((item) => activeIds.has(item.contractId) && remainingAmount(item) > 0)
   const overdueItems = openItems.filter((item) => installmentStatus(item) === 'atrasada')
   const activeRules = (db.settings.automations ?? []).filter((rule) => rule.enabled).length
-  const token = useMemo(
-    () => `FAY-${(Date.now().toString(36) + qrSeed.toString(36)).slice(-6).toUpperCase()}`,
-    [qrSeed],
-  )
-  const pairingMessage = `Olá! Quero conectar meu WhatsApp ao FayPagament. Código de conexão: ${token}`
-  const pairingLink = whatsappLink(db.settings.phone, pairingMessage)
-
-  useEffect(() => {
-    if (dbConnected) return
-    const timer = window.setInterval(() => {
-      setCountdown((current) => (current > 1 ? current - 1 : 60))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [dbConnected, qrSeed])
-
-  const refreshQr = () => {
-    setQrSeed((seed) => seed + 1)
-    setCountdown(60)
-    push('Novo código de conexão gerado. Ele expira em 60 segundos.', 'info')
-  }
-
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(token)
-      setCopiedCode(true)
-      window.setTimeout(() => setCopiedCode(false), 2000)
-      push('Código copiado.', 'success')
-    } catch {
-      push('Não foi possível copiar o código.', 'danger')
-    }
-  }
-
-  const connect = () => {
-    connectWhatsApp(db.settings.phone)
-    push('WhatsApp conectado em modo demonstração. Suas cobranças já podem ser preparadas.', 'success')
-  }
-
   const openTest = () => {
     setTestPhone('')
     setTestError('')
@@ -115,17 +71,13 @@ export function WhatsAppPage(): ReactNode {
       else push(result.error || 'Falha ao enviar o teste.', 'danger')
       return
     }
-    window.open(whatsappLink(testPhone, testMessage), '_blank', 'noopener,noreferrer')
-    push('Mensagem de teste aberta no WhatsApp.', 'info')
+    push('A integração Evolution ainda está aguardando a VPS ficar disponível.', 'info')
   }
 
   const handleDisconnect = async () => {
     if (realMode) {
       await gateway.logout()
       push('WhatsApp desconectado do servidor.', 'info')
-    } else {
-      disconnectWhatsApp()
-      push('WhatsApp desconectado.', 'info')
     }
   }
 
@@ -144,9 +96,9 @@ export function WhatsAppPage(): ReactNode {
             </>
           ) : realMode ? (
             <Button icon={<RefreshCw size={16} />} onClick={() => void gateway.start()}>Gerar novo código</Button>
-          ) : (
-            <Button icon={<QrCode size={16} />} onClick={connect}>Já escaneei o código</Button>
-          )
+          ) : API_URL ? (
+            <Button icon={<RefreshCw size={16} />} disabled={!realMode} onClick={() => void gateway.start()}>Gerar QR Code</Button>
+          ) : null
         }
       />
 
@@ -155,19 +107,19 @@ export function WhatsAppPage(): ReactNode {
           <Card className="wa-unavailable-card">
             <span className="wa-unavailable__icon">⚠️</span>
             <div>
-              <strong>WhatsApp indisponível</strong>
-              <p>O servidor de backend do WhatsApp não está configurado. Defina a variável <code>VITE_WHATSAPP_API_URL</code> para usar a conexão real.</p>
+              <strong>Integração Evolution preparada — aguardando VPS</strong>
+              <p>A tela e o conector já estão preparados. Quando a VPS estiver pronta, configuraremos o endereço do backend e as credenciais da Evolution API somente no servidor, sem expor a chave no navegador.</p>
             </div>
           </Card>
         )}
         <Card className="wa-connect-page">
           <div className="wa-connect-page__head">
             <div>
-              <span className="eyebrow"><MessageCircle size={13} /> {realMode ? 'Conexão real · Baileys' : 'Integração oficial'}</span>
+              <span className="eyebrow"><MessageCircle size={13} /> {realMode ? 'Evolution API · VPS' : 'Evolution API · aguardando VPS'}</span>
               <h2>Conecte seu WhatsApp</h2>
               <p>Envie lembretes, cobranças e recibos direto para o celular do seu cliente.</p>
             </div>
-            <Badge tone={connected ? 'emerald' : 'amber'} dot>{connected ? 'Conectado' : 'Aguardando conexão'}</Badge>
+            <Badge tone={connected ? 'emerald' : 'amber'} dot>{connected ? 'Conectado' : 'Aguardando VPS'}</Badge>
           </div>
 
           {connected ? (
@@ -202,85 +154,26 @@ export function WhatsAppPage(): ReactNode {
               </div>
             </div>
           ) : (
-            <div className="wa-pair">
+            <div className="wa-pair wa-pair--pending">
               <div className="wa-qr-box">
                 <div className="wa-qr-box__label"><Smartphone size={14} /> QR Code de conexão</div>
                 <div className="qr-frame qr-frame--lg">
-                  {realMode ? (
-                    gateway.status.qr ? (
-                      <QRCodeSVG value={gateway.status.qr} size={226} level="M" marginSize={2} bgColor="#ffffff" fgColor="#0a1f17" />
-                    ) : (
-                      <div className="qr-loading"><RefreshCw size={22} /><span>Gerando QR...</span></div>
-                    )
-                  ) : (
-                    <QRCodeSVG value={pairingLink} size={226} level="M" marginSize={2} bgColor="#ffffff" fgColor="#0a1f17" />
-                  )}
+                  <div className="qr-loading"><WifiOff size={24} /><span>QR Code será liberado quando a VPS estiver conectada</span></div>
                 </div>
-                <div className="wa-qr-box__expires">
-                  <span className="pulse-dot pulse-dot--on" />
-                  {realMode ? <>QR ativo · atualizado pelo servidor</> : <>Expira em <strong>00:{String(countdown).padStart(2, '0')}</strong></>}
-                </div>
-                {realMode ? (
-                  <div className="wa-qr-box__code wa-qr-box__code--static">
-                    <span>Aguardando leitura no celular</span>
-                  </div>
-                ) : (
-                  <div className="wa-qr-box__code">
-                    <span>{token}</span>
-                    <button type="button" onClick={copyCode} aria-label="Copiar código de conexão">
-                      {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-                    </button>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="wa-qr-box__refresh"
-                  onClick={realMode ? () => void gateway.start() : refreshQr}
-                >
-                  <RefreshCw size={13} /> {realMode ? 'Solicitar novo QR' : 'Gerar novo código'}
-                </button>
-                {realMode && gateway.status.lastError ? (
-                  <p className="wa-error">{gateway.status.lastError}</p>
-                ) : null}
+                <Badge tone="amber" dot>Integração em preparação</Badge>
               </div>
-
               <div className="wa-steps">
-                <h3>Conecte em 3 passos</h3>
+                <h3>Etapas já previstas</h3>
                 <ol>
-                  <li>
-                    <span>1</span>
-                    <div><strong>Abra o WhatsApp no celular</strong><p>Toque em Configurações ou nos três pontinhos.</p></div>
-                  </li>
-                  <li>
-                    <span>2</span>
-                    <div><strong>Dispositivos conectados</strong><p>Escolha “Conectar um dispositivo”.</p></div>
-                  </li>
-                  <li>
-                    <span>3</span>
-                    <div><strong>Aponte a câmera para o QR</strong><p>A conexão é feita em segundos, com segurança.</p></div>
-                  </li>
+                  <li><span>1</span><div><strong>Evolution API na VPS</strong><p>Instância e serviço serão configurados no servidor.</p></div></li>
+                  <li><span>2</span><div><strong>Domínio e HTTPS</strong><p>Precisamos liberar o endereço público para a API e o webhook.</p></div></li>
+                  <li><span>3</span><div><strong>Receber eventos</strong><p>Mensagens recebidas e atualizações de conexão chegarão ao FAY PAGAMENT por webhook protegido.</p></div></li>
                 </ol>
-                {realMode ? (
-                  <Button block variant="secondary" onClick={() => void gateway.refresh()} icon={<RefreshCw size={16} />}>
-                    Verificar status da conexão
-                  </Button>
-                ) : (
-                  <Button block onClick={connect} icon={<CheckCircle2 size={16} />}>Já escaneei o código</Button>
-                )}
-                {realMode ? (
-                  <p className="wa-demo-note">
-                    <ShieldCheck size={13} />
-                    Conexão multi-dispositivo real gerada pelo servidor Baileys. A leitura do QR é detectada
-                    automaticamente nesta tela.
-                  </p>
-                ) : (
-                  <p className="wa-demo-note">
-                    <ShieldCheck size={13} />
-                    Demonstração: a leitura do código abre o atendimento da Fay Pagamentos. A conexão do dispositivo é
-                    simulada neste protótipo.
-                  </p>
-                )}
+                <p className="wa-demo-note"><ShieldCheck size={13} /> Nenhum QR ou status fictício será exibido enquanto a VPS não estiver pronta.</p>
               </div>
+            </div>
+          )
+          ) : (
             </div>
           )}
         </Card>
