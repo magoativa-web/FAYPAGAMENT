@@ -265,7 +265,7 @@ export function Contratos(): ReactNode {
       setDetailsId(renewed.id)
       push('Dívida renovada. Novo vencimento em 30 dias.', 'success')
     } else {
-      push('Não foi possível renovar: não há saldo em aberto.', 'error')
+      push('Não foi possível renovar: não há saldo em aberto.', 'danger')
     }
     setRenewTarget(null)
   }
@@ -561,7 +561,7 @@ export function Contratos(): ReactNode {
         footer={
           details ? (
             <div className="contract-detail-actions">
-              <Button variant="secondary" icon={<FileText size={15} />} onClick={() => { const opened = printContractReceipt(details.contract, details.client ?? { id: '', name: 'Cliente', document: '', phone: '', email: '', city: '', status: 'ativo', notes: '', createdAt: '' }, details.installments, db.settings.companyName); if (!opened) push('Permita abrir janelas para gerar o comprovante em PDF.', 'error') }}>Comprovante PDF</Button>
+              <Button variant="secondary" icon={<FileText size={15} />} onClick={() => { const opened = printContractReceipt(details.contract, details.client ?? { id: '', name: 'Cliente', document: '', phone: '', email: '', city: '', status: 'ativo', notes: '', createdAt: '' }, details.installments, db.settings.companyName); if (!opened) push('Permita abrir janelas para gerar o comprovante em PDF.', 'danger') }}>Comprovante PDF</Button>
               {details.derived === 'atrasado' ? (
                 <Button variant="secondary" className="contract-detail-actions__renew" onClick={() => setRenewTarget(details.contract)}>Renovar dívida por 30 dias</Button>
               ) : null}
@@ -661,6 +661,16 @@ export function Contratos(): ReactNode {
           </div>
         ) : null}
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(renewTarget)}
+        onClose={() => setRenewTarget(null)}
+        onConfirm={confirmRenew}
+        title="Renovar dívida por 30 dias"
+        message="O saldo devedor atual será usado como novo principal, a mesma taxa será aplicada novamente e será criado um novo vencimento em 30 dias. O contrato anterior será encerrado para evitar cobranças duplicadas. Deseja confirmar a renovação?"
+        confirmLabel="Confirmar renovação"
+        icon={<CalendarClock size={18} />}
+      />
 
       <ConfirmDialog
         open={Boolean(cancelTarget)}
