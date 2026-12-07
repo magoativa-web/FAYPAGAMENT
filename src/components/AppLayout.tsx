@@ -6,6 +6,15 @@ import { PAGE_TITLES } from '../data/navigation'
 
 export function AppLayout(): ReactNode {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('faypagament:sidebar-collapsed') === 'true')
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((current) => {
+      const next = !current
+      localStorage.setItem('faypagament:sidebar-collapsed', String(next))
+      return next
+    })
+  }
   const shellRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
 
