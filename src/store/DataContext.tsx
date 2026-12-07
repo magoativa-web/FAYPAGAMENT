@@ -210,6 +210,36 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
   }, [userId])
 
+  // Mantém os dispositivos da mesma conta sincronizados em tempo real.
+  // O registro user_data já é protegido por RLS; o filtro limita o canal ao usuário autenticado.
+  useEffect(() => {
+    if (!supabase || !userId || !remoteReady) return
+    const client = supabase
+    const channel = client
+      .channel(`faypagament-user-data-${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'user_data', filter: `user_id=eq.${userId}` },
+        (payload) => {
+          const remote = (payload.new as { data?: unknown }).data
+          if (!isValidDb(remote)) return
+          setDb((current) => {
+            // Não substitui uma versão local que já avançou além do evento recebido.
+            const remoteTime = Date.parse(String((payload.new as { updated_at?: string }).updated_at ?? ''))
+            const localTime = Date.parse(String((current as Db & { updated_at?: string }).updated_at ?? ''))
+            if (Number.isFinite(remoteTime) && Number.isFinite(localTime) && localTime > remoteTime) return current
+            return normalizeDb(remote)
+          })
+        },
+      )
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('[FayPagament] Falha na sincronização em tempo real:', status)
+        }
+      })
+    return () => { void client.removeChannel(channel) }
+  }, [userId, remoteReady])
+
   // Exibe no dispositivo apenas notificações criadas depois que os dados remotos foram carregados.
   const notificationBaselineReady = useRef(false)
   const knownNotificationIds = useRef(new Set<string>())
