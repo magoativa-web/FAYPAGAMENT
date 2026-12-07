@@ -10,7 +10,6 @@ import {
   Pencil,
   Plus,
   Trash2,
-  UserPlus,
   Users,
   Wallet,
 } from 'lucide-react'
@@ -35,7 +34,7 @@ import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
 import { useWhatsAppGateway } from '../context/WhatsAppGatewayContext'
 import { fillTemplate, collectionSummaryVariables } from '../lib/messages'
-import { brl, firstName, formatDocument, formatPhone, whatsappLink } from '../lib/format'
+import { brl, firstName, formatDocument, formatPhone } from '../lib/format'
 import { installmentStatus, remainingAmount, totalPortfolio } from '../lib/loan'
 import { formatDate, monthKey, todayISO } from '../lib/dates'
 
