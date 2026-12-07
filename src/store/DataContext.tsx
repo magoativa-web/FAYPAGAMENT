@@ -52,16 +52,10 @@ function normalizeDb(parsed: Partial<Db>): Db {
       lembretes: parsed.settings?.lembretes?.length
         ? parsed.settings.lembretes
         : fallback.settings.lembretes,
-      customMessages: (() => {
-        const existing = parsed.settings?.customMessages ?? []
-        const ids = new Set(existing.map((item) => item.id))
-        return [...existing, ...(fallback.settings.customMessages ?? []).filter((item) => !ids.has(item.id))]
-      })(),
-      automations: (() => {
-        const existing = parsed.settings?.automations ?? []
-        const ids = new Set(existing.map((item) => item.id))
-        return [...existing, ...(fallback.settings.automations ?? []).filter((item) => !ids.has(item.id))]
-      })(),
+      // Biblioteca padronizada: mantém somente os quatro modelos definidos pelo produto.
+      customMessages: fallback.settings.customMessages ?? [],
+      // Regras antigas são substituídas pelas três regras compatíveis com os novos modelos.
+      automations: fallback.settings.automations ?? [],
     },
     whatsapp: { ...fallback.whatsapp, ...(parsed.whatsapp ?? {}) },
   } as Db
