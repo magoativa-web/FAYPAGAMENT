@@ -1,13 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   X,
 } from 'lucide-react'
 import { Logo } from './Logo'
-import { ConfirmDialog } from './Modal'
 import { IconButton } from './ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
@@ -27,8 +25,7 @@ export function Sidebar({
   onToggleCollapse?: () => void
 }): ReactNode {
   const { db } = useData()
-  const { logout, isMaster } = useAuth()
-  const [confirmLogout, setConfirmLogout] = useState(false)
+  const { isMaster } = useAuth()
 
   const overdue = db.installments.filter(
     (item) => installmentStatus(item) === 'atrasada',
@@ -44,9 +41,6 @@ export function Sidebar({
         <div className="sidebar__glow" />
         <div className="sidebar__brand">
           <Logo compact={collapsed} />
-          <IconButton label={collapsed ? 'Expandir menu' : 'Recolher menu'} className="sidebar__collapse" onClick={onToggleCollapse}>
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </IconButton>
           <IconButton label="Fechar menu" className="sidebar__close" onClick={onNavigate}>
             <X size={18} />
           </IconButton>
@@ -117,9 +111,15 @@ export function Sidebar({
 
         <footer className="sidebar__footer">
           <div className="sidebar__actions">
-            <button type="button" className="sidebar-action" onClick={() => setConfirmLogout(true)}>
-              <LogOut size={17} />
-              <span>Sair</span>
+            <button
+              type="button"
+              className="sidebar-action sidebar-collapse-action"
+              onClick={onToggleCollapse}
+              aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+              title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+            >
+              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              <span>{collapsed ? 'Expandir menu' : 'Recolher menu'}</span>
             </button>
           </div>
           <div className="sidebar__meta">
@@ -130,15 +130,6 @@ export function Sidebar({
         </footer>
       </aside>
 
-      <ConfirmDialog
-        open={confirmLogout}
-        onClose={() => setConfirmLogout(false)}
-        onConfirm={logout}
-        title="Encerrar sessão"
-        message="Você vai sair do FayPagament. Seus dados permanecerão salvos neste dispositivo."
-        confirmLabel="Sair da conta"
-        icon={<LogOut size={18} />}
-      />
     </>
   )
 }
