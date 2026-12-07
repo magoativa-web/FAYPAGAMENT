@@ -2068,3 +2068,53 @@ svg { flex: none; }
 .stat-card__icon { border:1px solid color-mix(in srgb,var(--stat-accent,var(--emerald-bright)) 24%,transparent); }
 .clients-new-button { background:#245c88!important; border-color:#245c88!important; color:#fff!important; box-shadow:0 8px 18px -12px rgba(36,92,136,.85); }
 .clients-new-button:hover:not(:disabled) { background:#1d4d73!important; border-color:#1d4d73!important; color:#fff!important; }
+
+
+/* Refinamento do tema: superfícies mais grafite e menos saturação verde */
+:root {
+  --bg: #090e0d;
+  --bg-soft: #0c1211;
+  --surface: #111817;
+  --surface-2: #171f1e;
+  --surface-3: #202a28;
+  --surface-4: #293431;
+  --border: #26322f;
+  --border-strong: #35433f;
+  --border-subtle: #1d2825;
+  --topbar-bg: rgba(9, 14, 13, 0.9);
+  --emerald-glow: rgba(16, 185, 129, 0.055);
+  --shadow-brand: 0 12px 28px -20px rgba(16, 185, 129, 0.28);
+  --sidebar-bg: #07110f;
+  --sidebar-bg-2: #0b1915;
+}
+[data-theme='light'] {
+  --bg: #f1f3f2;
+  --bg-soft: #ecefed;
+  --surface: #ffffff;
+  --surface-2: #f5f7f6;
+  --surface-3: #e9eeeb;
+  --surface-4: #dfe6e2;
+  --border: #dce4df;
+  --border-strong: #c7d2cc;
+  --border-subtle: #e8eeea;
+  --topbar-bg: rgba(241, 243, 242, 0.9);
+}
+.page__glow { opacity: .38; }
+.sidebar {
+  background:
+    radial-gradient(700px 300px at 20% -10%, rgba(16, 185, 129, 0.075), transparent 70%),
+    linear-gradient(165deg, var(--sidebar-bg-2) 0%, var(--sidebar-bg) 66%, #050b0a 100%);
+}
+.card, .table-card, .chart-card, .due-card, .automation-card, .message-card {
+  background-color: var(--surface);
+}
+.stat-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 91%, var(--stat-accent, #34d399) 9%), var(--surface) 68%) !important;
+}
+.stat-card--emerald { --stat-glow:rgba(16,185,129,.07); }
+.stat-card--blue { --stat-glow:rgba(59,130,246,.09); }
+.stat-card--red { --stat-glow:rgba(239,68,68,.08); }
+.stat-card--gold { --stat-glow:rgba(217,170,91,.08); }
+.stat-card--violet { --stat-glow:rgba(139,92,246,.08); }
+.sidebar-collection { background:linear-gradient(135deg,rgba(16,185,129,.13),rgba(6,95,70,.12)); border-color:rgba(52,211,153,.16); }
+.sidebar-collection--active { border-color:rgba(167,243,208,.38); }
