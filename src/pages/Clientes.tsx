@@ -10,7 +10,6 @@ import {
   Pencil,
   Plus,
   Trash2,
-  UserCheck,
   UserPlus,
   Users,
   Wallet,
@@ -19,7 +18,6 @@ import type { Client, ClientStatus } from '../types'
 import { Modal, ConfirmDialog } from '../components/Modal'
 import {
   Avatar,
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -401,12 +399,6 @@ export function Clientes(): ReactNode {
               placeholder="São Paulo/SP"
             />
           </Field>
-          <Field label="Status" htmlFor="client-status">
-            <Select id="client-status" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as ClientStatus })}>
-              <option value="ativo">Ativo</option>
-              <option value="inativo">Inativo</option>
-            </Select>
-          </Field>
           <Field label="Observações" htmlFor="client-notes" className="field--span-2" hint="Preferências de contato, histórico e informações importantes.">
             <Textarea
               id="client-notes"
@@ -454,9 +446,6 @@ export function Clientes(): ReactNode {
                 <h3>{details.name}</h3>
                 <span>{details.document || 'Documento não informado'} · cliente desde {formatDate(details.createdAt.slice(0, 10), 'long')}</span>
               </div>
-              <Badge tone={details.status === 'ativo' ? 'emerald' : 'neutral'} dot>
-                {details.status === 'ativo' ? 'Ativo' : 'Inativo'}
-              </Badge>
             </div>
             <div className="client-detail__contacts">
               <div><span>Telefone</span><strong>{details.phone || '—'}</strong></div>
