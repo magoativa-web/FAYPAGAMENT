@@ -1,26 +1,32 @@
 import { timingSafeEqual } from 'node:crypto'
 
-const API_URL = (process.env.EVOLUTION_API_URL || '').trim().replace(/\/+$/, '')
-const API_KEY = (process.env.EVOLUTION_API_KEY || '').trim()
-const INSTANCE = (process.env.EVOLUTION_INSTANCE_NAME || 'faypagament').trim()
-const WEBHOOK_SECRET = (process.env.EVOLUTION_WEBHOOK_SECRET || '').trim()
-const WEBHOOK_URL = (process.env.EVOLUTION_WEBHOOK_URL || '').trim()
+function readConfig() {
+  return {
+    apiUrl: (process.env.EVOLUTION_API_URL || '').trim().replace(/\\/+$/, ''),
+    apiKey: (process.env.EVOLUTION_API_KEY || '').trim(),
+    instance: (process.env.EVOLUTION_INSTANCE_NAME || 'faypagament').trim(),
+    webhookSecret: (process.env.EVOLUTION_WEBHOOK_SECRET || '').trim(),
+    webhookUrl: (process.env.EVOLUTION_WEBHOOK_URL || '').trim(),
+  }
+}
 const REQUEST_TIMEOUT_MS = 12_000
 
 let currentQr = null
 
 export function evolutionIsConfigured() {
-  return Boolean(API_URL && API_KEY && INSTANCE)
+  const config = readConfig()
+  return Boolean(config.apiUrl && config.apiKey && config.instance)
 }
 
 function assertConfigured() {
   if (!evolutionIsConfigured()) {
     throw new Error('Evolution API ainda não configurada na VPS.')
   }
+  return readConfig()
 }
 
 async function evolutionRequest(path, options = {}) {
-  assertConfigured()
+  const config = assertConfigured()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
@@ -28,7 +34,7 @@ async function evolutionRequest(path, options = {}) {
       ...options,
       signal: controller.signal,
       headers: {
-        apikey: API_KEY,
+        apikey: config.apiKey,
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {}),
@@ -51,7 +57,8 @@ function normalizedState(payload) {
 }
 
 export async function evolutionStatus() {
-  const payload = await evolutionRequest(`/instance/connectionState/${encodeURIComponent(INSTANCE)}`)
+  const { instance } = readConfig()
+  const payload = await evolutionRequest(`/instance/connectionState/${encodeURIComponent(instance)}`)
   const state = normalizedState(payload)
   const connected = state === 'open' || state === 'connected'
   if (connected) currentQr = null
@@ -64,7 +71,8 @@ export async function evolutionStatus() {
 }
 
 export async function evolutionStart() {
-  const payload = await evolutionRequest(`/instance/connect/${encodeURIComponent(INSTANCE)}`)
+  const { instance, webhookUrl, webhookSecret } = readConfig()
+  const payload = await evolutionRequest(`/instance/connect/${encodeURIComponent(instance)}`)
   currentQr = typeof payload?.base64 === 'string'
     ? payload.base64
     : typeof payload?.qrcode?.base64 === 'string'
@@ -73,7 +81,7 @@ export async function evolutionStart() {
         ? payload.code
         : null
 
-  if (WEBHOOK_URL && WEBHOOK_SECRET) {
+  if (webhookUrl && webhookSecret) {
     await evolutionConfigureWebhook()
   }
 
@@ -87,7 +95,8 @@ export async function evolutionStart() {
 }
 
 export async function evolutionLogout() {
-  await evolutionRequest(`/instance/logout/${encodeURIComponent(INSTANCE)}`, { method: 'DELETE' })
+  const { instance } = readConfig()
+  await evolutionRequest(`/instance/logout/${encodeURIComponent(instance)}`, { method: 'DELETE' })
   currentQr = null
   return { ok: true }
 }
@@ -100,8 +109,9 @@ export async function evolutionSendText(to, message) {
   if (!String(message || '').trim()) {
     throw new Error('A mensagem está vazia.')
   }
+  const { instance } = readConfig()
   const number = digits.startsWith('55') ? digits : `55${digits}`
-  const result = await evolutionRequest(`/message/sendText/${encodeURIComponent(INSTANCE)}`, {
+  const result = await evolutionRequest(`/message/sendText/${encodeURIComponent(instance)}`, {
     method: 'POST',
     body: JSON.stringify({
       number,
@@ -112,16 +122,17 @@ export async function evolutionSendText(to, message) {
 }
 
 export async function evolutionConfigureWebhook() {
-  if (!WEBHOOK_URL || !WEBHOOK_SECRET) {
+  const { instance, webhookUrl, webhookSecret } = readConfig()
+  if (!webhookUrl || !webhookSecret) {
     throw new Error('Defina EVOLUTION_WEBHOOK_URL e EVOLUTION_WEBHOOK_SECRET na VPS antes de configurar o webhook.')
   }
-  return evolutionRequest(`/event/webhook/set/${encodeURIComponent(INSTANCE)}`, {
+  return evolutionRequest(`/event/webhook/set/${encodeURIComponent(instance)}`, {
     method: 'POST',
     body: JSON.stringify({
       webhook: {
         enabled: true,
-        url: WEBHOOK_URL,
-        headers: { 'x-fay-webhook-secret': WEBHOOK_SECRET },
+        url: webhookUrl,
+        headers: { 'x-fay-webhook-secret': webhookSecret },
         byEvents: false,
         base64: false,
         events: ['MESSAGES_UPSERT', 'MESSAGES_UPDATE', 'CONNECTION_UPDATE', 'QRCODE_UPDATED', 'SEND_MESSAGE'],
@@ -131,16 +142,18 @@ export async function evolutionConfigureWebhook() {
 }
 
 export function verifyEvolutionWebhook(req) {
-  if (!WEBHOOK_SECRET) return false
+  const { webhookSecret } = readConfig()
+  if (!webhookSecret) return false
   const received = String(req.headers['x-fay-webhook-secret'] || '')
-  const expectedBuffer = Buffer.from(WEBHOOK_SECRET)
+  const expectedBuffer = Buffer.from(webhookSecret)
   const receivedBuffer = Buffer.from(received)
   return expectedBuffer.length === receivedBuffer.length && timingSafeEqual(expectedBuffer, receivedBuffer)
 }
 
 export function summarizeEvolutionWebhook(payload) {
   const event = String(payload?.event || payload?.type || 'UNKNOWN').toUpperCase()
-  const instance = String(payload?.instance || INSTANCE)
+  const { instance: configuredInstance } = readConfig()
+  const instance = String(payload?.instance || configuredInstance)
   const data = payload?.data || {}
   return {
     event,
