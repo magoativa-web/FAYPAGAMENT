@@ -28,7 +28,13 @@ export function templateVariables(
 }
 
 export function fillTemplate(template: string, variables: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? `{${key}}`)
+  const filled = template.replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? `{${key}}`)
+  if (variables.empresa?.trim()) return filled.trim()
+  return filled
+    .split('\n')
+    .filter((line) => line.trim() !== '{empresa}')
+    .join('\n')
+    .replace(/\n+$/, '')
 }
 
 export function greetingForHour(hour = new Date().getHours()): string {
