@@ -18,6 +18,7 @@ export function Configuracoes(): ReactNode {
 
   const getSavedProfile = () => ({
     companyName: db.settings.companyName || '',
+    pixKey: db.settings.pixKey || '',
     ownerName: db.settings.ownerName || userName || authUser?.user_metadata?.nome || '',
     document: db.settings.document || '',
     email: db.settings.email || userEmail || authUser?.email || '',
@@ -48,6 +49,7 @@ export function Configuracoes(): ReactNode {
     try {
       await updateSettings({
         companyName: user.companyName,
+        pixKey: user.pixKey.trim(),
         ownerName: user.ownerName,
         document: user.document,
         email: user.email,
@@ -165,7 +167,7 @@ export function Configuracoes(): ReactNode {
                 <Field label="Nome da empresa" required htmlFor="settings-company">
                   <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
                 </Field>
-                <Field label="Nome do responsável" htmlFor="settings-owner">
+                <Field label="Chave Pix" htmlFor="settings-pix" hint="Informe sua chave Pix para incluí-la nos modelos de mensagem. Deixe vazio para não exibir.">\n                  <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" />\n                </Field>\n                <Field label="Nome do responsável" htmlFor="settings-owner">
                   <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
                 </Field>
                 <Field label="CPF ou CNPJ" htmlFor="settings-document">
