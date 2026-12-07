@@ -214,11 +214,7 @@ export function Dashboard(): ReactNode {
             total={composition.total}
             capitalNaRua={capitalNaRua}
           />
-        </Card>
-      </div>
-
-      
-      <Card className="punctuality-card">
+      <div className="punctuality-sec      <Card className="punctuality-card">
         <CardHeading
           title="Ranking de pontualidade"
           subtitle="Clientes que mantêm as parcelas em dia, considerando o vencimento original"
