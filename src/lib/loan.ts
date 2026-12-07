@@ -29,16 +29,31 @@ export function monthsPerInstallment(frequency: Frequency, periodDays?: number):
   return 0.25
 }
 
+function addBusinessPaymentDays(dateISO: string, periods: number, includeSaturday = true, includeSunday = false): string {
+  let cursor = dateISO
+  let counted = 0
+  while (counted < periods) {
+    cursor = addDays(cursor, 1)
+    const weekday = new Date(`${cursor}T12:00:00`).getDay()
+    if (weekday === 6 && !includeSaturday) continue
+    if (weekday === 0 && !includeSunday) continue
+    counted += 1
+  }
+  return cursor
+}
+
 export function addFrequency(
   dateISO: string,
   frequency: Frequency,
   periods: number,
   periodDays?: number,
+  includeSaturday = true,
+  includeSunday = false,
 ): string {
-  if (frequency === 'mensal') return addMonths(dateISO, periods)
+  if (frequency === 'mensal') return addDays(dateISO, periods * 0) === dateISO ? addMonths(dateISO, periods) : addMonths(dateISO, periods)
   if (frequency === 'personalizado') return addDays(dateISO, periods * Math.max(1, periodDays || 1))
   if (frequency === 'quinzenal') return addDays(dateISO, periods * 15)
-  if (frequency === 'diaria') return addDays(dateISO, periods)
+  if (frequency === 'diaria') return addBusinessPaymentDays(dateISO, periods, includeSaturday, includeSunday)
   return addDays(dateISO, periods * 7)
 }
 
@@ -61,7 +76,7 @@ export function contractTotals(
 export function buildInstallments(
   contract: Pick<
     Contract,
-    'id' | 'firstDueDate' | 'frequency' | 'periodDays' | 'installmentsCount' | 'principal' | 'rate' | 'interestMode'
+    'id' | 'firstDueDate' | 'frequency' | 'periodDays' | 'installmentsCount' | 'principal' | 'rate' | 'interestMode' | 'includeSaturday' | 'includeSunday'
   >,
 ): Installment[] {
   const { total, installment } = contractTotals(
@@ -76,7 +91,7 @@ export function buildInstallments(
     id: `${contract.id}-p${index + 1}`,
     contractId: contract.id,
     number: index + 1,
-    dueDate: addFrequency(contract.firstDueDate, contract.frequency, index, contract.periodDays),
+    dueDate: addFrequency(contract.firstDueDate, contract.frequency, index, contract.periodDays, contract.includeSaturday ?? true, contract.includeSunday ?? false),
     amount: index === contract.installmentsCount - 1
       ? round2(total - installment * (contract.installmentsCount - 1))
       : installment,
