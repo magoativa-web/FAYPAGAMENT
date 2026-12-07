@@ -5,6 +5,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
 import pino from 'pino'
+import {
+  evolutionConfigureWebhook,
+  evolutionIsConfigured,
+  evolutionLogout,
+  evolutionSendText,
+  evolutionStart,
+  evolutionStatus,
+  summarizeEvolutionWebhook,
+  verifyEvolutionWebhook,
+} from './evolution.mjs'
 import cron from 'node-cron'
 import { createClient } from '@supabase/supabase-js'
 import makeWASocket, {
@@ -17,6 +27,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: path.join(__dirname, '.env') })
 
 const PORT = Number(process.env.PORT || 3001)
+const WHATSAPP_PROVIDER = (process.env.WHATSAPP_PROVIDER || 'baileys').trim().toLowerCase()
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGIN || '').split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim()
 const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim()
@@ -100,6 +111,20 @@ async function authenticateToken(req, res, next) {
   }
 }
 
+// Webhook Evolution: recebe eventos diretamente na VPS. A chave compartilhada
+// é validada antes de aceitar qualquer evento; conteúdo de mensagens não vai para logs.
+app.post('/api/whatsapp/webhook', (req, res) => {
+  if (WHATSAPP_PROVIDER !== 'evolution') return res.status(404).json({ ok: false })
+  if (!verifyEvolutionWebhook(req)) return res.status(401).json({ ok: false, error: 'Webhook não autorizado.' })
+  const summary = summarizeEvolutionWebhook(req.body || {})
+  if (summary.event === 'CONNECTION_UPDATE') {
+    const state = String(req.body?.data?.state || req.body?.data?.status || '').toLowerCase()
+    connected = state === 'open' || state === 'connected'
+  }
+  console.info('[evolution-webhook]', JSON.stringify(summary))
+  return res.status(202).json({ ok: true })
+})
+
 // ---------- Status privado: o QR é uma credencial temporária de pareamento ----------
 
 function statusPrivado() {
@@ -112,25 +137,64 @@ app.get('/api/health', (_req, res) => {
 })
 
 // O status e o QR só podem ser consultados por um usuário master autenticado.
-app.get('/api/whatsapp/status', authenticateToken, (_req, res) => {
-  res.json(statusPrivado())
+app.get('/api/whatsapp/status', authenticateToken, async (_req, res) => {
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
+    try {
+      const status = await evolutionStatus()
+      connected = status.connected
+      return res.json(status)
+    } catch (error) {
+      return res.status(503).json({ ok: false, error: error?.message || 'Não foi possível consultar a Evolution API.' })
+    }
+  }
+  return res.json(statusPrivado())
 })
 
 // Rotas protegidas: exigem Bearer + is_master
 
 app.post('/api/whatsapp/start', authenticateToken, async (_req, res) => {
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    try {
+      if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
+      const status = await evolutionStart()
+      connected = status.connected
+      return res.json(status)
+    } catch (error) {
+      return res.status(502).json({ ok: false, error: error?.message || 'Falha ao iniciar a instância Evolution.' })
+    }
+  }
   reconnectAttempts = 0
   clearReconnect()
   if (!sock && !connecting) await startSocket()
-  res.json(statusPrivado())
+  return res.json(statusPrivado())
 })
 
 app.post('/api/whatsapp/logout', authenticateToken, async (_req, res) => {
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    try {
+      await evolutionLogout()
+      connected = false
+      return res.json({ ok: true })
+    } catch (error) {
+      return res.status(502).json({ ok: false, error: error?.message || 'Falha ao desconectar a instância Evolution.' })
+    }
+  }
   await stopSocket()
-  res.json({ ok: true })
+  return res.json({ ok: true })
 })
 
 app.post('/api/whatsapp/send', authenticateToken, async (req, res) => {
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    try {
+      if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
+      const body = req.body || {}
+      const result = await evolutionSendText(body.telefone ?? body.to, body.mensagem ?? body.message)
+      return res.json(result)
+    } catch (error) {
+      return res.status(502).json({ ok: false, error: error?.message || 'Falha ao enviar mensagem pela Evolution API.' })
+    }
+  }
   if (!connected || !sock) {
     return res.status(503).json({ ok: false, error: 'O WhatsApp não está conectado.' })
   }
@@ -571,7 +635,15 @@ const server = app.listen(PORT, '0.0.0.0', () => {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.warn('[whatsapp] SUPABASE_URL/SUPABASE_ANON_KEY ausentes: rotas protegidas responderão 503.')
   }
-  void startSocket()
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    console.log('[whatsapp] provedor Evolution API selecionado.')
+    if (!evolutionIsConfigured()) console.warn('[whatsapp] aguardando EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE_NAME na VPS.')
+    if (process.env.EVOLUTION_WEBHOOK_URL && process.env.EVOLUTION_WEBHOOK_SECRET && evolutionIsConfigured()) {
+      void evolutionConfigureWebhook().catch((error) => console.error('[whatsapp] falha ao configurar webhook Evolution:', error?.message || error))
+    }
+  } else {
+    void startSocket()
+  }
 })
 
 async function shutdown(signal) {
