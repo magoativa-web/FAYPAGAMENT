@@ -124,7 +124,7 @@ export function Contratos(): ReactNode {
     rate: String(db.settings.defaultRate),
     count: '',
     frequency: 'mensal',
-    includeSaturday: false,
+    includeSaturday: true,
     includeSunday: false,
     periodDays: '20',
     firstDueDate: addDays(todayISO(), 30),
@@ -214,7 +214,7 @@ export function Contratos(): ReactNode {
   const totals = contractTotals(principal, rate, count, form.frequency, periodDays)
   const lastDue =
     form.firstDueDate && count > 0
-      ? addFrequency(form.firstDueDate, form.frequency, count - 1, periodDays)
+      ? addFrequency(form.firstDueDate, form.frequency, count - 1, periodDays, form.includeSaturday, form.includeSunday)
       : ''
 
   const submit = (event: FormEvent) => {
@@ -461,7 +461,7 @@ export function Contratos(): ReactNode {
                   {frequencyPickerOpen ? <div className="panel-select__menu" role="listbox" aria-label="Frequências disponíveis">
                     {FREQUENCIES.map((item) => <button type="button" role="option" aria-selected={form.frequency === item.value} key={item.value} className={'panel-select__option panel-select__option--frequency' + (form.frequency === item.value ? ' panel-select__option--active' : '')} onClick={() => {
                       const days = Math.max(1, Number(form.periodDays) || 20)
-                      setForm({ ...form, frequency: item.value, firstDueDate: addFrequency(todayISO(), item.value, 1, days) })
+                      setForm({ ...form, frequency: item.value, firstDueDate: addFrequency(todayISO(), item.value, 1, days, form.includeSaturday, form.includeSunday) })
                       setFrequencyPickerOpen(false)
                     }}><span className="panel-select__name">{item.label}</span>{form.frequency === item.value ? <span className="panel-select__check">✓</span> : null}</button>)}
                   </div> : null}
@@ -493,7 +493,7 @@ export function Contratos(): ReactNode {
               ) : null}
               <Field label="Prazo do 1º vencimento" required htmlFor="contract-first-due" hint="Use um atalho ou escolha uma data específica.">
                 <div className="due-quick">
-                  {[7, 15, 20, 30].map((days) => (
+                  {[7, 15, 20, 30, 60, 90, 180, 365].map((days) => (
                     <button
                       key={days}
                       type="button"
