@@ -194,41 +194,40 @@ export function Dashboard(): ReactNode {
           <CashflowChart data={cashflow} />
         </Card>
 
-        <div className="dashboard-side-stack">
-          <Card className="chart-card">
-            <CardHeading title="Composição da carteira" subtitle="Como está o seu capital" />
-            <PortfolioDonut
-              paid={composition.paid}
-              open={composition.open}
-              overdue={composition.overdue}
-              total={composition.total}
-              capitalNaRua={capitalNaRua}
-            />
-          </Card>
-          <Card className="payment-ranking-card">
-            <CardHeading title="Ranking — quem paga em dia" subtitle="Clientes com parcelas quitadas até o vencimento" />
-            {paymentRanking.length ? (
-              <div className="payment-ranking-list">
-                {paymentRanking.map((item, index) => (
-                  <div className="payment-ranking-item" key={item.client.id}>
-                    <span className="payment-ranking-position">{index + 1}º</span>
-                    <Avatar name={item.client.name} size="sm" />
-                    <div className="payment-ranking-person">
-                      <strong>{item.client.name}</strong>
-                      <span>{item.onTime} de {item.paid} parcelas pagas em dia</span>
-                    </div>
-                    <Badge tone={item.rate >= 0.9 ? 'emerald' : item.rate >= 0.7 ? 'blue' : 'amber'}>
-                      {Math.round(item.rate * 100)}%
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={<Trophy size={20} />} title="Ranking em formação" description="Quando houver parcelas quitadas, os clientes que pagam em dia aparecerão aqui." />
-            )}
-          </Card>
-        </div>
+        <Card className="chart-card">
+          <CardHeading title="Composição da carteira" subtitle="Como está o seu capital" />
+          <PortfolioDonut
+            paid={composition.paid}
+            open={composition.open}
+            overdue={composition.overdue}
+            total={composition.total}
+            capitalNaRua={capitalNaRua}
+          />
+        </Card>
       </div>
+
+      <Card className="payment-ranking-card">
+        <CardHeading title="Ranking — quem paga em dia" subtitle="Pontualidade calculada sobre parcelas totalmente quitadas" />
+        {paymentRanking.length ? (
+          <div className="payment-ranking-list">
+            {paymentRanking.map((item, index) => (
+              <div className="payment-ranking-item" key={item.client.id}>
+                <span className="payment-ranking-position">{index + 1}º</span>
+                <Avatar name={item.client.name} size="sm" />
+                <div className="payment-ranking-person">
+                  <strong>{item.client.name}</strong>
+                  <span>{item.onTime} de {item.paid} parcelas quitadas até o vencimento</span>
+                </div>
+                <Badge tone={item.rate >= 0.9 ? 'emerald' : item.rate >= 0.7 ? 'blue' : 'amber'}>
+                  {Math.round(item.rate * 100)}% em dia
+                </Badge>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={<Trophy size={20} />} title="Ranking em formação" description="Os clientes aparecerão aqui quando houver parcelas totalmente quitadas." />
+        )}
+      </Card>
 
       <div className="dashboard-grid dashboard-grid--lower">
         <Card className="due-card">
