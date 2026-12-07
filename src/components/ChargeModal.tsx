@@ -43,8 +43,8 @@ export function ChargeModal({
 
   const variables = useMemo(() => {
     if (!installment || !contract || !client) return {}
-    return templateVariables(client.name, contract, installment, db.settings.companyName)
-  }, [client, contract, db.settings.companyName, installment])
+    return templateVariables(client.name, contract, installment, db.settings.companyName, todayISO(), db.settings.pixKey ?? '')
+  }, [client, contract, db.settings.companyName, db.settings.pixKey, installment])
 
   useEffect(() => {
     setTemplateKey(defaultTemplate)
