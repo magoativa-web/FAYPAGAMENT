@@ -2284,3 +2284,52 @@ svg { flex: none; }
   .payment-ranking-item { grid-template-columns: 24px 32px minmax(0, 1fr); column-gap: 9px; }
   .payment-ranking-item .badge { grid-column: 3; justify-self: start; margin-top: 2px; }
 }
+
+
+/* Ajustes finais do ranking e da tabela de clientes */
+.payment-ranking-card {
+  display: block;
+  width: 100%;
+  margin: 22px 0 20px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface, #101916);
+}
+.payment-ranking-card .card-heading { margin-bottom: 14px; }
+.payment-ranking-list { width: 100%; }
+.payment-ranking-item {
+  width: 100%;
+  grid-template-columns: 34px 38px minmax(0, 1fr) 112px;
+  min-height: 66px;
+  padding: 12px 6px;
+  column-gap: 14px;
+}
+.payment-ranking-position { font-size: 13px; color: var(--text-subtle); }
+.payment-ranking-person { min-width: 0; overflow: hidden; }
+.payment-ranking-person strong { display: block; font-size: 13px; line-height: 1.35; }
+.payment-ranking-person span { display: block; font-size: 11px; line-height: 1.45; white-space: normal; }
+.payment-ranking-item .badge { justify-self: end; min-width: 86px; justify-content: center; }
+
+.clients-table { min-width: 820px; table-layout: fixed; }
+.clients-table th:nth-child(1), .clients-table td:nth-child(1) { width: 21%; }
+.clients-table th:nth-child(2), .clients-table td:nth-child(2) { width: 15%; }
+.clients-table th:nth-child(3), .clients-table td:nth-child(3) { width: 15%; }
+.clients-table th:nth-child(4), .clients-table td:nth-child(4) { width: 17%; }
+.clients-table th:nth-child(5), .clients-table td:nth-child(5) { width: 20%; }
+.clients-table th:nth-child(6), .clients-table td:nth-child(6) { width: 72px; }
+.clients-table td:nth-child(5) { padding-left: 10px; padding-right: 18px; }
+.client-actions-menu { position: static; }
+.client-actions-dropdown {
+  z-index: 9999;
+  width: 210px;
+  min-width: 210px;
+  max-width: calc(100vw - 24px);
+  border-color: rgba(148, 163, 184, .22);
+  background: #101a16;
+}
+@media (max-width: 760px) {
+  .payment-ranking-card { margin: 16px 0; padding: 16px; }
+  .payment-ranking-item { grid-template-columns: 26px 34px minmax(0, 1fr); column-gap: 10px; }
+  .payment-ranking-item .badge { grid-column: 3; justify-self: start; margin-top: 5px; }
+}
