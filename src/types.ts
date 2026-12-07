@@ -89,6 +89,7 @@ export interface AppNotification {
   date: string
   read: boolean
   href?: string
+  eventKey?: string
 }
 
 export interface Feedback {
