@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, Building2, ImagePlus, LogOut, Plug, Save, ShieldCheck, SlidersHorizontal, Trash2, UserRound, X } from 'lucide-react'
+import { Bell, Building2, ImagePlus, LogOut, Plug, Save, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
@@ -36,6 +36,7 @@ export function Configuracoes(): ReactNode {
     if (imageInput.current) imageInput.current.value = ''
   }
   const [activeModule, setActiveModule] = useState('empresa')
+  const [constructionModule, setConstructionModule] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -121,11 +122,10 @@ export function Configuracoes(): ReactNode {
 
   const modules = [
     { id: 'empresa', label: 'Empresa', description: 'Dados e identificação da empresa', icon: Building2 },
-    { id: 'conta', label: 'Meus dados', description: 'Responsável e contato da conta', icon: UserRound },
     { id: 'notificacoes', label: 'Notificações', description: 'Alertas neste dispositivo', icon: Bell },
     { id: 'seguranca', label: 'Segurança', description: 'Senha e acesso à conta', icon: ShieldCheck },
-    { id: 'preferencias', label: 'Preferências', description: 'Personalização do sistema', icon: SlidersHorizontal, future: true },
-    { id: 'integracoes', label: 'Integrações', description: 'Serviços conectados', icon: Plug, future: true },
+    { id: 'preferencias', label: 'Preferências', description: 'Personalização do sistema', icon: SlidersHorizontal },
+    { id: 'integracoes', label: 'Integrações', description: 'Serviços conectados', icon: Plug },
   ]
   const selectedModule = modules.find((item) => item.id === activeModule) ?? modules[0]
 
@@ -141,12 +141,11 @@ export function Configuracoes(): ReactNode {
               <button
                 key={item.id}
                 type="button"
-                className={`settings-module-tab ${activeModule === item.id ? 'is-active' : ''} ${item.future ? 'is-future' : ''}`}
-                onClick={() => setActiveModule(item.id)}
+                className={`settings-module-tab ${activeModule === item.id ? 'is-active' : ''}`}
+                onClick={() => item.id === 'preferencias' || item.id === 'integracoes' ? setConstructionModule(item.label) : setActiveModule(item.id)}
               >
                 <Icon size={15} />
                 <span>{item.label}</span>
-                {item.future ? <small>Em breve</small> : null}
               </button>
             )
           })}
@@ -181,10 +180,16 @@ export function Configuracoes(): ReactNode {
                   </div>
                 </div>
                 <div className="form-grid form-grid--2">
+                  <Field label="Nome completo" htmlFor="settings-owner">
+                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
+                  </Field>
+                  <Field label="E-mail da conta" required htmlFor="settings-email">
+                    <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} placeholder="seu@email.com" />
+                  </Field>
                   <Field label="Nome da empresa" required htmlFor="settings-company">
                     <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
                   </Field>
-                  <Field label="CPF ou CNPJ" htmlFor="settings-document">
+                  <Field label="CPF / CNPJ" htmlFor="settings-document">
                     <Input id="settings-document" value={user.document} onChange={(event) => setUser({ ...user, document: event.target.value })} placeholder="Documento da empresa" />
                   </Field>
                   <Field label="Chave Pix" htmlFor="settings-pix" hint="Opcional. Será usada nos modelos de mensagem.">
@@ -200,29 +205,6 @@ export function Configuracoes(): ReactNode {
                     <Input id="settings-address" value={user.address} onChange={(event) => setUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
                   </Field>
                 </div>
-                <div className="form-actions form-actions--end settings-module-actions">
-                  <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
-                  <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
-                </div>
-                {error ? <p className="field__error">{error}</p> : null}
-                {success ? <p className="field__hint">{success}</p> : null}
-              </form>
-            </Card>
-          ) : null}
-
-          {activeModule === 'conta' ? (
-            <Card>
-              <CardHeading title="Dados do responsável" subtitle="Informações pessoais vinculadas ao acesso da conta." />
-              <form onSubmit={saveProfile}>
-                <div className="form-grid form-grid--2">
-                  <Field label="Nome completo" htmlFor="settings-owner">
-                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
-                  </Field>
-                  <Field label="E-mail da conta" required htmlFor="settings-email">
-                    <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} />
-                  </Field>
-                </div>
-                <div className="settings-account-note"><UserRound size={17} /><span>O e-mail exibido aqui é o contato cadastrado no perfil. A alteração do e-mail de login pode exigir confirmação de segurança.</span></div>
                 <div className="form-actions form-actions--end settings-module-actions">
                   <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
                   <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
@@ -264,18 +246,19 @@ export function Configuracoes(): ReactNode {
             </>
           ) : null}
 
-          {activeModule === 'preferencias' || activeModule === 'integracoes' ? (
-            <Card>
-              <div className="settings-coming-soon">
-                <span>{activeModule === 'preferencias' ? <SlidersHorizontal size={23} /> : <Plug size={23} />}</span>
-                <strong>{activeModule === 'preferencias' ? 'Preferências do sistema' : 'Integrações'}</strong>
-                <p>Este módulo já está reservado na organização das configurações. As opções serão adicionadas quando essa área entrar no planejamento.</p>
-                <Badge tone="blue">Módulo preparado para expansão</Badge>
-              </div>
-            </Card>
-          ) : null}
         </section>
       </div>
+      {constructionModule ? (
+        <div className="settings-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConstructionModule(null) }}>
+          <section className="settings-construction-modal" role="dialog" aria-modal="true" aria-labelledby="settings-construction-title">
+            <button className="settings-construction-modal__close" type="button" aria-label="Fechar" onClick={() => setConstructionModule(null)}><X size={18} /></button>
+            <div className="settings-construction-modal__icon"><SlidersHorizontal size={24} /></div>
+            <h2 id="settings-construction-title">{constructionModule}</h2>
+            <p>Este recurso ainda está em construção. Estamos preparando esta área para disponibilizá-la em uma próxima atualização.</p>
+            <Button type="button" variant="primary" onClick={() => setConstructionModule(null)}>Entendi</Button>
+          </section>
+        </div>
+      ) : null}
     </>
   )
 }
