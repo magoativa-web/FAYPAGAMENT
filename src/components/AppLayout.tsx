@@ -41,8 +41,8 @@ export function AppLayout(): ReactNode {
   }, [location.pathname])
 
   return (
-    <div className="app-shell" ref={shellRef}>
-      <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} />
+    <div className={`app-shell${sidebarCollapsed ? " app-shell--sidebar-collapsed" : ""}`} ref={shellRef}>
+      <Sidebar open={sidebarOpen} onNavigate={() => setSidebarOpen(false)} collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebarCollapsed} />
       <div className="app-main">
         <Topbar onMenu={() => setSidebarOpen(true)} />
         <main className="page">
