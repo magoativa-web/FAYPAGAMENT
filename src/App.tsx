@@ -22,6 +22,7 @@ import { RedefinirSenha } from './pages/RedefinirSenha'
 import { ProtectedRoute, GuestRoute } from './components/ProtectedRoute'
 
 import { useAuth } from './context/AuthContext'
+import { registerNotificationWorker } from './lib/browserNotifications'
 
 function MasterOnly({ children }: { children: ReactNode }) {
   const { isMaster, loading } = useAuth()
@@ -77,6 +78,10 @@ function RestoreLastLocation() {
 
 function App() {
   const { loading, supabaseError } = useAuth()
+
+  useEffect(() => {
+    void registerNotificationWorker()
+  }, [])
 
   if (loading) {
     return (
