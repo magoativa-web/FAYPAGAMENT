@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Eye,
   MessageCircle,
+  MoreHorizontal,
+  FilePlus2,
   Copy,
   Send,
   Pencil,
@@ -60,11 +62,11 @@ const EMPTY_FORM: ClientForm = {
 
 export function Clientes(): ReactNode {
   const { db, saveClient, deleteClient } = useData()
+  const navigate = useNavigate()
   const { push } = useToast()
   const { status: whatsappStatus, sendMessage } = useWhatsAppGateway()
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
-  const [statusFilter, setStatusFilter] = useState<'todos' | ClientStatus>('todos')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Client | null>(null)
   const [form, setForm] = useState<ClientForm>(EMPTY_FORM)
@@ -75,6 +77,7 @@ export function Clientes(): ReactNode {
   const [selectedMessageId, setSelectedMessageId] = useState('custom')
   const [messageText, setMessageText] = useState('')
   const [sendingMessage, setSendingMessage] = useState(false)
+  const [actionsMenuId, setActionsMenuId] = useState<string | null>(null)
 
   useEffect(() => {
     const query = searchParams.get('busca')
@@ -106,12 +109,10 @@ export function Clientes(): ReactNode {
         `${client.name} ${client.document} ${client.phone} ${client.email} ${client.city}`
           .toLowerCase()
           .includes(term)
-      const matchesStatus = statusFilter === 'todos' || client.status === statusFilter
-      return matchesTerm && matchesStatus
+      return matchesTerm
     })
     .sort((a, b) => a.name.localeCompare(b.name))
 
-  const activeClients = db.clients.filter((item) => item.status === 'ativo').length
   const newThisMonth = db.clients.filter((item) => monthKey(item.createdAt.slice(0, 10)) === monthKey(todayISO())).length
   const clientsWithOverdue = db.clients.filter((client) => (contractsByClient.get(client.id)?.overdue ?? 0) > 0).length
 
@@ -125,7 +126,6 @@ export function Clientes(): ReactNode {
             phone: client.phone,
             email: client.email,
             city: client.city,
-            status: client.status,
             notes: client.notes,
           }
         : EMPTY_FORM,
@@ -240,7 +240,6 @@ export function Clientes(): ReactNode {
 
       <section className="stats-grid">
         <StatCard label="Clientes cadastrados" value={String(db.clients.length)} icon={<Users size={18} />} tone="emerald" hint="Base total da operação" />
-        <StatCard label="Clientes ativos" value={String(activeClients)} icon={<UserCheck size={18} />} tone="blue" hint={`${db.clients.length - activeClients} inativos`} />
         <StatCard label="Novos este mês" value={String(newThisMonth)} icon={<UserPlus size={18} />} tone="gold" hint="Cadastros recentes" />
         <StatCard
           label="Carteira em aberto"
@@ -268,7 +267,7 @@ export function Clientes(): ReactNode {
           <EmptyState
             icon={<Users size={22} />}
             title="Nenhum cliente encontrado"
-            description={search || statusFilter !== 'todos' ? 'Ajuste a busca ou os filtros para encontrar o que procura.' : 'Cadastre seu primeiro cliente para começar a criar contratos.'}
+            description={search ? 'Ajuste a busca para encontrar o que procura.' : 'Cadastre seu primeiro cliente para começar a criar contratos.'}
             action={<Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => openForm()}>Novo cliente</Button>}
           />
         ) : (
@@ -281,7 +280,6 @@ export function Clientes(): ReactNode {
                   <th>Documento</th>
                   <th>Contratos</th>
                   <th className="num">Em aberto</th>
-                  <th>Status</th>
                   <th className="actions-col">Ações</th>
                 </tr>
               </thead>
@@ -313,19 +311,20 @@ export function Clientes(): ReactNode {
                         </div>
                       </td>
                       <td className="num"><strong className="money">{brl(stats.open)}</strong></td>
-                      <td>
-                        <Badge tone={client.status === 'ativo' ? (stats.overdue > 0 ? 'amber' : 'emerald') : 'neutral'} dot>
-                          {client.status === 'ativo' ? (stats.overdue > 0 ? 'Atenção' : 'Ativo') : 'Inativo'}
-                        </Badge>
-                      </td>
                       <td className="actions-col">
-                        <div className="row-actions">
-                          <IconButton label={`Enviar mensagem para ${client.name}`} onClick={() => openMessageModal(client)}>
-                            <MessageCircle size={15} />
+                        <div className="client-actions-menu">
+                          <IconButton label={`Ações de ${client.name}`} className="client-actions-trigger" onClick={() => setActionsMenuId(actionsMenuId === client.id ? null : client.id)}>
+                            <MoreHorizontal size={19} />
                           </IconButton>
-                          <IconButton label="Ver detalhes" onClick={() => setDetailsId(client.id)}><Eye size={15} /></IconButton>
-                          <IconButton label="Editar cliente" onClick={() => openForm(client)}><Pencil size={15} /></IconButton>
-                          <IconButton label="Excluir cliente" className="icon-btn--danger" onClick={() => setDeleteTarget(client)}><Trash2 size={15} /></IconButton>
+                          {actionsMenuId === client.id ? (
+                            <div className="client-actions-dropdown">
+                              <button type="button" onClick={() => { setActionsMenuId(null); openMessageModal(client) }}><MessageCircle size={15} className="action-icon action-icon--green" />Enviar mensagem</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
+                              <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Apagar cliente</button>
+                            </div>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
