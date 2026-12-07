@@ -205,6 +205,7 @@ export function Dashboard(): ReactNode {
           <CashflowChart data={cashflow} />
         </Card>
 
+        <div className="dashboard-side-stack">
         <Card className="chart-card">
           <CardHeading title="Composição da carteira" subtitle="Como está o seu capital" />
           <PortfolioDonut
@@ -214,7 +215,8 @@ export function Dashboard(): ReactNode {
             total={composition.total}
             capitalNaRua={capitalNaRua}
           />
-          <div className="punctuality-section">
+        </Card>
+          <Card className="punctuality-card">
             <CardHeading
               title="Ranking de pontualidade"
               subtitle="Clientes que mantêm as parcelas em dia"
@@ -246,8 +248,8 @@ export function Dashboard(): ReactNode {
                 ))}
               </div>
             )}
-          </div>
-        </Card>
+          </Card>
+        </div>
       </div>
 
       <div className="dashboard-grid dashboard-grid--lower">
