@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import { classNames } from '../lib/format'
 
-const MAX_PROFILE_IMAGE_SIZE = 1.5 * 1024 * 1024
+const MAX_PROFILE_IMAGE_SIZE = 10 * 1024 * 1024
 
 export function Configuracoes(): ReactNode {
   const { db, updateSettings } = useData()
@@ -73,7 +73,7 @@ export function Configuracoes(): ReactNode {
       return
     }
     if (file.size > MAX_PROFILE_IMAGE_SIZE) {
-      setError('A imagem deve ter no máximo 1,5 MB.')
+      setError('A imagem deve ter no máximo 10 MB.')
       event.target.value = ''
       return
     }
@@ -146,7 +146,7 @@ export function Configuracoes(): ReactNode {
                 </div>
                 <div className="profile-image-field__actions">
                   <strong>Imagem do perfil</strong>
-                  <span>Essa imagem aparecerá no ícone de perfil ao lado do sino. Máximo de 1,5 MB.</span>
+                  <span>Essa imagem aparecerá no ícone de perfil ao lado do sino.</span>
                   <div className="form-actions">
                     <Button type="button" variant="secondary" icon={<ImagePlus size={15} />} onClick={() => imageInput.current?.click()}>
                       Escolher imagem
