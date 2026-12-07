@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import {
   Eye,
   MessageCircle,
+  Copy,
+  Send,
   Pencil,
   Plus,
   Trash2,
@@ -30,6 +32,8 @@ import {
 } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
+import { useWhatsAppGateway } from '../context/WhatsAppGatewayContext'
+import { fillTemplate, collectionSummaryVariables } from '../lib/messages'
 import { brl, firstName, formatDocument, formatPhone, whatsappLink } from '../lib/format'
 import { installmentStatus, remainingAmount, totalPortfolio } from '../lib/loan'
 import { formatDate, monthKey, todayISO } from '../lib/dates'
@@ -57,6 +61,7 @@ const EMPTY_FORM: ClientForm = {
 export function Clientes(): ReactNode {
   const { db, saveClient, deleteClient } = useData()
   const { push } = useToast()
+  const { status: whatsappStatus, sendMessage } = useWhatsAppGateway()
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
   const [statusFilter, setStatusFilter] = useState<'todos' | ClientStatus>('todos')
@@ -66,6 +71,10 @@ export function Clientes(): ReactNode {
   const [error, setError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [messageTarget, setMessageTarget] = useState<Client | null>(null)
+  const [selectedMessageId, setSelectedMessageId] = useState('custom')
+  const [messageText, setMessageText] = useState('')
+  const [sendingMessage, setSendingMessage] = useState(false)
 
   useEffect(() => {
     const query = searchParams.get('busca')
@@ -138,6 +147,64 @@ export function Clientes(): ReactNode {
     await saveClient({ ...form, id: editing?.id })
     push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
     setFormOpen(false)
+  }
+
+  const openMessageModal = (client: Client) => {
+    setMessageTarget(client)
+    const firstTemplate = db.settings.customMessages?.[0]
+    const firstContract = db.contracts.find((item) => item.clientId === client.id && item.status === 'ativo')
+    const variables = firstContract
+      ? collectionSummaryVariables(client.name, firstContract, db.installments, db.payments, db.settings.companyName)
+      : { cliente: firstName(client.name), cliente_completo: client.name, empresa: db.settings.companyName || 'Nossa equipe', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
+    const initialText = firstTemplate
+      ? fillTemplate(firstTemplate.text, variables)
+      : `Olá, ${firstName(client.name)}! Aqui é da ${db.settings.companyName || 'nossa equipe'}. Tudo bem?`
+    setSelectedMessageId(firstTemplate?.id ?? 'custom')
+    setMessageText(initialText)
+  }
+
+  const selectMessageTemplate = (id: string) => {
+    setSelectedMessageId(id)
+    if (id === 'custom') {
+      setMessageText('')
+      return
+    }
+    const template = db.settings.customMessages?.find((item) => item.id === id)
+    if (!template || !messageTarget) return
+    const contract = db.contracts.find((item) => item.clientId === messageTarget.id && item.status === 'ativo')
+    const variables = contract
+      ? collectionSummaryVariables(messageTarget.name, contract, db.installments, db.payments, db.settings.companyName)
+      : { cliente: firstName(messageTarget.name), cliente_completo: messageTarget.name, empresa: db.settings.companyName || 'Nossa equipe', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
+    setMessageText(fillTemplate(template.text, variables))
+  }
+
+  const copyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(messageText)
+      push('Mensagem copiada com sucesso.', 'success')
+    } catch {
+      push('Não foi possível copiar a mensagem neste navegador.', 'danger')
+    }
+  }
+
+  const sendClientMessage = async () => {
+    if (!messageTarget || !messageText.trim()) {
+      push('Escreva uma mensagem antes de enviar.', 'danger')
+      return
+    }
+    if (!whatsappStatus.connected) {
+      push('Conecte o WhatsApp na aba WhatsApp antes de enviar.', 'danger')
+      return
+    }
+    setSendingMessage(true)
+    const result = await sendMessage(messageTarget.phone, messageText.trim())
+    setSendingMessage(false)
+    if (!result.ok) {
+      push(result.error || 'Não foi possível enviar a mensagem.', 'danger')
+      return
+    }
+    push(`Mensagem enviada para ${messageTarget.name} com sucesso.`, 'success')
+    setMessageTarget(null)
   }
 
   const confirmDelete = async () => {
@@ -253,16 +320,9 @@ export function Clientes(): ReactNode {
                       </td>
                       <td className="actions-col">
                         <div className="row-actions">
-                          <a
-                            className="icon-btn"
-                            href={whatsappLink(client.phone, `Olá, ${firstName(client.name)}! Aqui é da ${db.settings.companyName}. Tudo bem?`)}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Chamar ${client.name} no WhatsApp`}
-                            title="WhatsApp"
-                          >
+                          <IconButton label={`Enviar mensagem para ${client.name}`} onClick={() => openMessageModal(client)}>
                             <MessageCircle size={15} />
-                          </a>
+                          </IconButton>
                           <IconButton label="Ver detalhes" onClick={() => setDetailsId(client.id)}><Eye size={15} /></IconButton>
                           <IconButton label="Editar cliente" onClick={() => openForm(client)}><Pencil size={15} /></IconButton>
                           <IconButton label="Excluir cliente" className="icon-btn--danger" onClick={() => setDeleteTarget(client)}><Trash2 size={15} /></IconButton>
@@ -440,6 +500,38 @@ export function Clientes(): ReactNode {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(messageTarget)}
+        onClose={() => !sendingMessage && setMessageTarget(null)}
+        title="Enviar mensagem"
+        description={messageTarget ? `Para ${messageTarget.name} · ${messageTarget.phone}` : undefined}
+        icon={<MessageCircle size={18} />}
+        size="md"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setMessageTarget(null)} disabled={sendingMessage}>Cancelar</Button>
+            <Button variant="secondary" icon={<Copy size={15} />} onClick={() => void copyMessage()} disabled={!messageText.trim() || sendingMessage}>Copiar mensagem</Button>
+            <Button icon={<Send size={15} />} onClick={() => void sendClientMessage()} loading={sendingMessage} disabled={!messageText.trim() || !whatsappStatus.connected}>Enviar mensagem</Button>
+          </>
+        }
+      >
+        <div className="form-grid">
+          <Field label="Mensagem pronta" htmlFor="client-message-template">
+            <Select id="client-message-template" value={selectedMessageId} onChange={(event) => selectMessageTemplate(event.target.value)}>
+              <option value="custom">Escrever mensagem</option>
+              {(db.settings.customMessages ?? []).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </Select>
+          </Field>
+          <Field label="Texto da mensagem" htmlFor="client-message-text">
+            <Textarea id="client-message-text" rows={8} value={messageText} onChange={(event) => { setSelectedMessageId('custom'); setMessageText(event.target.value) }} placeholder="Digite a mensagem para o cliente..." />
+          </Field>
+          <div className="client-message-status">
+            <span className={whatsappStatus.connected ? 'sync-dot sync-dot--synced' : 'sync-dot'} />
+            {whatsappStatus.connected ? 'WhatsApp conectado. A mensagem será enviada pelo número ativo.' : 'WhatsApp desconectado. Conecte-o na aba WhatsApp para enviar.'}
+          </div>
+        </div>
       </Modal>
 
       <ConfirmDialog
