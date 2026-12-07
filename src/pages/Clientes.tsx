@@ -77,6 +77,24 @@ export function Clientes(): ReactNode {
   const [messageText, setMessageText] = useState('')
   const [sendingMessage, setSendingMessage] = useState(false)
   const [actionsMenuId, setActionsMenuId] = useState<string | null>(null)
+  const [actionsMenuPosition, setActionsMenuPosition] = useState<{ top: number; left: number } | null>(null)
+
+  const toggleActionsMenu = (event: React.MouseEvent<HTMLButtonElement>, clientId: string) => {
+    if (actionsMenuId === clientId) {
+      setActionsMenuId(null)
+      setActionsMenuPosition(null)
+      return
+    }
+    const rect = event.currentTarget.getBoundingClientRect()
+    const menuWidth = 210
+    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12))
+    const estimatedHeight = 224
+    const top = rect.bottom + estimatedHeight > window.innerHeight - 12
+      ? Math.max(12, rect.top - estimatedHeight - 8)
+      : rect.bottom + 8
+    setActionsMenuId(clientId)
+    setActionsMenuPosition({ top, left })
+  }
 
   useEffect(() => {
     const query = searchParams.get('busca')
@@ -308,16 +326,16 @@ export function Clientes(): ReactNode {
                       <td className="num"><strong className="money">{brl(stats.open)}</strong></td>
                       <td className="actions-col">
                         <div className="client-actions-menu">
-                          <IconButton label={`Ações de ${client.name}`} className="client-actions-trigger" onClick={() => setActionsMenuId(actionsMenuId === client.id ? null : client.id)}>
+                          <IconButton label={`Ações de ${client.name}`} className="client-actions-trigger" onClick={(event) => toggleActionsMenu(event, client.id)}>
                             <MoreHorizontal size={19} />
                           </IconButton>
                           {actionsMenuId === client.id ? (
-                            <div className="client-actions-dropdown">
-                              <button type="button" onClick={() => { setActionsMenuId(null); openMessageModal(client) }}><MessageCircle size={15} className="action-icon action-icon--green" />Enviar mensagem</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
-                              <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Apagar cliente</button>
+                            <div className="client-actions-dropdown" style={actionsMenuPosition ? { position: "fixed", top: actionsMenuPosition.top, left: actionsMenuPosition.left, right: "auto" } : undefined}>
+                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openMessageModal(client) }}><MessageCircle size={15} className="action-icon action-icon--green" />Enviar mensagem</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
+                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
+                              <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Apagar cliente</button>
                             </div>
                           ) : null}
                         </div>
