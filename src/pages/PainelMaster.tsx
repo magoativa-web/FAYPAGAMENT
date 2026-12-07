@@ -15,7 +15,9 @@ const plans:Plan[] = [
 ]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 
-function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'} {
+function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'|'inactive'} {
+  const inactiveStatuses=['inactive','inativo','cancelled','canceled','suspended','suspenso','disabled','blocked','bloqueado']
+  if(inactiveStatuses.includes((row.plan_status??'').toLowerCase())) return {label:'Inativo',tone:'inactive'}
   const now=Date.now()
   const trial=row.plan_status==='trial'
   const expiryValue=trial ? row.trial_ends_at : row.plan_expires_at
