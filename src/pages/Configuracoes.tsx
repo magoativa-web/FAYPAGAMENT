@@ -199,6 +199,8 @@ export function Configuracoes(): ReactNode {
             </form>
           </Card>
 
+          <NotificationPreferences />
+
           <Card className="settings-card-gap">
             <CardHeading title="Alterar senha" subtitle="Defina uma nova senha para sua conta." />
             <form onSubmit={changePassword}>
