@@ -1,5 +1,5 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { ArrowDownRight, ArrowUpRight, Minus, Search } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, LoaderCircle, Minus, Search } from 'lucide-react'
 import { classNames, initials } from '../lib/format'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'soft'
@@ -11,6 +11,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode
   iconRight?: ReactNode
   block?: boolean
+  loading?: boolean
 }
 
 export function Button({
@@ -19,6 +20,7 @@ export function Button({
   icon,
   iconRight,
   block = false,
+  loading = false,
   className,
   children,
   type = 'button',
@@ -29,8 +31,9 @@ export function Button({
       type={type}
       className={classNames('btn', `btn--${variant}`, `btn--${size}`, block && 'btn--block', className)}
       {...rest}
+      disabled={rest.disabled || loading}
     >
-      {icon ? <span className="btn__icon">{icon}</span> : null}
+      {loading ? <span className="btn__icon btn__spinner"><LoaderCircle size={15} /></span> : icon ? <span className="btn__icon">{icon}</span> : null}
       {children ? <span className="btn__label">{children}</span> : null}
       {iconRight ? <span className="btn__icon">{iconRight}</span> : null}
     </button>
