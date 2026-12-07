@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Eye,
@@ -79,7 +79,7 @@ export function Clientes(): ReactNode {
   const [actionsMenuId, setActionsMenuId] = useState<string | null>(null)
   const [actionsMenuPosition, setActionsMenuPosition] = useState<{ top: number; left: number } | null>(null)
 
-  const toggleActionsMenu = (event: React.MouseEvent<HTMLButtonElement>, clientId: string) => {
+  const toggleActionsMenu = (event: MouseEvent<HTMLButtonElement>, clientId: string) => {
     if (actionsMenuId === clientId) {
       setActionsMenuId(null)
       setActionsMenuPosition(null)
