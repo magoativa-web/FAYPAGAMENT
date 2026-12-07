@@ -191,8 +191,8 @@ export function Clientes(): ReactNode {
     if (!template || !messageTarget) return
     const contract = db.contracts.find((item) => item.clientId === messageTarget.id && item.status === 'ativo')
     const variables = contract
-      ? collectionSummaryVariables(messageTarget.name, contract, db.installments, db.payments, db.settings.companyName)
-      : { cliente: firstName(messageTarget.name), cliente_completo: messageTarget.name, empresa: db.settings.companyName || 'Nossa equipe', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
+      ? collectionSummaryVariables(messageTarget.name, contract, db.installments, db.payments, db.settings.companyName, undefined, 0, db.settings.pixKey || '')
+      : { cliente: firstName(messageTarget.name), cliente_completo: messageTarget.name, empresa: db.settings.companyName || 'Nossa equipe', chave_pix: db.settings.pixKey || '', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
     setMessageText(fillTemplate(template.text, variables))
   }
 
