@@ -2383,3 +2383,40 @@ svg { flex: none; }
     gap: 3px;
   }
 }
+
+
+/* Ranking compacto dentro do painel de composição da carteira */
+.punctuality-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, .18));
+}
+.punctuality-section .card-heading {
+  margin-bottom: 14px;
+}
+.punctuality-section .card-heading h2 {
+  font-size: 15px;
+}
+.punctuality-section .card-heading p {
+  font-size: 11px;
+}
+.punctuality-section .punctuality-list {
+  gap: 9px;
+}
+.punctuality-section .punctuality-row {
+  grid-template-columns: 26px 32px minmax(0, 1fr) 42px;
+  gap: 8px;
+  padding: 9px;
+}
+.punctuality-section .punctuality-row__topline {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+.punctuality-section .punctuality-position {
+  width: 25px;
+  height: 25px;
+}
+.punctuality-section .punctuality-score {
+  font-size: 12px;
+}
