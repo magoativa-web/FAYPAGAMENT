@@ -6,8 +6,10 @@ import {
   CircleDollarSign,
   FileText,
   Wallet,
+  Medal,
+  Trophy,
 } from 'lucide-react'
-import { Card, CardHeading, EmptyState, PageTitle, StatCard } from '../components/ui'
+import { Avatar, Badge, Card, CardHeading, EmptyState, PageTitle, Progress, StatCard } from '../components/ui'
 import { CashflowChart, PortfolioDonut } from '../components/charts'
 import { ChargeModal } from '../components/ChargeModal'
 import { PlanStatusBanner } from '../components/PlanStatusBanner'
@@ -50,6 +52,37 @@ export function Dashboard(): ReactNode {
   const previous = previousRange(range)
   const activeContracts = db.contracts.filter((item) => item.status === 'ativo')
   const activeContractIds = new Set(activeContracts.map((item) => item.id))
+  const today = todayISO()
+
+  // Ranking de pontualidade: uma parcela só conta como pontual quando foi quitada
+  // integralmente com recebimentos registrados até a data original do vencimento.
+  const punctualityStats = new Map<string, { name: string; due: number; onTime: number }>()
+  for (const installment of db.installments) {
+    if (!activeContractIds.has(installment.contractId) || installment.dueDate > today) continue
+    const contract = db.contracts.find((item) => item.id === installment.contractId)
+    const client = db.clients.find((item) => item.id === contract?.clientId)
+    if (!client) continue
+    const stats = punctualityStats.get(client.id) ?? { name: client.name, due: 0, onTime: 0 }
+    stats.due += 1
+    const paidByDueDate = db.payments
+      .filter((payment) =>
+        payment.installmentId === installment.id &&
+        !payment.interestOnly &&
+        payment.date <= installment.dueDate,
+      )
+      .reduce((total, payment) => total + payment.amount, 0)
+    if (paidByDueDate + 0.009 >= installment.amount) stats.onTime += 1
+    punctualityStats.set(client.id, stats)
+  }
+  const punctualityRanking = [...punctualityStats.entries()]
+    .map(([clientId, stats]) => ({
+      clientId,
+      ...stats,
+      score: stats.due > 0 ? (stats.onTime / stats.due) * 100 : 0,
+    }))
+    .filter((item) => item.onTime > 0)
+    .sort((a, b) => b.score - a.score || b.onTime - a.onTime || b.due - a.due || a.name.localeCompare(b.name, 'pt-BR'))
+    .slice(0, 5)
 
   const paymentsInRange = db.payments.filter((item) => item.date >= range.from && item.date <= range.to)
   const received = sumBy(paymentsInRange, (item) => item.amount)
@@ -185,6 +218,40 @@ export function Dashboard(): ReactNode {
       </div>
 
       
+      <Card className="punctuality-card">
+        <CardHeading
+          title="Ranking de pontualidade"
+          subtitle="Clientes que mantêm as parcelas em dia, considerando o vencimento original"
+          action={<Badge tone="emerald">Pagamentos em dia</Badge>}
+        />
+        {punctualityRanking.length === 0 ? (
+          <EmptyState
+            icon={<Trophy size={22} />}
+            title="O ranking está começando"
+            description="Quando houver parcelas quitadas integralmente até o vencimento, os clientes mais pontuais aparecerão aqui."
+          />
+        ) : (
+          <div className="punctuality-list">
+            {punctualityRanking.map((item, index) => (
+              <div className={classNames('punctuality-row', index === 0 && 'punctuality-row--first')} key={item.clientId}>
+                <span className={classNames('punctuality-position', index === 0 && 'punctuality-position--first')}>
+                  {index === 0 ? <Trophy size={17} /> : index === 1 ? <Medal size={17} /> : String(index + 1) + 'º'}
+                </span>
+                <Avatar name={item.name} size="md" />
+                <div className="punctuality-row__details">
+                  <div className="punctuality-row__topline">
+                    <strong>{item.name}</strong>
+                    <span>{item.onTime} de {item.due} parcelas em dia</span>
+                  </div>
+                  <Progress value={item.score} tone={index === 0 ? 'gold' : 'emerald'} />
+                </div>
+                <strong className="punctuality-score">{Math.round(item.score)}%</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
       <div className="dashboard-grid dashboard-grid--lower">
         <Card className="due-card">
           <CardHeading
