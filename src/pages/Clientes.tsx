@@ -285,7 +285,7 @@ export function Clientes(): ReactNode {
           />
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table clients-table">
               <thead>
                 <tr>
                   <th>Cliente</th>
