@@ -85,7 +85,7 @@ export function Dashboard(): ReactNode {
     const settledOnTime = clientInstallments.filter((installment) => {
       const payments = db.payments.filter((payment) => payment.installmentId === installment.id)
       const settledDate = payments.length
-        ? payments.map((payment) => payment.date).sort().at(-1)!
+        ? payments.map((payment) => payment.date).sort()[payments.length - 1]
         : installment.paidAt
       return Boolean(settledDate && settledDate <= installment.dueDate)
     }).length
