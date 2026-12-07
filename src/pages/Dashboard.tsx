@@ -7,7 +7,7 @@ import {
   FileText,
   Wallet,
 } from 'lucide-react'
-import { Avatar, Badge, Card, CardHeading, EmptyState, PageTitle, StatCard } from '../components/ui'
+import { Card, CardHeading, EmptyState, PageTitle, StatCard } from '../components/ui'
 import { CashflowChart, PortfolioDonut } from '../components/charts'
 import { ChargeModal } from '../components/ChargeModal'
 import { PlanStatusBanner } from '../components/PlanStatusBanner'
