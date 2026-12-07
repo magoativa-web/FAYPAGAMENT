@@ -1,5 +1,5 @@
 import type { Contract, ContractStatus, Frequency, Installment, InstallmentStatus, PaymentMethod } from '../types'
-import { addDays, addMonths, diffDays, todayISO } from './dates'
+import { addDays, diffDays, todayISO } from './dates'
 import { round2 } from './format'
 
 export const FREQUENCIES: Array<{ value: Frequency; label: string; days?: number }> = [
@@ -50,7 +50,7 @@ export function addFrequency(
   includeSaturday = true,
   includeSunday = false,
 ): string {
-  if (frequency === 'mensal') return addDays(dateISO, periods * 0) === dateISO ? addMonths(dateISO, periods) : addMonths(dateISO, periods)
+  if (frequency === 'mensal') return addDays(dateISO, periods * 30)
   if (frequency === 'personalizado') return addDays(dateISO, periods * Math.max(1, periodDays || 1))
   if (frequency === 'quinzenal') return addDays(dateISO, periods * 15)
   if (frequency === 'diaria') return addBusinessPaymentDays(dateISO, periods, includeSaturday, includeSunday)
