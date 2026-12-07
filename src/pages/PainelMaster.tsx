@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { MessageCircle, Pencil, RefreshCw, Trash2, Users, X } from 'lucide-react'
-import { Button, Card, CardHeading, PageTitle } from '../components/ui'
+import { AlertTriangle, Clock3, MessageCircle, Pencil, RefreshCw, Trash2, UserCheck, UserX, Users, X } from 'lucide-react'
+import { Button, Card, CardHeading, PageTitle, StatCard } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 
@@ -37,6 +37,18 @@ export function PainelMaster(): ReactNode {
   const [selectedPlan,setSelectedPlan]=useState<number>(1)
   const OFFICIAL_SITE_URL = 'https://faypagament.site'
   const link = `${OFFICIAL_SITE_URL}/cadastro?ref=${referralCode ?? ''}`
+
+  // A consulta da tabela profiles não filtra referral_code: inclui todos os cadastros
+  // do site, independentemente de terem usado o link de indicação.
+  const metrics = rows.reduce((totals,row)=>{
+    const status=subscriberStatus(row)
+    totals.total+=1
+    if(status.tone==='active') totals.active+=1
+    if(row.plan_status==='trial' && status.tone==='attention') totals.trial+=1
+    if(status.tone==='inactive') totals.inactive+=1
+    if(status.tone==='expired') totals.expired+=1
+    return totals
+  },{total:0,active:0,trial:0,inactive:0,expired:0})
 
   const load=useCallback(async(silent=false)=>{
     if(!supabase){setError('Banco de dados indisponível.');if(!silent)setLoading(false);return}
@@ -94,6 +106,13 @@ export function PainelMaster(): ReactNode {
   return <>
     <PageTitle eyebrow="Administração" title="Painel Master" subtitle="Gerencie convites, cadastros e assinaturas dos clientes." />
     <div className="master-intro"><Users size={20}/><div><strong>Indicação com 3 dias grátis</strong><span>Quem criar uma conta pelo seu link começa automaticamente um período de teste de três dias.</span></div></div>
+    <div className="master-metrics" aria-label="Resumo de todos os cadastros">
+      <StatCard label="Total de clientes" value={loading?'—':String(metrics.total)} icon={<Users size={17}/>} tone="blue" hint="Todos os cadastros do site"/>
+      <StatCard label="Clientes ativos" value={loading?'—':String(metrics.active)} icon={<UserCheck size={17}/>} tone="emerald" hint="Assinaturas ativas"/>
+      <StatCard label="Em teste" value={loading?'—':String(metrics.trial)} icon={<Clock3 size={17}/>} tone="gold" hint="Período gratuito"/>
+      <StatCard label="Inativos" value={loading?'—':String(metrics.inactive)} icon={<UserX size={17}/>} tone="violet" hint="Contas desativadas"/>
+      <StatCard label="Vencidos" value={loading?'—':String(metrics.expired)} icon={<AlertTriangle size={17}/>} tone="red" hint="Teste ou plano vencido"/>
+    </div>
     <Card className="master-referral-card">
       <CardHeading title="Seu link de indicação" subtitle="Compartilhe este endereço para novos usuários criarem uma conta." />
       <div className="master-link-row"><span>{link}</span></div>
