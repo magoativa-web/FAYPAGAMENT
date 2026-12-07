@@ -40,10 +40,10 @@ export function seedDb(): Db {
       },
       collectionRules: [],
       customMessages: [
-        { id: 'msg-due-tomorrow', title: 'Pagamento vence amanhã', text: 'Olá, {cliente}! Passando para lembrar que seu pagamento único de {valor} vence amanhã, {vencimento}. Se já se organizou, agradecemos! {empresa}' },
-        { id: 'msg-due-today', title: 'Pagamento vence hoje', text: 'Olá, {cliente}! Hoje vence seu compromisso de pagamento no valor de {valor}, referente à parcela {parcela}. {empresa}' },
-        { id: 'msg-approved', title: 'Empréstimo aprovado', text: 'Olá, {cliente}! Seu empréstimo foi aprovado. O contrato {contrato} está ativo. Valor contratado: {valor_contratado}. Juros: {juros}%. Total: {valor_total}. Prazo: {prazo}. {empresa}' },
-        { id: 'msg-contract-receipt', title: 'Comprovante de novo contrato', text: 'Olá, {cliente}! Seu novo contrato está ativo.\nData: {data_contrato} às {hora_contrato}\nValor contratado: {valor_contratado}\nJuros: {juros}%\nValor total: {valor_total}\nModalidade: {modalidade}\nPrazo: {prazo}\nQuantidade de parcelas: {quantidade_parcelas}\nPrimeiro vencimento: {vencimento}\n{empresa}' },
+        { id: 'msg-due-tomorrow', title: 'Pagamento vence amanhã', text: 'Olá, {cliente}!\n\nPassando para lembrar do seu pagamento único no valor de {valor}, com vencimento amanhã, {vencimento}.\n\n{empresa}' },
+        { id: 'msg-due-today', title: 'Pagamento vence hoje', text: 'Olá, {cliente}!\n\nPassando para lembrar do seu compromisso de pagamento de hoje, no valor de {valor}, referente à parcela {parcela}.\n\n{empresa}' },
+        { id: 'msg-approved', title: 'Empréstimo aprovado', text: 'Olá, {cliente}!\n\nSeu empréstimo foi aprovado e o contrato {contrato} está ativo.\n\nValor contratado: {valor_contratado}\nJuros: {juros}%\nTotal: {valor_total}\nPrazo: {prazo}\n\n{empresa}' },
+        { id: 'msg-contract-receipt', title: 'Comprovante de novo contrato', text: 'Olá, {cliente}!\n\nSeu novo contrato está ativo. Confira os dados abaixo:\n\nData: {data_contrato} às {hora_contrato}\nValor contratado: {valor_contratado}\nJuros: {juros}%\nValor total: {valor_total}\nModalidade: {modalidade}\nPrazo: {prazo}\nQuantidade de parcelas: {quantidade_parcelas}\nPrimeiro vencimento: {vencimento}\n\n{empresa}' },
       ],
       automations: [
         { id: 'auto-daily-due', name: 'Lembrete diário — contratos diários', enabled: false, paymentFrequency: 'diaria', intervalDays: 1, includeSaturday: true, includeSunday: false, trigger: 'due', daysOffset: 0, time: '09:00', messageId: 'msg-due-today' },
