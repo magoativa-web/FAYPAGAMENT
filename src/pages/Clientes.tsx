@@ -172,8 +172,8 @@ export function Clientes(): ReactNode {
     const firstTemplate = db.settings.customMessages?.[0]
     const firstContract = db.contracts.find((item) => item.clientId === client.id && item.status === 'ativo')
     const variables = firstContract
-      ? collectionSummaryVariables(client.name, firstContract, db.installments, db.payments, db.settings.companyName)
-      : { cliente: firstName(client.name), cliente_completo: client.name, empresa: db.settings.companyName || 'Nossa equipe', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
+      ? collectionSummaryVariables(client.name, firstContract, db.installments, db.payments, db.settings.companyName, undefined, 0, db.settings.pixKey || '')
+      : { cliente: firstName(client.name), cliente_completo: client.name, empresa: db.settings.companyName || 'Nossa equipe', chave_pix: db.settings.pixKey || '', saudacao: 'bom dia', parcelasPendentes: '0', parcelasPagas: '0', totalParcelas: '0', valorPendente: 'R$ 0,00', detalheParcelas: 'Nenhuma parcela pendente.' }
     const initialText = firstTemplate
       ? fillTemplate(firstTemplate.text, variables)
       : `Olá, ${firstName(client.name)}! Aqui é da ${db.settings.companyName || 'nossa equipe'}. Tudo bem?`
