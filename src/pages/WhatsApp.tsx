@@ -128,7 +128,7 @@ export function WhatsAppPage(): ReactNode {
                 <div>
                   <span>Número conectado</span>
                   <strong>{displayPhone}</strong>
-                  <small>{displayDevice}{db.whatsapp.connectedAt ? \` · desde \${formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}\` : ''}</small>
+                  <small>{displayDevice}{db.whatsapp.connectedAt ? ` · desde ${formatDate(db.whatsapp.connectedAt.slice(0, 10), 'long')}` : ''}</small>
                 </div>
                 <span className="wa-connected-panel__live"><span className="pulse-dot pulse-dot--on" /> Online</span>
               </div>
