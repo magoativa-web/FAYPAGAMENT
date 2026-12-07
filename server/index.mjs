@@ -223,15 +223,36 @@ app.post('/api/whatsapp/send', authenticateToken, async (req, res) => {
 
 // ---------- Message templates já definidos em seed.ts ----------
 
+function optionalFooter(vars) {
+  return [
+    vars.chave_pix?.trim() ? `Chave Pix: ${vars.chave_pix.trim()}` : '',
+    vars.empresa?.trim() || '',
+  ].filter(Boolean).join('\n\n')
+}
+
 const TEMPLATES = {
   reminder: (vars) =>
-    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.\n${vars.empresa}`,
+    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.${optionalFooter(vars) ? `\n\n${optionalFooter(vars)}` : ''}`,
 
   dueToday: (vars) =>
-    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!\n${vars.empresa}`,
+    `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!${optionalFooter(vars) ? `\n\n${optionalFooter(vars)}` : ''}`,
 
   overdue: (vars) =>
-    `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.\n${vars.empresa}`,
+    `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.${optionalFooter(vars) ? `\n\n${optionalFooter(vars)}` : ''}`,
+}
+
+async function buscarChavePix(usuarioId) {
+  if (!usuarioId) return ''
+  const { data, error } = await supabase
+    .from('user_data')
+    .select('data')
+    .eq('user_id', usuarioId)
+    .maybeSingle()
+  if (error) {
+    console.error('[cron] não foi possível carregar a chave Pix:', error.message)
+    return ''
+  }
+  return String(data?.data?.settings?.pixKey ?? '').trim()
 }
 
 // ---------- Verifica se já enviou mensagem para esta parcela neste dia ----------
@@ -462,6 +483,7 @@ async function rotinaEnviosAutomaticos() {
               contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
               vencimento: item.dueDate,
               dias: '',
+              chave_pix: await buscarChavePix(item.user_id),
               empresa: cliente.email ? 'FayPagament' : '',
             })
 
@@ -530,6 +552,7 @@ async function rotinaEnviosAutomaticos() {
                 contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
                 vencimento: item.dueDate,
                 dias: d.toString(),
+                chave_pix: await buscarChavePix(item.user_id),
                 empresa: '',
               })
 
