@@ -59,7 +59,7 @@ function normalizeDb(parsed: Partial<Db>): Db {
           if (!savedMessage) return defaultMessage
           return savedMessage.text.includes('{chave_pix}')
             ? savedMessage
-            : { ...savedMessage, text: `${savedMessage.text.trim()}\\n\\nChave Pix: {chave_pix}` }
+            : { ...savedMessage, text: `${savedMessage.text.trim()}\n\nChave Pix: {chave_pix}` }
         }),
         ...(parsed.settings?.customMessages ?? []).filter((savedMessage) =>
           !(fallback.settings.customMessages ?? []).some((defaultMessage) => defaultMessage.id === savedMessage.id),
@@ -580,7 +580,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           'Novo valor contratado: ' + brl(round2(outstanding * (1 + original.rate / 100))),
           'Novo vencimento: ' + dueDate,
           'A renovação depende de concordância expressa das partes e da validade jurídica das condições pactuadas.',
-        ].join('\\n'),
+        ].join('\n'),
         createdAt: timestampNow(),
         status: 'ativo',
         interestMode: 'total',
