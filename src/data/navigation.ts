@@ -11,6 +11,7 @@ import {
   Settings,
   CreditCard,
   Crown,
+  Gift,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -44,7 +45,7 @@ export const PLAN_NAV: NavEntry = {
   icon: CreditCard,
 }
 
-export const MASTER_NAV: NavEntry = { to: '/painel-master', label: 'Painel Master', icon: Crown }
+export const REFERRAL_NAV: NavEntry = { to: '/indique-e-ganhe', label: 'Indique e ganhe', icon: Gift }\n\nexport const MASTER_NAV: NavEntry = { to: '/painel-master', label: 'Painel Master', icon: Crown }
 
 export const CONFIG_NAV: NavEntry = {
   to: '/configuracoes',
@@ -58,6 +59,7 @@ export const ALL_NAV: NavEntry[] = [
   MESSAGES_NAV,
   AUTOMATIONS_NAV,
   PLAN_NAV,
+  REFERRAL_NAV,
   MASTER_NAV,
   CONFIG_NAV,
 ]
