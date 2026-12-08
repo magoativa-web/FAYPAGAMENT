@@ -185,13 +185,6 @@ export function Login(): ReactNode {
                 <input type="checkbox" defaultChecked />
                 <span>Manter conectado</span>
               </label>
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => setForgotOpen(true)}
-              >
-                Esqueci minha senha
-              </button>
             </div>
 
             <Button type="submit" block size="lg" disabled={busy} iconRight={<ArrowRight size={17} />}>
@@ -242,16 +235,6 @@ export function Login(): ReactNode {
         </div>
       </section>
 
-      <ModalForgot
-        open={forgotOpen}
-        onClose={() => setForgotOpen(false)}
-        email={forgotEmail}
-        setEmail={setForgotEmail}
-        busy={forgotBusy}
-        sent={forgotSent}
-        onSend={handleForgot}
-        onSent={() => setForgotSent(false)}
-      />
     </div>
   )
 }
