@@ -1,26 +1,41 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, MessageCircle, Moon, Settings, Sun } from 'lucide-react'
 import { Avatar, IconButton } from './ui'
 import { ConfirmDialog } from './Modal'
 import { useData } from '../store/DataContext'
+import { useWhatsAppGateway } from '../context/WhatsAppGatewayContext'
+import { useToast } from './Toast'
 import { useAuth } from '../context/AuthContext'
 import { PAGE_TITLES } from '../data/navigation'
 import { classNames } from '../lib/format'
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
-  const { db, updateSettings } = useData()
+  const { db, saveSettings } = useData()
+  const gateway = useWhatsAppGateway()
+  const { push } = useToast()
   const { logout, userName, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
+  const [themeSaving, setThemeSaving] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
 
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Dashboard'
   const displayName = userName?.trim() || String(user?.user_metadata?.nome ?? '').trim() || db.settings.ownerName?.trim() || 'Conta'
   const isDark = db.settings.theme === 'dark'
   const unread = db.notifications.filter((item) => !item.read).length
+  const whatsappState = !gateway.checked || gateway.status.connecting
+    ? 'unstable'
+    : gateway.available && gateway.status.connected && !gateway.status.lastError
+      ? 'connected'
+      : 'disconnected'
+  const whatsappLabel = whatsappState === 'connected'
+    ? 'WhatsApp conectado'
+    : whatsappState === 'unstable'
+      ? 'WhatsApp instável ou verificando conexão'
+      : gateway.status.lastError || 'WhatsApp desconectado ou com erro'
 
   useEffect(() => {
     setProfileOpen(false)
@@ -46,8 +61,16 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
     }
   }, [profileOpen])
 
-  const toggleTheme = () => {
-    updateSettings({ theme: isDark ? 'light' : 'dark' })
+  const toggleTheme = async () => {
+    if (themeSaving) return
+    setThemeSaving(true)
+    try {
+      await saveSettings({ theme: isDark ? 'light' : 'dark' })
+    } catch {
+      push('Não foi possível sincronizar o tema. A preferência ficou aplicada neste dispositivo.', 'warning')
+    } finally {
+      setThemeSaving(false)
+    }
   }
 
   const handleLogout = async () => {
@@ -71,9 +94,18 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
           <div className="topbar__tools">
             <IconButton
               label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
-              onClick={toggleTheme}
+              onClick={() => void toggleTheme()}
+              disabled={themeSaving}
             >
               {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </IconButton>
+            <IconButton
+              label={whatsappLabel}
+              className={`topbar__whatsapp topbar__whatsapp--${whatsappState}`}
+              onClick={() => navigate('/whatsapp')}
+            >
+              <MessageCircle size={18} />
+              <span className="topbar__whatsapp-dot" aria-hidden="true" />
             </IconButton>
             <IconButton
               label={unread > 0 ? `Notificações (${unread} não lidas)` : 'Notificações'}
@@ -107,7 +139,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
                     type="button"
                     onClick={() => {
                       setProfileOpen(false)
-                      toggleTheme()
+                      void toggleTheme()
                     }}
                   >
                     {isDark ? <Sun size={16} /> : <Moon size={16} />}
