@@ -15,7 +15,7 @@ const plans:Plan[] = [
 ]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 const dateTime = (v:string|null) => v ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(v)) : '—'
-const dateInputValue = (v:string|null) => { if(!v)return ''; const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(v)); const part=(type:string)=>parts.find(item=>item.type===type)?.value??''; return \`${part('year')}-\${part('month')}-\${part('day')}\` }
+const dateInputValue = (v:string|null) => { if(!v)return ''; const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(v)); const part=(type:string)=>parts.find(item=>item.type===type)?.value??''; return part('year')+'-'+part('month')+'-'+part('day') }
 
 function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'|'inactive'} {
   const inactiveStatuses=['inactive','inativo','cancelled','canceled','suspended','suspenso','disabled','blocked','bloqueado']
