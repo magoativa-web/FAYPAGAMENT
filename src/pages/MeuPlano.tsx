@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Check, Copy, CreditCard, QrCode, ShieldCheck } from 'lucide-react'
+import { Check, Copy, CreditCard, Headset, QrCode, ShieldCheck } from 'lucide-react'
 import { Button, PageTitle } from '../components/ui'
 import { Modal } from '../components/Modal'
 import { brl } from '../lib/format'
@@ -57,6 +57,22 @@ export function MeuPlano(): ReactNode {
         <ShieldCheck size={18} />
         <span>A liberação ou renovação do plano deve ocorrer somente após a confirmação do pagamento.</span>
       </div>
+
+      <section className="plan-support" aria-label="Suporte FayPagament">
+        <div className="plan-support__icon"><Headset size={22} /></div>
+        <div className="plan-support__content">
+          <strong>Precisa de ajuda com seu plano?</strong>
+          <p>Fale com nosso suporte pelo WhatsApp. Estamos aqui para ajudar você.</p>
+        </div>
+        <a
+          className="plan-support__button"
+          href="https://wa.me/5596981102382?text=Ol%C3%A1%21%20Preciso%20de%20suporte%20com%20meu%20plano%20no%20FayPagament."
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Fale conosco
+        </a>
+      </section>
 
       <Modal
         open={Boolean(selected)}
