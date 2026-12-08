@@ -41,6 +41,7 @@ export function WhatsAppPage(): ReactNode {
     'Olá! Este é um teste de envio do FayPagament. Se você recebeu esta mensagem, a integração está funcionando. 💚',
   )
   const [testError, setTestError] = useState('')
+  const [testSending, setTestSending] = useState(false)
 
   const realMode = gateway.checked && gateway.available
   const connected = realMode && gateway.status.connected
@@ -59,18 +60,39 @@ export function WhatsAppPage(): ReactNode {
   }
 
   const sendTest = async () => {
-    if (testPhone.replace(/\D/g, '').length < 10) {
+    if (testSending) return
+    if (testPhone.replace(/\\D/g, '').length < 10) {
       setTestError('Informe um número de WhatsApp válido com DDD.')
       return
     }
     setTestError('')
-    if (realMode && connected) {
-      const result = await gateway.sendMessage(testPhone, testMessage)
-      if (result.ok) push('Mensagem de teste enviada pelo WhatsApp.', 'success')
-      else push(result.error || 'Falha ao enviar o teste.', 'danger')
+    if (!realMode || !connected) {
+      const message = 'A integração Evolution ainda não está conectada.'
+      setTestError(message)
+      push(message, 'danger')
       return
     }
-    push('A integração Evolution ainda está aguardando a VPS ficar disponível.', 'info')
+
+    setTestSending(true)
+    try {
+      const result = await gateway.sendMessage(testPhone, testMessage)
+      if (!result.ok) {
+        const message = result.error || 'Falha ao enviar o teste.'
+        setTestError(message)
+        push(message, 'danger')
+        return
+      }
+
+      push('Mensagem de teste enviada pelo WhatsApp.', 'success')
+      setTestOpen(false)
+      setTestPhone('')
+    } catch {
+      const message = 'Não foi possível enviar a mensagem de teste. Tente novamente.'
+      setTestError(message)
+      push(message, 'danger')
+    } finally {
+      setTestSending(false)
+    }
   }
 
   const handleDisconnect = async () => {
@@ -227,7 +249,7 @@ export function WhatsAppPage(): ReactNode {
 
       <Modal
         open={testOpen}
-        onClose={() => setTestOpen(false)}
+        onClose={() => { if (!testSending) setTestOpen(false) }}
         title="Testar envio no WhatsApp"
         description="Envie uma mensagem de teste para conferir a integração."
         icon={<Send size={18} />}
@@ -235,8 +257,8 @@ export function WhatsAppPage(): ReactNode {
         footer={
           <>
             <Button variant="ghost" onClick={() => setTestOpen(false)}>Fechar</Button>
-            <Button icon={<Send size={15} />} disabled={!connected} onClick={sendTest}>
-              {connected ? 'Enviar pelo WhatsApp' : 'Aguardando conexão'}
+            <Button icon={<Send size={15} />} disabled={!connected || testSending} loading={testSending} onClick={() => void sendTest()}>
+              {testSending ? 'Enviando...' : connected ? 'Enviar pelo WhatsApp' : 'Aguardando conexão'}
             </Button>
           </>
         }
