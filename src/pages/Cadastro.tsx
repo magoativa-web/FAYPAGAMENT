@@ -159,7 +159,8 @@ export function Cadastro(): ReactNode {
                       autoComplete="name"
                       value={nome}
                       onChange={(event) => setNome(event.target.value)}
-                      placeholder="Maria Oliveira"\n                      required
+                      placeholder="Maria Oliveira"
+                      required
                     />
                   </div>
                 </Field>
@@ -173,7 +174,8 @@ export function Cadastro(): ReactNode {
                       autoComplete="tel"
                       value={whatsapp}
                       onChange={(event) => setWhatsapp(event.target.value)}
-                      placeholder="11999999999"\n                      required
+                      placeholder="11999999999"
+                      required
                     />
                   </div>
                 </Field>
@@ -187,7 +189,9 @@ export function Cadastro(): ReactNode {
                       autoComplete="new-password"
                       value={senha}
                       onChange={(event) => setSenha(event.target.value)}
-                      placeholder="••••••••"\n                      required\n                      minLength={8}
+                      placeholder="••••••••"
+                      required
+                      minLength={8}
                     />
                   </div>
                 </Field>
