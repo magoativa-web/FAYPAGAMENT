@@ -182,7 +182,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       }
       try {
         const digits = whatsapp.replace(/\D/g, '')
-        if (!/^\d{10,11}$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD.' }
+        const validDdds = new Set(['11','12','13','14','15','16','17','18','19','21','22','24','27','28','31','32','33','34','35','37','38','41','42','43','44','45','46','47','48','49','51','53','54','55','61','62','63','64','65','66','67','68','69','71','73','74','75','77','79','81','87','82','83','84','85','88','86','89','91','93','94','92','97','95','96','98','99'])
+        if (!/^\d{10,11}$/.test(digits) || !validDdds.has(digits.slice(0, 2)) || /^(.)\1+$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD correto.' }
+        if (nome.trim().split(/\s+/).filter(Boolean).length < 2) return { error: 'Informe seu nome e sobrenome.' }
+        if (password.length < 8) return { error: 'A senha deve ter no mínimo 8 caracteres.' }
         const email = `${digits}@contas.faypagament.site`
         const { data, error } = await supabase.auth.signUp({
           phone: undefined,
