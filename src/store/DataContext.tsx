@@ -788,24 +788,34 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
 
     const connectWhatsApp = (number = db.settings.phone): void => {
-      setDb((prev) => ({
-        ...prev,
-        whatsapp: {
-          connected: true,
-          number,
-          device: 'WhatsApp Web • FayPagament',
-          connectedAt: timestampNow(),
-        },
-        notifications: [
-          makeNotification(
-            'whatsapp',
-            'WhatsApp conectado',
-            'Seu número está conectado. As cobranças podem ser enviadas pelo WhatsApp.',
-            '/whatsapp',
-          ),
-          ...prev.notifications,
-        ],
-      }))
+      setDb((prev) => {
+        const alreadyNotified = prev.notifications.some((item) =>
+          item.type === 'whatsapp' &&
+          (item.eventKey === 'whatsapp-connected' || item.title === 'WhatsApp conectado'),
+        )
+        return {
+          ...prev,
+          whatsapp: {
+            connected: true,
+            number,
+            device: 'WhatsApp Web • FayPagament',
+            connectedAt: prev.whatsapp.connectedAt || timestampNow(),
+          },
+          // A confirmação de conexão é registrada uma única vez, não a cada atualização do site.
+          notifications: alreadyNotified
+            ? prev.notifications
+            : [
+                makeNotification(
+                  'whatsapp',
+                  'WhatsApp conectado',
+                  'Seu número está conectado. As cobranças podem ser enviadas pelo WhatsApp.',
+                  '/whatsapp',
+                  'whatsapp-connected',
+                ),
+                ...prev.notifications,
+              ],
+        }
+      })
     }
 
     const disconnectWhatsApp = (): void => {
