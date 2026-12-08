@@ -76,6 +76,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
   const [available, setAvailable] = useState(false)
   const [checked, setChecked] = useState(false)
   const wasConnected = useRef(false)
+  const refreshInFlight = useRef(false)
 
   const refresh = useCallback(async () => {
     if (!API_BASE) {
@@ -83,8 +84,11 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       setChecked(true)
       return
     }
+    if (refreshInFlight.current) return
+    refreshInFlight.current = true
     const headers = await authHeaders()
     if (!headers.Authorization) {
+      refreshInFlight.current = false
       setAvailable(false)
       setStatus(EMPTY_STATUS)
       setChecked(true)
@@ -105,8 +109,9 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       setAvailable(true)
     } catch {
       setAvailable(false)
-      setStatus(EMPTY_STATUS)
+      setStatus({ ...EMPTY_STATUS, lastError: 'Não foi possível consultar o servidor do WhatsApp.' })
     } finally {
+      refreshInFlight.current = false
       setChecked(true)
     }
   }, [])
