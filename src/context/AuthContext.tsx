@@ -145,8 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
       try {
-        const digits = identifier.replace(/\\D/g, '')
-        const email = /^\\d{10,11}$/.test(digits) ? `${digits}@contas.faypagament.site` : identifier.trim()
+        const digits = identifier.replace(/\D/g, '')
+        const email = /^\d{10,11}$/.test(digits) ? `${digits}@contas.faypagament.site` : identifier.trim()
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? { error: error.message } : {}
       } catch (err) {
@@ -181,8 +181,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
       try {
-        const digits = whatsapp.replace(/\\D/g, '')
-        if (!/^\\d{10,11}$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD.' }
+        const digits = whatsapp.replace(/\D/g, '')
+        if (!/^\d{10,11}$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD.' }
         const email = `${digits}@contas.faypagament.site`
         const { data, error } = await supabase.auth.signUp({
           phone: undefined,
