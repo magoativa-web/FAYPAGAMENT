@@ -2616,3 +2616,30 @@ svg { flex: none; }
 
 .settings-module-tab { color: var(--text-primary); }
 .settings-module-tab:hover { color: var(--text-primary); }
+
+
+/* Editor completo de clientes e assinaturas no Painel Master */
+.master-edit-modal { width:min(720px,calc(100vw - 28px)); max-width:720px; max-height:min(88vh,860px); }
+.master-edit-modal .modal__body { display:flex; flex-direction:column; gap:18px; }
+.master-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.master-edit-field { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--text-muted); font-size:10.5px; font-weight:650; }
+.master-edit-field input { width:100%; min-height:42px; padding:0 12px; border:1px solid var(--border-strong); border-radius:10px; outline:none; background:var(--surface-2); color:var(--text-primary); font:inherit; font-size:12px; }
+.master-edit-field input:focus { border-color:var(--emerald); box-shadow:0 0 0 3px var(--emerald-glow); }
+.master-edit-field--readonly { grid-column:1/-1; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.master-edit-field--readonly strong { color:var(--text-primary); font-size:12px; overflow-wrap:anywhere; }
+.master-edit-field--readonly small { color:var(--text-subtle); font-size:10px; font-weight:400; }
+.master-edit-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.master-edit-details > div { display:flex; flex-direction:column; gap:4px; min-width:0; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.master-edit-details span { color:var(--text-muted); font-size:10px; }
+.master-edit-details strong { color:var(--text-primary); font-size:11.5px; overflow-wrap:anywhere; }
+.master-edit-renew { display:flex; flex-direction:column; gap:11px; padding-top:16px; border-top:1px solid var(--border); }
+.master-edit-renew > div:first-child { display:flex; flex-direction:column; gap:3px; }
+.master-edit-renew > div:first-child strong { color:var(--text-primary); font-size:13px; }
+.master-edit-renew > div:first-child small { color:var(--text-muted); font-size:10.5px; line-height:1.5; }
+@media(max-width:560px) {
+  .master-edit-grid,.master-edit-details { grid-template-columns:1fr; }
+  .master-edit-field--readonly { grid-column:auto; }
+  .master-edit-modal .modal__body { padding:16px; }
+  .master-edit-modal .modal__footer { align-items:stretch; }
+  .master-edit-modal .modal__footer > button { flex:1 1 100%; }
+}
