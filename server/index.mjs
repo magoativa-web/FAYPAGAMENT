@@ -293,11 +293,11 @@ async function gerarMensagem(tipo, vars, usuarioId) {
       const custom = data?.data?.settings?.customMessages?.find((item) => item.id === messageId)
       if (custom?.text?.trim()) {
         const optional = ['empresa', 'chave_pix']
-        const text = custom.text.split('\\n')
-          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(`{${key}}`)))
-          .join('\\n')
-        return text.replace(/\\{(\\w+)\\}/g, (_, key) => vars[key] ?? `{${key}}`)
-          .replace(/\\n{3,}/g, '\\n\\n')
+        const text = custom.text.split('\n')
+          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(\`{\${key}}\`)))
+          .join('\n')
+        return text.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? \`{\${key}}\`)
+          .replace(/\n{3,}/g, '\n\n')
           .trim()
       }
     } catch (error) {
@@ -638,6 +638,7 @@ async function rotinaEnviosAutomaticos() {
               contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
               vencimento: item.dueDate,
               dias: '',
+              dias_atraso: String(Math.max(0, Math.floor((Date.now() - new Date(item.dueDate).getTime()) / 86_400_000))),
               empresa: '',
             }, item.user_id)
 
