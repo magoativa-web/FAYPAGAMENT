@@ -41,19 +41,24 @@ export function Cadastro(): ReactNode {
     }
   }
 
-  const whatsappRegex = /^\d{10,11}$/
+  const validDdds = new Set(['11','12','13','14','15','16','17','18','19','21','22','24','27','28','31','32','33','34','35','37','38','41','42','43','44','45','46','47','48','49','51','53','54','55','61','62','63','64','65','66','67','68','69','71','73','74','75','77','79','81','87','82','83','84','85','88','86','89','91','93','94','92','97','95','96','98','99'])
+  const isValidWhatsApp = (value: string) => {
+    const digits = value.replace(/\\D/g, '')
+    return (digits.length === 10 || digits.length === 11) && validDdds.has(digits.slice(0, 2)) && !/^([0-9])\\1+$/.test(digits)
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
 
-    if (!nome.trim()) {
-      setError('Informe seu nome completo.')
+    const nameParts = nome.trim().split(/\\s+/).filter(Boolean)
+    if (nameParts.length < 2) {
+      setError('Informe seu nome e sobrenome.')
       return
     }
     const digits = whatsapp.replace(/\D/g, '')
-    if (!whatsappRegex.test(digits)) {
-      setError('Informe o WhatsApp com DDD (10 ou 11 dígitos).')
+    if (!isValidWhatsApp(digits)) {
+      setError('Informe um WhatsApp válido, com DDD correto (10 ou 11 dígitos).')
       return
     }
     if (senha.length < 8) {
@@ -154,7 +159,7 @@ export function Cadastro(): ReactNode {
                       autoComplete="name"
                       value={nome}
                       onChange={(event) => setNome(event.target.value)}
-                      placeholder="Maria Oliveira"
+                      placeholder="Maria Oliveira"\n                      required
                     />
                   </div>
                 </Field>
@@ -168,7 +173,7 @@ export function Cadastro(): ReactNode {
                       autoComplete="tel"
                       value={whatsapp}
                       onChange={(event) => setWhatsapp(event.target.value)}
-                      placeholder="11999999999"
+                      placeholder="11999999999"\n                      required
                     />
                   </div>
                 </Field>
@@ -182,7 +187,7 @@ export function Cadastro(): ReactNode {
                       autoComplete="new-password"
                       value={senha}
                       onChange={(event) => setSenha(event.target.value)}
-                      placeholder="••••••••"
+                      placeholder="••••••••"\n                      required\n                      minLength={8}
                     />
                   </div>
                 </Field>
