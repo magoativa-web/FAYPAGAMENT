@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
 import { Button, Card, EmptyState, PageTitle } from '../components/ui'
@@ -13,6 +13,7 @@ export function Notificacoes(): ReactNode {
   const { db, markNotificationRead, markAllNotificationsRead } = useData()
   const { push } = useToast()
   const navigate = useNavigate()
+  const [markingAll, setMarkingAll] = useState(false)
 
   const notifications = [...db.notifications].sort((a, b) => b.date.localeCompare(a.date))
   const unread = notifications.filter((item) => !item.read).length
@@ -33,9 +34,19 @@ export function Notificacoes(): ReactNode {
             <Button
               variant="secondary"
               icon={<CheckCheck size={15} />}
-              onClick={() => {
-                markAllNotificationsRead()
-                push('Todas as notificações foram marcadas como lidas.', 'success')
+              disabled={markingAll}
+              loading={markingAll}
+              onClick={async () => {
+                if (markingAll) return
+                setMarkingAll(true)
+                try {
+                  await markAllNotificationsRead()
+                  push('Todas as notificações foram marcadas como lidas.', 'success')
+                } catch {
+                  push('Não foi possível sincronizar a leitura. Tente novamente.', 'danger')
+                } finally {
+                  setMarkingAll(false)
+                }
               }}
             >
               Marcar todas como lidas
