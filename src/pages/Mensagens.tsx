@@ -21,7 +21,7 @@ const templateSettingById = {
 } as const
 
 export function MensagensPage(): ReactNode {
-  const { db, saveSettings } = useData()
+  const { db, updateSettings, saveSettings } = useData()
   const { push } = useToast()
   const messages = db.settings.customMessages ?? []
   const [draft, setDraft] = useState<CustomMessage>(emptyMessage)
