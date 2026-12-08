@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   LockKeyhole,
-  Mail,
   Phone,
   User,
   CheckCircle2,
@@ -18,7 +17,6 @@ export function Cadastro(): ReactNode {
   const { register } = useAuth()
   const navigate = useNavigate()
   const [nome, setNome] = useState('')
-  const [email, setEmail] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [senha, setSenha] = useState('')
   const [busy, setBusy] = useState(false)
@@ -54,10 +52,6 @@ export function Cadastro(): ReactNode {
       setError('Informe seu nome completo.')
       return
     }
-    if (!emailRegex.test(email.trim())) {
-      setError('Informe um e-mail válido.')
-      return
-    }
     const digits = whatsapp.replace(/\D/g, '')
     if (!whatsappRegex.test(digits)) {
       setError('Informe o WhatsApp com DDD (10 ou 11 dígitos).')
@@ -70,7 +64,7 @@ export function Cadastro(): ReactNode {
 
     setBusy(true)
     setError('')
-    const result = await register(email.trim(), senha, nome.trim(), digits)
+    const result = await register(digits, senha, nome.trim())
     setBusy(false)
     if (result.error) {
       setError(result.error)
@@ -115,7 +109,7 @@ export function Cadastro(): ReactNode {
               <CheckCircle2 size={40} className="success-icon" />
               <h2>Cadastro realizado!</h2>
               <p>
-                Sua conta foi criada com sucesso. Você já pode acessar a FayPagament com seu e-mail e senha.
+                Sua conta foi criada. Você já pode acessar a FayPagament com seu WhatsApp e senha.
               </p>
               <div className="cadastro-notification-prompt">
                 <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
@@ -149,7 +143,7 @@ export function Cadastro(): ReactNode {
               </div>
               <span className="login-eyebrow">Cadastro</span>
               <h2>Criar conta</h2>
-              <p className="login-subtitle">Preencha os dados abaixo e comece seu teste grátis de 3 dias.</p>
+              <p className="login-subtitle">Preencha seus dados e comece seu teste grátis de 3 dias.</p>
 
               <form onSubmit={handleSubmit} className="cadastro-form">
                 <Field label="Nome completo" required htmlFor="cad-nome">
@@ -162,20 +156,6 @@ export function Cadastro(): ReactNode {
                       value={nome}
                       onChange={(event) => setNome(event.target.value)}
                       placeholder="Maria Oliveira"
-                    />
-                  </div>
-                </Field>
-
-                <Field label="E-mail" required htmlFor="cad-email">
-                  <div className="input-with-icon">
-                    <Mail size={17} />
-                    <Input
-                      id="cad-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="seu@email.com"
                     />
                   </div>
                 </Field>
