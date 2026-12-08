@@ -294,9 +294,9 @@ async function gerarMensagem(tipo, vars, usuarioId) {
       if (custom?.text?.trim()) {
         const optional = ['empresa', 'chave_pix']
         const text = custom.text.split('\n')
-          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(\`{\${key}}\`)))
+          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(`{${key}}`)))
           .join('\n')
-        return text.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? \`{\${key}}\`)
+        return text.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? `{${key}}`)
           .replace(/\n{3,}/g, '\n\n')
           .trim()
       }
