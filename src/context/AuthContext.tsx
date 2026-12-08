@@ -193,7 +193,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
           },
         })
         if (error) return { error: error.message }
-        return { needsConfirmation: !data.session }
+        if (!data.session) {
+          return { error: 'O cadastro foi recebido, mas o Supabase ainda está exigindo confirmação por e-mail. Desative a confirmação de e-mail nas configurações de Auth para liberar o acesso imediato.' }
+        }
+        return {}
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Erro ao cadastrar' }
       }
