@@ -278,10 +278,33 @@ async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
   })
 }
 
-// ---------- Gera a mensagem substituindo as variáveis ----------
+// ---------- Gera mensagens usando a biblioteca editável do usuário ----------
 
-function gerarMensagem(tipo, vars) {
- return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
+async function gerarMensagem(tipo, vars, usuarioId) {
+  const ids = { antecipado: 'msg-reminder', vencimento: 'msg-due-today', atrasado: 'msg-overdue' }
+  const messageId = ids[tipo]
+  if (usuarioId && messageId) {
+    try {
+      const { data } = await supabase
+        .from('user_data')
+        .select('data')
+        .eq('user_id', usuarioId)
+        .maybeSingle()
+      const custom = data?.data?.settings?.customMessages?.find((item) => item.id === messageId)
+      if (custom?.text?.trim()) {
+        const optional = ['empresa', 'chave_pix']
+        const text = custom.text.split('\\n')
+          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(`{${key}}`)))
+          .join('\\n')
+        return text.replace(/\\{(\\w+)\\}/g, (_, key) => vars[key] ?? `{${key}}`)
+          .replace(/\\n{3,}/g, '\\n\\n')
+          .trim()
+      }
+    } catch (error) {
+      console.error('[cron] não foi possível carregar o modelo personalizado:', error?.message || error)
+    }
+  }
+  return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
 }
 
 // ---------- Função startSocket: inicializa a sessão Baileys ----------
@@ -476,7 +499,7 @@ async function rotinaEnviosAutomaticos() {
 
             // Montar variáveis
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = gerarMensagem(tipo, {
+            const mensagem = await gerarMensagem(tipo, {
               cliente: cliente.nome,
               valor,
               parcela: item.number.toString(),
@@ -485,7 +508,7 @@ async function rotinaEnviosAutomaticos() {
               dias: '',
               chave_pix: await buscarChavePix(item.user_id),
               empresa: cliente.email ? 'FayPagament' : '',
-            })
+            }, item.user_id)
 
             // Enviar via WhatsApp se conectado
             if (connected && sock) {
@@ -545,7 +568,7 @@ async function rotinaEnviosAutomaticos() {
               if (error2 || error3 || !cliente || !contrato) continue
 
               const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-              const mensagem = gerarMensagem(tipo, {
+              const mensagem = await gerarMensagem(tipo, {
                 cliente: cliente.nome,
                 valor,
                 parcela: item.number.toString(),
@@ -554,7 +577,7 @@ async function rotinaEnviosAutomaticos() {
                 dias: d.toString(),
                 chave_pix: await buscarChavePix(item.user_id),
                 empresa: '',
-              })
+              }, item.user_id)
 
               if (connected && sock) {
                 const digits = String(item.client?.telefone || '').replace(/\D/g, '')
@@ -608,7 +631,7 @@ async function rotinaEnviosAutomaticos() {
             if (error2 || error3 || !cliente || !contrato) continue
 
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = gerarMensagem(tipo, {
+            const mensagem = await gerarMensagem(tipo, {
               cliente: cliente.nome,
               valor,
               parcela: item.number.toString(),
@@ -616,7 +639,7 @@ async function rotinaEnviosAutomaticos() {
               vencimento: item.dueDate,
               dias: '',
               empresa: '',
-            })
+            }, item.user_id)
 
             if (connected && sock) {
               const digits = String(item.client?.telefone || '').replace(/\D/g, '')
