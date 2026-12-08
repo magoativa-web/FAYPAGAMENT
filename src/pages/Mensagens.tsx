@@ -21,7 +21,7 @@ const templateSettingById = {
 } as const
 
 export function MensagensPage(): ReactNode {
-  const { db, updateSettings } = useData()
+  const { db, saveSettings } = useData()
   const { push } = useToast()
   const messages = db.settings.customMessages ?? []
   const [draft, setDraft] = useState<CustomMessage>(emptyMessage)
@@ -31,17 +31,25 @@ export function MensagensPage(): ReactNode {
   const startNew = () => { setDraft({ ...emptyMessage }); setEditing(true) }
   const edit = (message: CustomMessage) => { setDraft({ ...message }); setEditing(true) }
   const close = () => { setEditing(false); setDraft(emptyMessage) }
-  const save = () => {
+  const save = async () => {
+    if (busy) return
     if (!draft.title.trim() || !draft.text.trim()) { push('Informe o nome e o texto da mensagem.', 'danger'); return }
-    const saved = draft.id ? draft : { ...draft, id: crypto.randomUUID() }
-    const next = draft.id ? messages.map((item) => item.id === draft.id ? saved : item) : [...messages, saved]
-    const templateKey = templateSettingById[saved.id as keyof typeof templateSettingById]
-    updateSettings({
-      customMessages: next,
-      ...(templateKey ? { templates: { ...db.settings.templates, [templateKey]: saved.text } } : {}),
-    })
-    close()
-    push('Mensagem salva e vinculada aos envios do sistema.', 'success')
+    setBusy(true)
+    try {
+      const saved = draft.id ? draft : { ...draft, id: crypto.randomUUID() }
+      const next = draft.id ? messages.map((item) => item.id === draft.id ? saved : item) : [...messages, saved]
+      const templateKey = templateSettingById[saved.id as keyof typeof templateSettingById]
+      await saveSettings({
+        customMessages: next,
+        ...(templateKey ? { templates: { ...db.settings.templates, [templateKey]: saved.text } } : {}),
+      })
+      close()
+      push('Mensagem salva com sucesso.', 'success')
+    } catch {
+      push('Não foi possível salvar a mensagem. Verifique sua conexão e tente novamente.', 'danger')
+    } finally {
+      setBusy(false)
+    }
   }
   const remove = (id: string) => {
     if (systemMessageIds.has(id)) { push('Este é um modelo padrão do sistema. Você pode editá-lo, mas não excluí-lo.', 'info'); return }
@@ -87,7 +95,7 @@ export function MensagensPage(): ReactNode {
           </Field>
           {draft.image ? <div className="workflow-image-preview"><img src={draft.image} alt="Prévia da imagem" /><Button size="sm" variant="ghost" onClick={() => setDraft(({ image, imageName, ...rest }) => rest)}>Remover imagem</Button></div> : null}
         </div>
-        <footer className="workflow-modal__footer"><Button variant="ghost" onClick={close}>Cancelar</Button><Button icon={<Save size={15} />} disabled={busy} onClick={save}>Salvar mensagem</Button></footer>
+        <footer className="workflow-modal__footer"><Button variant="ghost" onClick={close}>Cancelar</Button><Button icon={<Save size={15} />} loading={busy} disabled={busy} onClick={save}>{busy ? "Salvando..." : "Salvar mensagem"}</Button></footer>
       </section>
     </div> : null}
   </>
