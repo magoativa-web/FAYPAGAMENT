@@ -37,7 +37,6 @@ interface AuthContextValue {
     whatsapp: string,
     password: string,
     nome: string,
-    whatsapp: string,
   ) => Promise<AuthResult>
   resetPassword: (email: string) => Promise<AuthResult>
   updatePassword: (password: string) => Promise<AuthResult>
