@@ -15,6 +15,7 @@ const plans:Plan[] = [
 ]
 const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
 const dateTime = (v:string|null) => v ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(v)) : '—'
+const dateInputValue = (v:string|null) => v ? new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v)) : ''
 
 function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'|'inactive'} {
   const inactiveStatuses=['inactive','inativo','cancelled','canceled','suspended','suspenso','disabled','blocked','bloqueado']
@@ -39,6 +40,8 @@ export function PainelMaster(): ReactNode {
   const [editTarget,setEditTarget]=useState<Subscriber|null>(null)
   const [editNome,setEditNome]=useState('')
   const [editWhatsapp,setEditWhatsapp]=useState('')
+  const [editEmail,setEditEmail]=useState('')
+  const [editExpiryDate,setEditExpiryDate]=useState('')
   const [editPlanMonths,setEditPlanMonths]=useState<number|null>(null)
   const [deleteTarget,setDeleteTarget]=useState<Subscriber|null>(null)
   const [selectedPlan,setSelectedPlan]=useState<number>(1)
@@ -79,29 +82,49 @@ export function PainelMaster(): ReactNode {
   const edit = (row:Subscriber)=>{
     setEditNome(row.nome??'')
     setEditWhatsapp(row.whatsapp??'')
+    setEditEmail(row.email??'')
+    setEditExpiryDate(dateInputValue(row.plan_expires_at??row.trial_ends_at))
     setEditPlanMonths(null)
     setEditTarget(row)
+  }
+  const updateClientDetails = async()=>{
+    if(!supabase||!editTarget)return null
+    const {data,error}=await supabase.functions.invoke('master-update-client',{body:{
+      targetUser:editTarget.id,
+      nome:editNome.trim(),
+      whatsapp:editWhatsapp.trim(),
+      email:editEmail.trim(),
+      expirationDate:editExpiryDate,
+    }})
+    if(error)throw new Error(error.message||'Não foi possível atualizar o cadastro.')
+    if(data?.error)throw new Error(data.error)
+    return data
   }
   const saveEdit = async()=>{
     if(!supabase||!editTarget)return
     setBusy(editTarget.id)
-    const {error}=await supabase.from('profiles').update({nome:editNome.trim(),whatsapp:editWhatsapp.trim()}).eq('id',editTarget.id)
-    setBusy(null)
-    if(error){window.alert(error.message);return}
-    setEditTarget(null)
-    await load()
+    try{
+      await updateClientDetails()
+      setEditTarget(null)
+      await load()
+    }catch(error){
+      window.alert(error instanceof Error?error.message:'Não foi possível salvar os dados do cliente.')
+    }finally{setBusy(null)}
   }
   const saveEditAndRenew = async()=>{
     if(!supabase||!editTarget)return
     if(!editPlanMonths){window.alert('Selecione o período de renovação.');return}
     setBusy(editTarget.id)
-    const profileResult=await supabase.from('profiles').update({nome:editNome.trim(),whatsapp:editWhatsapp.trim()}).eq('id',editTarget.id)
-    if(profileResult.error){setBusy(null);window.alert(profileResult.error.message);return}
-    const renewalResult=await supabase.rpc('master_renew_profile',{target_user:editTarget.id,months_to_add:editPlanMonths})
-    setBusy(null)
-    if(renewalResult.error){window.alert('Os dados do cliente foram salvos, mas a renovação não foi concluída: '+renewalResult.error.message);await load();return}
-    setEditTarget(null)
-    await load()
+    try{
+      await updateClientDetails()
+      const renewalResult=await supabase.rpc('master_renew_profile',{target_user:editTarget.id,months_to_add:editPlanMonths})
+      if(renewalResult.error)throw new Error('Os dados do cliente foram salvos, mas a renovação não foi concluída: '+renewalResult.error.message)
+      setEditTarget(null)
+      await load()
+    }catch(error){
+      window.alert(error instanceof Error?error.message:'Não foi possível salvar os dados do cliente.')
+      await load()
+    }finally{setBusy(null)}
   }
   const renew = async()=>{
     if(!supabase||!renewTarget)return
@@ -171,7 +194,8 @@ export function PainelMaster(): ReactNode {
           <div className="master-edit-grid">
             <label className="master-edit-field"><span>Nome do cliente</span><input value={editNome} onChange={e=>setEditNome(e.target.value)} placeholder="Nome completo"/></label>
             <label className="master-edit-field"><span>WhatsApp com DDD</span><input value={editWhatsapp} onChange={e=>setEditWhatsapp(e.target.value)} placeholder="(00) 00000-0000"/></label>
-            <div className="master-edit-field master-edit-field--readonly"><span>E-mail cadastrado</span><strong>{editTarget.email||'Não informado'}</strong><small>O e-mail de acesso é gerenciado pela autenticação.</small></div>
+            <label className="master-edit-field"><span>E-mail de acesso</span><input type="email" value={editEmail} onChange={e=>setEditEmail(e.target.value)} placeholder="cliente@exemplo.com" required autoComplete="email"/><small>Atualiza também o e-mail usado para entrar na conta.</small></label>
+            <label className="master-edit-field"><span>Data de vencimento</span><input type="date" value={editExpiryDate} onChange={e=>setEditExpiryDate(e.target.value)}/><small>O vencimento será definido para 23h59 (horário de Brasília). Deixe em branco para manter a data atual.</small></label>
           </div>
           <div className="master-edit-details">
             <div><span>Identificador do cadastro</span><strong>{editTarget.id}</strong></div>
