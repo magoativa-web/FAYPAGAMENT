@@ -63,8 +63,8 @@ function normalizeDb(parsed: Partial<Db>): Db {
           !(fallback.settings.customMessages ?? []).some((defaultMessage) => defaultMessage.id === savedMessage.id),
         ),
       ],
-      // Regras antigas são substituídas pelas três regras compatíveis com os novos modelos.
-      automations: fallback.settings.automations ?? [],
+      // Preserva exatamente as automações salvas pelo usuário; usa o seed apenas em contas sem esse campo.
+      automations: parsed.settings?.automations ?? fallback.settings.automations ?? [],
     },
     whatsapp: { ...fallback.whatsapp, ...(parsed.whatsapp ?? {}) },
   } as Db
