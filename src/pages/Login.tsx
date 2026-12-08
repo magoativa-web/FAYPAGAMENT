@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 
 export function Login(): ReactNode {
-  const { login, loginWithProvider, resetPassword } = useAuth()
+  const { login, loginWithProvider } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
   const [whatsapp, setWhatsapp] = useState('')
@@ -28,10 +28,6 @@ export function Login(): ReactNode {
   const [busy, setBusy] = useState(false)
   const [socialBusy, setSocialBusy] = useState<'google' | 'apple' | null>(null)
   const [error, setError] = useState('')
-  const [forgotOpen, setForgotOpen] = useState(false)
-  const [forgotEmail, setForgotEmail] = useState('')
-  const [forgotBusy, setForgotBusy] = useState(false)
-  const [forgotSent, setForgotSent] = useState(false)
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -59,24 +55,6 @@ export function Login(): ReactNode {
       setError(result.error)
       setSocialBusy(null)
     }
-  }
-
-  const handleForgot = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!forgotEmail.trim()) {
-      setError('Informe seu e-mail para redefinir a senha.')
-      return
-    }
-    setForgotBusy(true)
-    setError('')
-    const result = await resetPassword(forgotEmail.trim())
-    setForgotBusy(false)
-    if (result.error) {
-      setError(result.error)
-      return
-    }
-    setForgotSent(true)
-    setForgotOpen(false)
   }
 
   return (
@@ -239,107 +217,3 @@ export function Login(): ReactNode {
   )
 }
 
-function ModalForgot({
-  open,
-  onClose,
-  email,
-  setEmail,
-  busy,
-  sent,
-  onSend,
-  onSent,
-}: {
-  open: boolean
-  onClose: () => void
-  email: string
-  setEmail: (value: string) => void
-  busy: boolean
-  sent: boolean
-  onSend: (event: FormEvent) => void
-  onSent: () => void
-}): ReactNode {
-  if (!open && !sent) return null
-  return (
-    <Modal
-      open={open || sent}
-      onClose={onClose}
-      title={sent ? 'E-mail enviado' : 'Redefinir senha'}
-      description={
-        sent
-          ? 'Verifique sua caixa de entrada e clique no link para criar uma nova senha.'
-          : 'A recuperação por e-mail está desativada. Entre em contato com o administrador para redefinir sua senha.'
-      }
-      size="md"
-    >
-      {!sent ? (
-        <form onSubmit={onSend} className="form-grid">
-          <Field label="E-mail" required htmlFor="forgot-email">
-            <Input
-              id="forgot-email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="seu@email.com"
-            />
-          </Field>
-          {busy ? (
-            <Button type="submit" block disabled>Aguarde...</Button>
-          ) : (
-            <Button type="submit" block>Enviar instruções</Button>
-          )}
-        </form>
-      ) : (
-        <div className="forgot-success">
-          <CheckCircle2 size={28} className="success-icon" />
-          <p>
-            Enviamos um e-mail de verificação. Clique no botão <strong>Verificar site</strong> dentro do e-mail.
-          </p>
-          <Button variant="ghost" block onClick={onSent}>
-            Fechar
-          </Button>
-        </div>
-      )}
-    </Modal>
-  )
-}
-
-function Modal({
-  open,
-  onClose,
-  title,
-  description,
-  size,
-  children,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  description?: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
-  children: ReactNode
-}): ReactNode {
-  if (!open) return null
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <div
-        className={`modal modal--${size}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title}
-      >
-        <header className="modal__header">
-          <div className="modal__title-wrap">
-            <h2 id={title}>{title}</h2>
-            {description ? <p>{description}</p> : null}
-          </div>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Fechar">
-            <span className="close-x">×</span>
-          </button>
-        </header>
-        <div className="modal__body">{children}</div>
-      </div>
-    </div>
-  )
-}
