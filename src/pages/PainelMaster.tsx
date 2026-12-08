@@ -4,7 +4,7 @@ import { Button, Card, CardHeading, PageTitle, StatCard } from '../components/ui
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 
-type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:string|null; created_at:string; plan_status:string; trial_ends_at:string|null; plan_expires_at:string|null; is_master:boolean }
+type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:string|null; created_at:string; plan_status:string; trial_started_at:string|null; trial_ends_at:string|null; plan_expires_at:string|null; is_master:boolean }
 type Plan = { months:number; name:string; price:string; term:string }
 
 const plans:Plan[] = [
@@ -13,7 +13,7 @@ const plans:Plan[] = [
   {months:6,name:'Semestral',price:'R$ 190,00',term:'6 meses'},
   {months:12,name:'Anual',price:'R$ 320,00',term:'12 meses'},
 ]
-const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
+const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'\nconst dateTime = (v:string|null) => v ? new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '—'
 
 function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'|'inactive'} {
   const inactiveStatuses=['inactive','inativo','cancelled','canceled','suspended','suspenso','disabled','blocked','bloqueado']
@@ -34,7 +34,7 @@ export function PainelMaster(): ReactNode {
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState<string|null>(null)
-  const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)
+  const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)\n  const [editTarget,setEditTarget]=useState<Subscriber|null>(null)\n  const [editNome,setEditNome]=useState('')\n  const [editWhatsapp,setEditWhatsapp]=useState('')\n  const [editPlanMonths,setEditPlanMonths]=useState<number>(1)
   const [deleteTarget,setDeleteTarget]=useState<Subscriber|null>(null)
   const [selectedPlan,setSelectedPlan]=useState<number>(1)
   const OFFICIAL_SITE_URL = 'https://faypagament.site'
@@ -55,7 +55,7 @@ export function PainelMaster(): ReactNode {
   const load=useCallback(async(silent=false)=>{
     if(!supabase){setError('Banco de dados indisponível.');if(!silent)setLoading(false);return}
     if(!silent){setLoading(true);setError('')}
-    const {data,error}=await supabase.from('profiles').select('id,nome,email,whatsapp,created_at,plan_status,trial_ends_at,plan_expires_at,is_master').eq('is_master',false).order('created_at',{ascending:false})
+    const {data,error}=await supabase.from('profiles').select('id,nome,email,whatsapp,created_at,plan_status,trial_started_at,trial_ends_at,plan_expires_at,is_master').eq('is_master',false).order('created_at',{ascending:false})
     if(error)setError(error.message);else setRows((data??[]) as Subscriber[])
     if(!silent)setLoading(false)
   },[])
@@ -71,14 +71,31 @@ export function PainelMaster(): ReactNode {
   },[load])
 
   const copy = async () => {try { await navigator.clipboard.writeText(link);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}catch{setCopied(false)}}
-  const edit = async(row:Subscriber)=>{
-    const nome=window.prompt('Nome do cliente:',row.nome??'');if(nome===null)return
-    const whatsapp=window.prompt('WhatsApp com DDD:',row.whatsapp??'');if(whatsapp===null)return
-    if(!supabase)return
-    setBusy(row.id)
-    const {error}=await supabase.from('profiles').update({nome,whatsapp}).eq('id',row.id)
+  const edit = (row:Subscriber)=>{
+    setEditNome(row.nome??'')
+    setEditWhatsapp(row.whatsapp??'')
+    setEditPlanMonths(1)
+    setEditTarget(row)
+  }
+  const saveEdit = async()=>{
+    if(!supabase||!editTarget)return
+    setBusy(editTarget.id)
+    const {error}=await supabase.from('profiles').update({nome:editNome.trim(),whatsapp:editWhatsapp.trim()}).eq('id',editTarget.id)
     setBusy(null)
-    if(error)window.alert(error.message);else await load()
+    if(error){window.alert(error.message);return}
+    setEditTarget(null)
+    await load()
+  }
+  const saveEditAndRenew = async()=>{
+    if(!supabase||!editTarget)return
+    setBusy(editTarget.id)
+    const profileResult=await supabase.from('profiles').update({nome:editNome.trim(),whatsapp:editWhatsapp.trim()}).eq('id',editTarget.id)
+    if(profileResult.error){setBusy(null);window.alert(profileResult.error.message);return}
+    const renewalResult=await supabase.rpc('master_renew_profile',{target_user:editTarget.id,months_to_add:editPlanMonths})
+    setBusy(null)
+    if(renewalResult.error){window.alert('Os dados do cliente foram salvos, mas a renovação não foi concluída: '+renewalResult.error.message);await load();return}
+    setEditTarget(null)
+    await load()
   }
   const renew = async()=>{
     if(!supabase||!renewTarget)return
@@ -141,6 +158,31 @@ export function PainelMaster(): ReactNode {
       <div className="master-table-footer"><Button variant="secondary" size="sm" onClick={()=>void load()}>Atualizar lista</Button></div>
     </Card>
 
+    {editTarget&&<div className="modal-backdrop master-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&busy!==editTarget.id)setEditTarget(null)}}>
+      <section className="modal master-action-modal master-edit-modal" role="dialog" aria-modal="true" aria-labelledby="master-edit-title">
+        <header className="modal__header"><div><h2 id="master-edit-title">Editar cliente e assinatura</h2><p>{editTarget.email||'Cadastro sem e-mail informado'}</p></div><button type="button" className="modal__close" aria-label="Fechar" disabled={busy===editTarget.id} onClick={()=>setEditTarget(null)}><X size={20}/></button></header>
+        <div className="modal__body">
+          <div className="master-edit-grid">
+            <label className="master-edit-field"><span>Nome do cliente</span><input value={editNome} onChange={e=>setEditNome(e.target.value)} placeholder="Nome completo"/></label>
+            <label className="master-edit-field"><span>WhatsApp com DDD</span><input value={editWhatsapp} onChange={e=>setEditWhatsapp(e.target.value)} placeholder="(00) 00000-0000"/></label>
+            <div className="master-edit-field master-edit-field--readonly"><span>E-mail cadastrado</span><strong>{editTarget.email||'Não informado'}</strong><small>O e-mail de acesso é gerenciado pela autenticação.</small></div>
+          </div>
+          <div className="master-edit-details">
+            <div><span>Data de cadastro</span><strong>{dateTime(editTarget.created_at)}</strong></div>
+            <div><span>Início do teste</span><strong>{dateTime(editTarget.trial_started_at)}</strong></div>
+            <div><span>Vencimento atual</span><strong>{dateTime(editTarget.plan_expires_at??editTarget.trial_ends_at)}</strong></div>
+            <div><span>Status da assinatura</span><strong>{subscriberStatus(editTarget).label}</strong></div>
+          </div>
+          <div className="master-edit-renew">
+            <div><strong>Renovar plano</strong><small>O novo vencimento será calculado pelo período selecionado e encerrará às 23h59.</small></div>
+            <div className="master-plan-options">{plans.map(plan=><button type="button" key={plan.months} className={`master-plan-option ${editPlanMonths===plan.months?'is-selected':''}`} onClick={()=>setEditPlanMonths(plan.months)}>
+              <span className="master-plan-radio">{editPlanMonths===plan.months?'✓':''}</span><span><strong>{plan.name}</strong><small>{plan.term}</small></span><b>{plan.price}</b>
+            </button>)}</div>
+          </div>
+        </div>
+        <footer className="modal__footer"><Button variant="secondary" onClick={()=>setEditTarget(null)} disabled={busy===editTarget.id}>Cancelar</Button><Button variant="secondary" onClick={()=>void saveEdit()} disabled={busy===editTarget.id}>{busy===editTarget.id?'Salvando...':'Salvar dados'}</Button><Button onClick={()=>void saveEditAndRenew()} disabled={busy===editTarget.id}>{busy===editTarget.id?'Processando...':'Salvar e renovar'}</Button></footer>
+      </section>
+    </div>}
     {renewTarget&&<div className="modal-backdrop master-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setRenewTarget(null)}}>
       <section className="modal master-action-modal" role="dialog" aria-modal="true" aria-labelledby="master-renew-title">
         <header className="modal__header"><div><h2 id="master-renew-title">Renovar assinatura</h2><p>Cliente: {renewTarget.nome||renewTarget.email}</p></div><button type="button" className="modal__close" aria-label="Fechar" onClick={()=>setRenewTarget(null)}><X size={20}/></button></header>
