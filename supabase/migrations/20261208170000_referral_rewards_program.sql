@@ -11,6 +11,11 @@ create table if not exists public.referral_rewards (
   constraint referral_rewards_not_self check (referrer_user_id <> referred_user_id)
 );
 
+
+create unique index if not exists profiles_referral_code_unique_idx
+  on public.profiles (referral_code)
+  where referral_code is not null;
+
 create index if not exists referral_rewards_referrer_created_idx
   on public.referral_rewards (referrer_user_id, created_at desc);
 
