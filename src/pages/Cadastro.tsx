@@ -41,7 +41,6 @@ export function Cadastro(): ReactNode {
     }
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   const whatsappRegex = /^\d{10,11}$/
 
   const handleSubmit = async (event: FormEvent) => {
