@@ -115,7 +115,7 @@ export function Cadastro(): ReactNode {
               <CheckCircle2 size={40} className="success-icon" />
               <h2>Cadastro realizado!</h2>
               <p>
-                Enviamos um e-mail de verificação. Clique no botão <strong>Verificar site</strong> dentro do e-mail.
+                Sua conta foi criada com sucesso. Você já pode acessar a FayPagament com seu e-mail e senha.
               </p>
               <div className="cadastro-notification-prompt">
                 <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
@@ -138,7 +138,7 @@ export function Cadastro(): ReactNode {
                   <button type="button" className="cadastro-notification-skip" onClick={() => setNotificationStatus('skipped')}>Agora não</button>
                 ) : null}
               </div>
-              <Button block size="lg" onClick={() => navigate('/login', { replace: true })}>
+              <Button block size="lg" onClick={() => navigate('/', { replace: true })}>
                 Entrar
               </Button>
             </div>
