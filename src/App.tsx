@@ -14,7 +14,7 @@ import { WhatsAppPage } from './pages/WhatsApp'
 import { MensagensPage } from './pages/Mensagens'
 import { AutomacoesPage } from './pages/Automacoes'
 import { Configuracoes } from './pages/Configuracoes'
-import { MeuPlano } from './pages/MeuPlano'
+import { MeuPlano } from './pages/MeuPlano'\nimport { IndiqueEGanhe } from './pages/IndiqueEGanhe'
 import { PainelMaster } from './pages/PainelMaster'
 import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
@@ -139,7 +139,7 @@ function App() {
           <Route path="/mensagens" element={<MensagensPage />} />
           <Route path="/automacoes" element={<AutomacoesPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
-          <Route path="/meu-plano" element={<MeuPlano />} />
+          <Route path="/meu-plano" element={<MeuPlano />} />\n          <Route path="/indique-e-ganhe" element={<IndiqueEGanhe />} />
           <Route path="/painel-master" element={<ProtectedRoute><MasterOnly><PainelMaster /></MasterOnly></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
