@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, LogOut, Menu, MessageCircle, Moon, Settings, Sun } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, MessageCircle, Moon, Phone, Settings, Sun } from 'lucide-react'
 import { Avatar, IconButton } from './ui'
 import { ConfirmDialog } from './Modal'
 import { useData } from '../store/DataContext'
@@ -107,7 +107,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
               className={`topbar__whatsapp topbar__whatsapp--${whatsappState}`}
               onClick={() => navigate('/whatsapp')}
             >
-              <MessageCircle size={18} />
+              <span className="topbar__whatsapp-icon"><MessageCircle size={19} /><Phone size={9} /></span>
               <span className="topbar__whatsapp-dot" aria-hidden="true" />
             </IconButton>
             <IconButton
