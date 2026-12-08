@@ -304,7 +304,8 @@ async function gerarMensagem(tipo, vars, usuarioId) {
       console.error('[cron] não foi possível carregar o modelo personalizado:', error?.message || error)
     }
   }
-  return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
+  const fallbackKey = { antecipado: 'reminder', vencimento: 'dueToday', atrasado: 'overdue' }[tipo]
+  return fallbackKey && TEMPLATES[fallbackKey] ? TEMPLATES[fallbackKey](vars) : ''
 }
 
 // ---------- Função startSocket: inicializa a sessão Baileys ----------
