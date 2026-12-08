@@ -12,21 +12,18 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
-import { GoogleIcon } from '../components/icons/GoogleIcon'
-import { AppleIcon } from '../components/icons/AppleIcon'
 import { Button, Field, Input } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 
 export function Login(): ReactNode {
-  const { login, loginWithProvider } = useAuth()
+  const { login } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
   const [whatsapp, setWhatsapp] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [socialBusy, setSocialBusy] = useState<'google' | 'apple' | null>(null)
   const [error, setError] = useState('')
 
   const handleSubmit = async (event: FormEvent) => {
@@ -45,16 +42,6 @@ export function Login(): ReactNode {
     }
     push('Bem-vindo de volta!', 'success')
     navigate('/', { replace: true })
-  }
-
-  const handleSocialLogin = async (provider: 'google' | 'apple') => {
-    setSocialBusy(provider)
-    setError('')
-    const result = await loginWithProvider(provider)
-    if (result.error) {
-      setError(result.error)
-      setSocialBusy(null)
-    }
   }
 
   return (
@@ -169,32 +156,6 @@ export function Login(): ReactNode {
               {busy ? 'Aguarde...' : 'Entrar no painel'}
             </Button>
 
-            <div className="login-divider">
-              <span>ou entre com sua conta cadastrada</span>
-            </div>
-
-            <Button
-              type="button"
-              block
-              variant="secondary"
-              size="lg"
-              disabled={busy || socialBusy !== null}
-              onClick={() => handleSocialLogin('google')}
-              icon={<GoogleIcon size={20} />}
-            >
-              {socialBusy === 'google' ? 'Conectando ao Google...' : 'Continuar com Google'}
-            </Button>
-            <Button
-              type="button"
-              block
-              variant="secondary"
-              size="lg"
-              disabled={busy || socialBusy !== null}
-              onClick={() => handleSocialLogin('apple')}
-              icon={<AppleIcon size={20} />}
-            >
-              {socialBusy === 'apple' ? 'Conectando à Apple...' : 'Continuar com Apple'}
-            </Button>
           </form>
 
           <div className="login-divider">
