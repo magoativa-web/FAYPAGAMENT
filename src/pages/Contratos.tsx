@@ -220,7 +220,7 @@ export function Contratos(): ReactNode {
 
   const contractMessageFor = (contract: Contract, clientName: string, installmentAmount: number) => {
     const template = db.settings.customMessages?.find((item) => item.id === 'msg-contract-receipt')?.text
-      ?? 'Olá, {cliente}!\\n\\nSeu novo contrato foi cadastrado. Contrato: {contrato}\\nValor emprestado: {valor_emprestado}\\nJuros: {juros}% {modo_juros}\\nTotal: {valor_total}\\nParcelas: {quantidade_parcelas}x de {valor_parcela}\\nFrequência: {frequencia}\\nPrimeiro vencimento: {vencimento}\\nMulta: {multa}%\\nJuros de mora: {juros_mora}% ao dia\\n{empresa}'
+      ?? 'Olá, {cliente}!\n\nSeu novo contrato foi cadastrado. Contrato: {contrato}\nValor emprestado: {valor_emprestado}\nJuros: {juros}% {modo_juros}\nTotal: {valor_total}\nParcelas: {quantidade_parcelas}x de {valor_parcela}\nFrequência: {frequencia}\nPrimeiro vencimento: {vencimento}\nMulta: {multa}%\nJuros de mora: {juros_mora}% ao dia\n{empresa}'
     return fillTemplate(template, {
       cliente: clientName.split(' ')[0] ?? clientName,
       cliente_completo: clientName,
