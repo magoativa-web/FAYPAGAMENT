@@ -2655,3 +2655,49 @@ svg { flex: none; }
   .master-edit-modal .modal__footer { align-items:stretch; }
   .master-edit-modal .modal__footer > button { flex:1 1 100%; }
 }
+
+
+/* Contato de suporte na página Meu Plano */
+.plan-support {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 17px 19px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: linear-gradient(110deg, var(--surface-2), var(--surface));
+}
+.plan-support__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  color: var(--emerald-bright);
+  background: var(--emerald-soft);
+}
+.plan-support__content { flex: 1; min-width: 0; }
+.plan-support__content strong { display: block; color: var(--text-primary); font-size: 12.5px; font-weight: 750; }
+.plan-support__content p { margin-top: 3px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.plan-support__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 10px;
+  color: #05291d;
+  background: #25d366;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: filter .18s ease, transform .18s ease;
+}
+.plan-support__button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+@media (max-width: 560px) {
+  .plan-support { align-items: flex-start; flex-wrap: wrap; padding: 14px; }
+  .plan-support__content { flex: 1 1 calc(100% - 58px); }
+  .plan-support__button { width: 100%; }
+}
