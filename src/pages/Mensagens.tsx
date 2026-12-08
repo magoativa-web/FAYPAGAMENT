@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ImagePlus, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Textarea } from '../components/ui'
 import { useData } from '../store/DataContext'
@@ -27,6 +27,7 @@ export function MensagensPage(): ReactNode {
   const [draft, setDraft] = useState<CustomMessage>(emptyMessage)
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
+  const messageTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   const startNew = () => { setDraft({ ...emptyMessage }); setEditing(true) }
   const edit = (message: CustomMessage) => { setDraft({ ...message }); setEditing(true) }
@@ -88,8 +89,21 @@ export function MensagensPage(): ReactNode {
         <header className="workflow-modal__header"><div><span className="eyebrow">Biblioteca WhatsApp</span><h2 id="message-modal-title">{draft.id ? 'Editar mensagem' : 'Nova mensagem'}</h2><p>Defina o nome, o conteúdo e uma imagem opcional.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
         <div className="workflow-modal__body">
           <Field label="Nome do modelo"><Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Ex.: Lembrete de pagamento" /></Field>
-          <Field label="Texto da mensagem"><Textarea rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="Escreva a mensagem que será enviada..." /></Field>
-          <div className="template-vars">{['{cliente}', '{cliente_completo}', '{valor}', '{valor_original}', '{valor_emprestado}', '{valor_total}', '{valor_parcela}', '{valor_pendente}', '{valor_recebido}', '{valor_contratado}', '{prazo}', '{vencimento}', '{dias}', '{dias_atraso}', '{parcela}', '{contrato}', '{quantidade_parcelas}', '{total_parcelas}', '{parcelas_pagas}', '{juros}', '{modo_juros}', '{multa}', '{juros_mora}', '{frequencia}', '{chave_pix}', '{empresa}'].map((variable) => <button key={variable} type="button" onClick={() => setDraft((current) => ({ ...current, text: current.text + variable }))}>{variable}</button>)}</div>
+          <Field label="Texto da mensagem"><Textarea ref={messageTextareaRef} rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="Escreva a mensagem que será enviada..." /></Field>
+          <div className="template-vars">{['{cliente}', '{cliente_completo}', '{valor}', '{valor_original}', '{valor_emprestado}', '{valor_total}', '{valor_parcela}', '{valor_pendente}', '{valor_recebido}', '{valor_contratado}', '{prazo}', '{vencimento}', '{dias}', '{dias_atraso}', '{parcela}', '{contrato}', '{quantidade_parcelas}', '{total_parcelas}', '{parcelas_pagas}', '{juros}', '{modo_juros}', '{multa}', '{juros_mora}', '{frequencia}', '{chave_pix}', '{empresa}'].map((variable) => <button key={variable} type="button" onClick={() => {
+            const textarea = messageTextareaRef.current
+            const start = textarea?.selectionStart ?? draft.text.length
+            const end = textarea?.selectionEnd ?? start
+            const nextText = draft.text.slice(0, start) + variable + draft.text.slice(end)
+            const nextCursor = start + variable.length
+            setDraft((current) => ({ ...current, text: nextText }))
+            requestAnimationFrame(() => {
+              const input = messageTextareaRef.current
+              if (!input) return
+              input.focus()
+              input.setSelectionRange(nextCursor, nextCursor)
+            })
+          }}>{variable}</button>)}</div>
           <Field label="Imagem opcional" hint="PNG, JPG ou WEBP. Tamanho máximo de 1,5 MB.">
             <label className="btn btn--secondary btn--sm workflow-upload"><ImagePlus size={15} /> Anexar imagem<input type="file" accept="image/*" hidden onChange={(event) => upload(event.target.files?.[0])} /></label>
           </Field>
