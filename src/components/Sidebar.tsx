@@ -9,7 +9,7 @@ import { Logo } from './Logo'
 import { IconButton } from './ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
-import { MAIN_NAV, WHATSAPP_NAV, MESSAGES_NAV, AUTOMATIONS_NAV, PLAN_NAV, MASTER_NAV, CONFIG_NAV } from '../data/navigation'
+import { MAIN_NAV, WHATSAPP_NAV, MESSAGES_NAV, AUTOMATIONS_NAV, PLAN_NAV, REFERRAL_NAV, MASTER_NAV, CONFIG_NAV } from '../data/navigation'
 import { classNames } from '../lib/format'
 import { installmentStatus } from '../lib/loan'
 
@@ -94,6 +94,17 @@ export function Sidebar({
           >
             <PLAN_NAV.icon size={18} strokeWidth={1.9} />
             <span>{PLAN_NAV.label}</span>
+          </NavLink>
+
+          <NavLink
+            key={REFERRAL_NAV.to}
+            to={REFERRAL_NAV.to}
+            className={({ isActive }) => classNames(navClass({ isActive }), 'nav-item--referral')}
+            onClick={onNavigate}
+            title={REFERRAL_NAV.label}
+          >
+            <REFERRAL_NAV.icon size={18} strokeWidth={2} />
+            <span>{REFERRAL_NAV.label}</span>
           </NavLink>
 
           {isMaster ? <NavLink key={MASTER_NAV.to} to={MASTER_NAV.to} className={navClass} title={MASTER_NAV.label} onClick={onNavigate}><MASTER_NAV.icon size={18} strokeWidth={1.9} /><span>{MASTER_NAV.label}</span></NavLink> : null}
