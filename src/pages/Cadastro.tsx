@@ -43,7 +43,7 @@ export function Cadastro(): ReactNode {
 
   const validDdds = new Set(['11','12','13','14','15','16','17','18','19','21','22','24','27','28','31','32','33','34','35','37','38','41','42','43','44','45','46','47','48','49','51','53','54','55','61','62','63','64','65','66','67','68','69','71','73','74','75','77','79','81','87','82','83','84','85','88','86','89','91','93','94','92','97','95','96','98','99'])
   const isValidWhatsApp = (value: string) => {
-    const digits = value.replace(/\\D/g, '')
+    const digits = value.replace(/\D/g, '')
     return (digits.length === 10 || digits.length === 11) && validDdds.has(digits.slice(0, 2)) && !/^([0-9])\\1+$/.test(digits)
   }
 
@@ -51,7 +51,7 @@ export function Cadastro(): ReactNode {
     event.preventDefault()
     setError('')
 
-    const nameParts = nome.trim().split(/\\s+/).filter(Boolean)
+    const nameParts = nome.trim().split(/\s+/).filter(Boolean)
     if (nameParts.length < 2) {
       setError('Informe seu nome e sobrenome.')
       return
