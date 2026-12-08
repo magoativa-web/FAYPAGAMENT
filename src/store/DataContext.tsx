@@ -57,9 +57,7 @@ function normalizeDb(parsed: Partial<Db>): Db {
         ...(fallback.settings.customMessages ?? []).map((defaultMessage) => {
           const savedMessage = parsed.settings?.customMessages?.find((message) => message.id === defaultMessage.id)
           if (!savedMessage) return defaultMessage
-          return savedMessage.text.includes('{chave_pix}')
-            ? savedMessage
-            : { ...savedMessage, text: `${savedMessage.text.trim()}\n\nChave Pix: {chave_pix}` }
+          return savedMessage
         }),
         ...(parsed.settings?.customMessages ?? []).filter((savedMessage) =>
           !(fallback.settings.customMessages ?? []).some((defaultMessage) => defaultMessage.id === savedMessage.id),
@@ -135,6 +133,7 @@ interface DataContextValue {
   markNotificationRead: (id: string) => void
   markAllNotificationsRead: () => void
   updateSettings: (patch: Partial<Settings>) => void
+  saveSettings: (patch: Partial<Settings>) => Promise<void>
   connectWhatsApp: (number?: string) => void
   disconnectWhatsApp: () => void
   saveSubClient: (input: NewSubClient) => SubClient
@@ -768,6 +767,26 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       setDb((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
     }
 
+    const saveSettings = async (patch: Partial<Settings>): Promise<void> => {
+      const nextDb = { ...db, settings: { ...db.settings, ...patch } }
+      setDb(nextDb)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))
+      } catch {
+        // A persistência remota ainda pode concluir mesmo se o cache local estiver indisponível.
+      }
+      if (!supabase || !userId || !remoteReady) return
+      const { error } = await supabase.from('user_data').upsert(
+        { user_id: userId, data: nextDb, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      )
+      if (error) {
+        setRemoteFailed(true)
+        throw error
+      }
+      setRemoteFailed(false)
+    }
+
     const connectWhatsApp = (number = db.settings.phone): void => {
       setDb((prev) => ({
         ...prev,
@@ -851,6 +870,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       markNotificationRead,
       markAllNotificationsRead,
       updateSettings,
+      saveSettings,
       connectWhatsApp,
       disconnectWhatsApp,
       saveSubClient,
