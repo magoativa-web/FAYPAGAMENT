@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   LockKeyhole,
-  Mail,
+  Phone,
   ShieldCheck,
   AlertCircle,
   Eye,
@@ -22,7 +22,7 @@ export function Login(): ReactNode {
   const { login, loginWithProvider, resetPassword } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -35,13 +35,13 @@ export function Login(): ReactNode {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!email.trim() || !password.trim()) {
-      setError('Informe seu e-mail e sua senha para continuar.')
+    if (!whatsapp.trim() || !password.trim()) {
+      setError('Informe seu WhatsApp e sua senha para continuar.')
       return
     }
     setBusy(true)
     setError('')
-    const result = await login(email.trim(), password)
+    const result = await login(whatsapp.replace(/\D/g, ''), password)
     setBusy(false)
     if (result.error) {
       setError(result.error)
@@ -143,16 +143,16 @@ export function Login(): ReactNode {
           <p className="login-subtitle">Acesse seu painel e continue de onde parou.</p>
 
           <form onSubmit={handleSubmit} className="login-form">
-            <Field label="E-mail" htmlFor="login-email">
+            <Field label="WhatsApp" htmlFor="login-whatsapp">
               <div className="input-with-icon">
-                <Mail size={17} />
+                <Phone size={17} />
                 <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="seu@email.com"
+                  id="login-whatsapp"
+                  type="tel"
+                  autoComplete="tel"
+                  value={whatsapp}
+                  onChange={(event) => setWhatsapp(event.target.value)}
+                  placeholder="DDD + número"
                 />
               </div>
             </Field>
@@ -284,7 +284,7 @@ function ModalForgot({
       description={
         sent
           ? 'Verifique sua caixa de entrada e clique no link para criar uma nova senha.'
-          : 'Informe o e-mail cadastrado para receber instruções de redefinição.'
+          : 'A recuperação por e-mail está desativada. Entre em contato com o administrador para redefinir sua senha.'
       }
       size="md"
     >
