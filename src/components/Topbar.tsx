@@ -10,7 +10,7 @@ import { classNames } from '../lib/format'
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const { db, updateSettings } = useData()
-  const { logout, userEmail } = useAuth()
+  const { logout, userName, user, userEmail } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
@@ -18,6 +18,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const profileRef = useRef<HTMLDivElement>(null)
 
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Dashboard'
+  const displayName = userName?.trim() || String(user?.user_metadata?.nome ?? '').trim() || db.settings.ownerName?.trim() || 'Conta'
   const isDark = db.settings.theme === 'dark'
   const unread = db.notifications.filter((item) => !item.read).length
 
@@ -93,9 +94,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
               }}
               aria-expanded={profileOpen}
             >
-              <Avatar name={db.settings.ownerName || db.settings.companyName || userEmail || 'Conta'} image={db.settings.profileImage} size="sm" />
+              <Avatar name={displayName} image={db.settings.profileImage} size="sm" />
               <span className="profile-btn__text">
-                <strong>{userEmail ?? 'Conta'}</strong>
+                <strong>{displayName}</strong>
               </span>
               <ChevronDown size={14} className="profile-btn__chevron" />
             </button>
