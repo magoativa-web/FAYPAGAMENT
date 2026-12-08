@@ -21,6 +21,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [themeSaving, setThemeSaving] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
+  const themeLock = useRef(false)
 
   const pageTitle = PAGE_TITLES[location.pathname] ?? 'Dashboard'
   const displayName = userName?.trim() || String(user?.user_metadata?.nome ?? '').trim() || db.settings.ownerName?.trim() || 'Conta'
@@ -62,13 +63,15 @@ export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   }, [profileOpen])
 
   const toggleTheme = async () => {
-    if (themeSaving) return
+    if (themeLock.current) return
+    themeLock.current = true
     setThemeSaving(true)
     try {
       await saveSettings({ theme: isDark ? 'light' : 'dark' })
     } catch {
-      push('Não foi possível sincronizar o tema. A preferência ficou aplicada neste dispositivo.', 'warning')
+      push('Não foi possível sincronizar o tema. A preferência ficou aplicada neste dispositivo.', 'info')
     } finally {
+      themeLock.current = false
       setThemeSaving(false)
     }
   }
