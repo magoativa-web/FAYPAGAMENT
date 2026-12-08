@@ -13,7 +13,8 @@ const plans:Plan[] = [
   {months:6,name:'Semestral',price:'R$ 190,00',term:'6 meses'},
   {months:12,name:'Anual',price:'R$ 320,00',term:'12 meses'},
 ]
-const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'\nconst dateTime = (v:string|null) => v ? new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '—'
+const date = (v:string|null) => v ? new Date(v).toLocaleDateString('pt-BR') : '—'
+const dateTime = (v:string|null) => v ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(v)) : '—'
 
 function subscriberStatus(row:Subscriber):{label:string; tone:'active'|'attention'|'expired'|'inactive'} {
   const inactiveStatuses=['inactive','inativo','cancelled','canceled','suspended','suspenso','disabled','blocked','bloqueado']
@@ -34,7 +35,11 @@ export function PainelMaster(): ReactNode {
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState<string|null>(null)
-  const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)\n  const [editTarget,setEditTarget]=useState<Subscriber|null>(null)\n  const [editNome,setEditNome]=useState('')\n  const [editWhatsapp,setEditWhatsapp]=useState('')\n  const [editPlanMonths,setEditPlanMonths]=useState<number>(1)
+  const [renewTarget,setRenewTarget]=useState<Subscriber|null>(null)
+  const [editTarget,setEditTarget]=useState<Subscriber|null>(null)
+  const [editNome,setEditNome]=useState('')
+  const [editWhatsapp,setEditWhatsapp]=useState('')
+  const [editPlanMonths,setEditPlanMonths]=useState<number|null>(null)
   const [deleteTarget,setDeleteTarget]=useState<Subscriber|null>(null)
   const [selectedPlan,setSelectedPlan]=useState<number>(1)
   const OFFICIAL_SITE_URL = 'https://faypagament.site'
@@ -74,7 +79,7 @@ export function PainelMaster(): ReactNode {
   const edit = (row:Subscriber)=>{
     setEditNome(row.nome??'')
     setEditWhatsapp(row.whatsapp??'')
-    setEditPlanMonths(1)
+    setEditPlanMonths(null)
     setEditTarget(row)
   }
   const saveEdit = async()=>{
@@ -88,6 +93,7 @@ export function PainelMaster(): ReactNode {
   }
   const saveEditAndRenew = async()=>{
     if(!supabase||!editTarget)return
+    if(!editPlanMonths){window.alert('Selecione o período de renovação.');return}
     setBusy(editTarget.id)
     const profileResult=await supabase.from('profiles').update({nome:editNome.trim(),whatsapp:editWhatsapp.trim()}).eq('id',editTarget.id)
     if(profileResult.error){setBusy(null);window.alert(profileResult.error.message);return}
@@ -168,9 +174,10 @@ export function PainelMaster(): ReactNode {
             <div className="master-edit-field master-edit-field--readonly"><span>E-mail cadastrado</span><strong>{editTarget.email||'Não informado'}</strong><small>O e-mail de acesso é gerenciado pela autenticação.</small></div>
           </div>
           <div className="master-edit-details">
+            <div><span>Identificador do cadastro</span><strong>{editTarget.id}</strong></div>
             <div><span>Data de cadastro</span><strong>{dateTime(editTarget.created_at)}</strong></div>
             <div><span>Início do teste</span><strong>{dateTime(editTarget.trial_started_at)}</strong></div>
-            <div><span>Vencimento atual</span><strong>{dateTime(editTarget.plan_expires_at??editTarget.trial_ends_at)}</strong></div>
+            <div><span>Vencimento atual (até 23h59)</span><strong>{dateTime(editTarget.plan_expires_at??editTarget.trial_ends_at)}</strong></div>
             <div><span>Status da assinatura</span><strong>{subscriberStatus(editTarget).label}</strong></div>
           </div>
           <div className="master-edit-renew">
@@ -180,7 +187,7 @@ export function PainelMaster(): ReactNode {
             </button>)}</div>
           </div>
         </div>
-        <footer className="modal__footer"><Button variant="secondary" onClick={()=>setEditTarget(null)} disabled={busy===editTarget.id}>Cancelar</Button><Button variant="secondary" onClick={()=>void saveEdit()} disabled={busy===editTarget.id}>{busy===editTarget.id?'Salvando...':'Salvar dados'}</Button><Button onClick={()=>void saveEditAndRenew()} disabled={busy===editTarget.id}>{busy===editTarget.id?'Processando...':'Salvar e renovar'}</Button></footer>
+        <footer className="modal__footer"><Button variant="secondary" onClick={()=>setEditTarget(null)} disabled={busy===editTarget.id}>Cancelar</Button><Button variant="secondary" onClick={()=>void saveEdit()} disabled={busy===editTarget.id}>{busy===editTarget.id?'Salvando...':'Salvar dados'}</Button><Button onClick={()=>void saveEditAndRenew()} disabled={busy===editTarget.id||editPlanMonths===null}>{busy===editTarget.id?'Processando...':'Salvar e renovar'}</Button></footer>
       </section>
     </div>}
     {renewTarget&&<div className="modal-backdrop master-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setRenewTarget(null)}}>
