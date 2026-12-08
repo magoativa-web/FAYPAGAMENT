@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ImagePlus, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
-import { Badge, Button, Card, CardHeading, Field, Input, PageTitle, Textarea } from '../components/ui'
+import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
 import { useData } from '../store/DataContext'
 import { useToast } from '../components/Toast'
 import type { CustomMessage } from '../types'
@@ -89,7 +89,7 @@ export function MensagensPage(): ReactNode {
         <header className="workflow-modal__header"><div><span className="eyebrow">Biblioteca WhatsApp</span><h2 id="message-modal-title">{draft.id ? 'Editar mensagem' : 'Nova mensagem'}</h2><p>Defina o nome, o conteúdo e uma imagem opcional.</p></div><button className="workflow-modal__close" onClick={close} aria-label="Fechar"><X size={19} /></button></header>
         <div className="workflow-modal__body">
           <Field label="Nome do modelo"><Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Ex.: Lembrete de pagamento" /></Field>
-          <Field label="Texto da mensagem"><Textarea ref={messageTextareaRef} rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="Escreva a mensagem que será enviada..." /></Field>
+          <Field label="Texto da mensagem"><textarea ref={messageTextareaRef} className="input textarea" rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="Escreva a mensagem que será enviada..." /></Field>
           <div className="template-vars">{['{cliente}', '{cliente_completo}', '{valor}', '{valor_original}', '{valor_emprestado}', '{valor_total}', '{valor_parcela}', '{valor_pendente}', '{valor_recebido}', '{valor_contratado}', '{prazo}', '{vencimento}', '{dias}', '{dias_atraso}', '{parcela}', '{contrato}', '{quantidade_parcelas}', '{total_parcelas}', '{parcelas_pagas}', '{juros}', '{modo_juros}', '{multa}', '{juros_mora}', '{frequencia}', '{chave_pix}', '{empresa}'].map((variable) => <button key={variable} type="button" onClick={() => {
             const textarea = messageTextareaRef.current
             const start = textarea?.selectionStart ?? draft.text.length
