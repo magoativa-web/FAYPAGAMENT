@@ -51,6 +51,7 @@ import {
 } from '../lib/loan'
 import { brl, classNames, frequencyLabel } from '../lib/format'
 import { addDays, dueDescription, formatDate, todayISO } from '../lib/dates'
+import { fillTemplate } from '../lib/messages'
 
 interface ContractForm {
   clientId: string
@@ -216,6 +217,27 @@ export function Contratos(): ReactNode {
   const count = Number(form.count) || 0
   const periodDays = Math.max(1, Number(form.periodDays) || 1)
   const totals = contractTotals(principal, rate, count, form.frequency, periodDays)
+
+  const contractMessageFor = (contract: Contract, clientName: string, installmentAmount: number) => {
+    const template = db.settings.customMessages?.find((item) => item.id === 'msg-contract-receipt')?.text
+      ?? 'Olá, {cliente}!\\n\\nSeu novo contrato foi cadastrado. Contrato: {contrato}\\nValor emprestado: {valor_emprestado}\\nJuros: {juros}% {modo_juros}\\nTotal: {valor_total}\\nParcelas: {quantidade_parcelas}x de {valor_parcela}\\nFrequência: {frequencia}\\nPrimeiro vencimento: {vencimento}\\nMulta: {multa}%\\nJuros de mora: {juros_mora}% ao dia\\n{empresa}'
+    return fillTemplate(template, {
+      cliente: clientName.split(' ')[0] ?? clientName,
+      cliente_completo: clientName,
+      contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
+      valor_emprestado: brl(contract.principal),
+      juros: String(contract.rate),
+      modo_juros: contract.interestMode === 'total' ? 'total' : 'ao mês',
+      valor_total: brl(contractTotalValue(contract)),
+      quantidade_parcelas: String(contract.installmentsCount),
+      valor_parcela: brl(installmentAmount),
+      frequencia: frequencyLabel(contract.frequency, contract.periodDays),
+      vencimento: formatDate(contract.firstDueDate, 'numeric'),
+      multa: String(contract.finePercent),
+      juros_mora: String(contract.dailyInterest),
+      empresa: db.settings.companyName || 'FayPagament',
+    })
+  }
   const lastDue =
     form.firstDueDate && count > 0
       ? addFrequency(form.firstDueDate, form.frequency, count - 1, periodDays, form.includeSaturday, form.includeSunday)
@@ -260,24 +282,7 @@ export function Contratos(): ReactNode {
     push('Contrato criado com ' + count + ' parcelas de ' + brl(totals.installment) + '.', 'success')
     const client = db.clients.find((item) => item.id === contract.clientId)
     if (client?.phone && whatsapp.available && whatsapp.status.connected) {
-      const automaticMessage = [
-        'Olá, ' + client.name.split(' ')[0] + '! 😊',
-        '',
-        'Seu novo contrato foi cadastrado no FayPagament. Confira os dados:',
-        '',
-        '📄 *Contrato:* ' + contract.id.replace('ct-', 'CT-').toUpperCase(),
-        '💰 *Valor emprestado:* ' + brl(contract.principal),
-        '📈 *Juros:* ' + contract.rate + '% ' + (contract.interestMode === 'total' ? 'total' : 'ao mês'),
-        '💵 *Total do contrato:* ' + brl(contractTotalValue(contract)),
-        '🧾 *Parcelas:* ' + contract.installmentsCount + 'x de ' + brl(totals.installment),
-        '🔁 *Frequência:* ' + frequencyLabel(contract.frequency, contract.periodDays),
-        '📅 *Primeiro vencimento:* ' + formatDate(contract.firstDueDate, 'numeric'),
-        '⚠️ *Multa por atraso:* ' + contract.finePercent + '%',
-        '⏱️ *Juros de mora:* ' + contract.dailyInterest + '% ao dia',
-        '',
-        'Este é o resumo eletrônico dos dados cadastrados. Confira as condições e guarde este comprovante.',
-        '— ' + (db.settings.companyName || 'FayPagament'),
-      ].join('\n')
+      const automaticMessage = contractMessageFor(contract, client.name, totals.installment)
       void whatsapp.sendMessage(client.phone, automaticMessage).then((result) => {
         if (result.ok) push('Recibo do novo contrato enviado automaticamente pelo WhatsApp.', 'success')
         else push('Contrato criado, mas a mensagem não foi enviada: ' + (result.error || 'falha no WhatsApp') + '. Use as opções do recibo.', 'danger')
@@ -291,24 +296,9 @@ export function Contratos(): ReactNode {
 
   const createdContract = enriched.find((item) => item.contract.id === createdContractId) ?? null
   const createdClient = createdContract?.client
-  const contractMessage = createdContract && createdClient ? [
-    'Olá, ' + createdClient.name.split(' ')[0] + '! 😊',
-    '',
-    'Seu novo contrato foi cadastrado no FayPagament. Confira o resumo da operação:',
-    '',
-    '📄 *Contrato:* ' + createdContract.contract.id.replace('ct-', 'CT-').toUpperCase(),
-    '💰 *Valor emprestado:* ' + brl(createdContract.contract.principal),
-    '📈 *Juros do contrato:* ' + createdContract.contract.rate + '% ' + (createdContract.contract.interestMode === 'total' ? 'total' : 'ao mês'),
-    '💵 *Total do contrato:* ' + brl(createdContract.total),
-    '🧾 *Parcelas:* ' + createdContract.contract.installmentsCount + 'x de ' + brl(createdContract.installments[0]?.amount ?? 0),
-    '🔁 *Frequência:* ' + frequencyLabel(createdContract.contract.frequency, createdContract.contract.periodDays),
-    '📅 *Primeiro vencimento:* ' + formatDate(createdContract.contract.firstDueDate, 'numeric'),
-    '⚠️ *Multa por atraso:* ' + createdContract.contract.finePercent + '%',
-    '⏱️ *Juros de mora:* ' + createdContract.contract.dailyInterest + '% ao dia',
-    '',
-    'Este é o resumo eletrônico dos dados cadastrados. Confira as condições e guarde este comprovante.',
-    '— ' + (db.settings.companyName || 'FayPagament'),
-  ].join('\n') : ''
+  const contractMessage = createdContract && createdClient
+    ? contractMessageFor(createdContract.contract, createdClient.name, createdContract.installments[0]?.amount ?? 0)
+    : ''
 
   const copyContractMessage = async () => {
     if (!contractMessage) return
