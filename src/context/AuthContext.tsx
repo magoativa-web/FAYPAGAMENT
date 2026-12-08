@@ -31,10 +31,10 @@ interface AuthContextValue {
   trialEndsAt: string | null
   planExpiresAt: string | null
   referralCode: string | null
-  login: (email: string, password: string) => Promise<AuthResult>
+  login: (identifier: string, password: string) => Promise<AuthResult>
   loginWithProvider: (provider: OAuthProvider) => Promise<AuthResult>
   register: (
-    email: string,
+    whatsapp: string,
     password: string,
     nome: string,
     whatsapp: string,
@@ -141,15 +141,14 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   }, [supabaseEnabled, supabase])
 
   const value = useMemo<AuthContextValue>(() => {
-    const login = async (email: string, password: string): Promise<AuthResult> => {
+    const login = async (identifier: string, password: string): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
         return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
       try {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
+        const digits = identifier.replace(/\\D/g, '')
+        const email = /^\\d{10,11}$/.test(digits) ? `${digits}@contas.faypagament.site` : identifier.trim()
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? { error: error.message } : {}
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'Erro ao fazer login' }
@@ -175,26 +174,28 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     }
 
     const register = async (
-      email: string,
+      whatsapp: string,
       password: string,
       nome: string,
-      whatsapp: string,
     ): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
         return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
       }
       try {
+        const digits = whatsapp.replace(/\\D/g, '')
+        if (!/^\\d{10,11}$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD.' }
+        const email = `${digits}@contas.faypagament.site`
         const { data, error } = await supabase.auth.signUp({
+          phone: undefined,
           email,
           password,
           options: {
-            data: { nome, whatsapp, referral_code: new URLSearchParams(window.location.search).get('ref') },
-            emailRedirectTo: window.location.origin,
+            data: { nome, whatsapp: digits, referral_code: new URLSearchParams(window.location.search).get('ref') },
           },
         })
         if (error) return { error: error.message }
         if (!data.session) {
-          return { error: 'O cadastro foi recebido, mas o Supabase ainda está exigindo confirmação por e-mail. Desative a confirmação de e-mail nas configurações de Auth para liberar o acesso imediato.' }
+          return { error: 'O Supabase ainda está exigindo confirmação de e-mail. É necessário desativar a confirmação de e-mail nas configurações de Auth para liberar o cadastro sem envio.' }
         }
         return {}
       } catch (err) {
