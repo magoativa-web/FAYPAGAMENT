@@ -10,7 +10,7 @@ import { classNames } from '../lib/format'
 
 export function Topbar({ onMenu }: { onMenu: () => void }): ReactNode {
   const { db, updateSettings } = useData()
-  const { logout, userName, user, userEmail } = useAuth()
+  const { logout, userName, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
