@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -16,6 +16,8 @@ import { requestBrowserNotifications } from '../lib/browserNotifications'
 export function Cadastro(): ReactNode {
   const { register } = useAuth()
   const navigate = useNavigate()
+  const referralCode = new URLSearchParams(window.location.search).get('ref')?.trim() ?? ''
+  const [referrerName, setReferrerName] = useState('')
   const [nome, setNome] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [senha, setSenha] = useState('')
@@ -26,6 +28,16 @@ export function Cadastro(): ReactNode {
     typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'enabled' : 'idle',
   )
   const [notificationBusy, setNotificationBusy] = useState(false)
+
+  useEffect(() => {
+    if (!referralCode) return
+    let cancelled = false
+    void (async () => {
+      const { data, error } = await (await import('../lib/supabase')).supabase?.rpc('get_referrer_name', { p_referral_code: referralCode }) ?? { data: null, error: null }
+      if (!cancelled && !error && typeof data === 'string') setReferrerName(data)
+    })()
+    return () => { cancelled = true }
+  }, [referralCode])
 
   const handleEnableNotifications = async () => {
     setNotificationBusy(true)
@@ -148,6 +160,12 @@ export function Cadastro(): ReactNode {
               <span className="login-eyebrow">Cadastro</span>
               <h2>Criar conta</h2>
               <p className="login-subtitle">Preencha seus dados e comece seu teste grátis de 3 dias.</p>
+              {referralCode ? (
+                <div className="cadastro-referral-banner">
+                  <strong>{referrerName ? `Aproveite a indicação de ${referrerName}!` : 'Você recebeu uma indicação especial!'}</strong>
+                  <span>Crie sua conta e aproveite seus 3 dias grátis no FayPagament.</span>
+                </div>
+              ) : null}
 
               <form onSubmit={handleSubmit} className="cadastro-form">
                 <Field label="Nome completo" required htmlFor="cad-nome">
