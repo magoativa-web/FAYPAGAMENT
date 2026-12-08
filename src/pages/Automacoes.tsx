@@ -24,23 +24,52 @@ function nextCycleDate(startDate: string, days: number, includeSaturday: boolean
 const blank: CollectionAutomation = { id: '', name: '', enabled: false, paymentFrequency: 'all', intervalDays: 30, includeSaturday: false, includeSunday: false, trigger: 'before', daysOffset: 1, time: '09:00', messageId: '' }
 
 export function AutomacoesPage(): ReactNode {
-  const { db, updateSettings } = useData()
+  const { db, saveSettings } = useData()
   const { push } = useToast()
   const rules = db.settings.automations ?? []
   const messages = db.settings.customMessages ?? []
   const [draft, setDraft] = useState<CollectionAutomation>(blank)
   const [editing, setEditing] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
-  const save = () => {
+  const [saving, setSaving] = useState(false)
+  const [busyRuleId, setBusyRuleId] = useState<string | null>(null)
+  const save = async () => {
+    if (saving) return
     if (!draft.name.trim() || !draft.messageId) { push('Informe o nome e escolha uma mensagem.', 'danger'); return }
-    const next = draft.id ? rules.map((rule) => rule.id === draft.id ? draft : rule) : [...rules, { ...draft, id: crypto.randomUUID() }]
-    updateSettings({ automations: next }); setEditing(false); setDraft(blank); push('Automação salva nas configurações.', 'success')
+    setSaving(true)
+    try {
+      const next = draft.id ? rules.map((rule) => rule.id === draft.id ? draft : rule) : [...rules, { ...draft, id: crypto.randomUUID() }]
+      await saveSettings({ automations: next })
+      setEditing(false); setDraft(blank); push('Automação salva nas configurações.', 'success')
+    } catch {
+      push('Não foi possível salvar a automação. Verifique a conexão e tente novamente.', 'danger')
+    } finally { setSaving(false) }
   }
   const openNew = () => { setDraft({ ...blank, messageId: messages[0]?.id ?? '' }); setEditing(true) }
   const close = () => { setEditing(false); setDraft(blank) }
   const edit = (rule: CollectionAutomation) => { setDraft({ ...rule, paymentFrequency: rule.paymentFrequency ?? 'all', includeSaturday: rule.includeSaturday ?? false, includeSunday: rule.includeSunday ?? false }); setEditing(true) }
-  const toggle = (id: string) => updateSettings({ automations: rules.map((rule) => rule.id === id ? { ...rule, enabled: !rule.enabled } : rule) })
-  const remove = () => { if (!deleteTarget) return; updateSettings({ automations: rules.filter((rule) => rule.id !== deleteTarget) }); setDeleteTarget(null); push('Automação excluída.', 'info') }
+  const toggle = async (id: string) => {
+    if (busyRuleId) return
+    const target = rules.find((rule) => rule.id === id)
+    if (!target) return
+    setBusyRuleId(id)
+    try {
+      await saveSettings({ automations: rules.map((rule) => rule.id === id ? { ...rule, enabled: !rule.enabled } : rule) })
+      push(!target.enabled ? 'Automação ativada.' : 'Automação desativada.', 'success')
+    } catch {
+      push('Não foi possível alterar a automação. Tente novamente.', 'danger')
+    } finally { setBusyRuleId(null) }
+  }
+  const remove = async () => {
+    if (!deleteTarget || saving) return
+    setSaving(true)
+    try {
+      await saveSettings({ automations: rules.filter((rule) => rule.id !== deleteTarget) })
+      setDeleteTarget(null); push('Automação excluída.', 'info')
+    } catch {
+      push('Não foi possível excluir a automação. Tente novamente.', 'danger')
+    } finally { setSaving(false) }
+  }
   const previewDate = draft.intervalDays === 20 ? nextCycleDate(todayISO(), 20, Boolean(draft.includeSaturday), Boolean(draft.includeSunday)) : ''
   const frequencyLabel = (rule: CollectionAutomation) => ({ diaria: 'Diária', semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal', personalizado: 'Personalizada', all: 'Todas as frequências' }[rule.paymentFrequency ?? 'all'])
   const triggerLabel = (rule: CollectionAutomation) => rule.trigger === 'before' ? `${rule.daysOffset} dia(s) antes do vencimento` : rule.trigger === 'due' ? 'No dia do vencimento' : rule.trigger === 'after' ? `${rule.daysOffset} dia(s) após o vencimento` : 'Quando o pagamento for confirmado'
@@ -53,7 +82,7 @@ export function AutomacoesPage(): ReactNode {
           <div className="automation-card__top"><span className="automation-card__icon"><Workflow size={19} /></span><Badge tone={rule.enabled ? 'emerald' : 'neutral'}>{rule.enabled ? 'Ativa na configuração' : 'Pausada'}</Badge></div>
           <h3>{rule.name}</h3><p className="automation-card__trigger">{triggerLabel(rule)}</p>
           <div className="automation-card__details"><span><Clock3 size={14} /> {rule.time}</span><span>Contratos: {frequencyLabel(rule)}</span><span>{rule.intervalDays === 20 ? `Ciclo de 20 dias · ${(rule.includeSaturday ?? false) ? 'sábado incluído' : 'sem sábado'} · ${(rule.includeSunday ?? false) ? 'domingo incluído' : 'sem domingo'}` : `Ciclo de ${rule.intervalDays} dias`}</span><span>Mensagem: {messages.find((message) => message.id === rule.messageId)?.title ?? 'Mensagem não encontrada'}</span></div>
-          <div className="automation-card__footer"><Toggle checked={rule.enabled} onChange={() => toggle(rule.id)} label="Ativar" /><div><Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => edit(rule)}>Editar</Button><Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setDeleteTarget(rule.id)}>Excluir</Button></div></div>
+          <div className="automation-card__footer"><Toggle checked={rule.enabled} onChange={() => void toggle(rule.id)} label={rule.enabled ? "Desativar automação" : "Ativar automação"} disabled={busyRuleId !== null} /><div><Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => edit(rule)}>Editar</Button><Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setDeleteTarget(rule.id)}>Excluir</Button></div></div>
         </article>)}
         {!rules.length ? <div className="message-empty"><Workflow size={28} /><strong>Nenhuma automação criada</strong><span>Crie uma regra para organizar seus lembretes de cobrança.</span><Button onClick={openNew} icon={<Plus size={15} />}>Criar automação</Button></div> : null}
       </div>
@@ -81,7 +110,7 @@ export function AutomacoesPage(): ReactNode {
           <Field label="Horário de envio"><Input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} /></Field>
           <div className="workflow-modal__toggle"><Field label="Status da regra"><Toggle checked={draft.enabled} onChange={(enabled) => setDraft({ ...draft, enabled })} label="Ativar automação" /></Field></div>
         </div>
-        <footer className="workflow-modal__footer"><Button variant="ghost" onClick={close}>Cancelar</Button><Button icon={<Save size={15} />} onClick={save}>Salvar automação</Button></footer>
+        <footer className="workflow-modal__footer"><Button variant="ghost" onClick={close}>Cancelar</Button><Button icon={<Save size={15} />} onClick={() => void save()} loading={saving} disabled={saving}>Salvar automação</Button></footer>
       </section>
     </div> : null}
   </>
