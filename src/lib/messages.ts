@@ -38,6 +38,7 @@ export function templateVariables(
     parcela: `${installment.number}/${contract.installmentsCount}`,
     contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
     vencimento: formatDate(installment.dueDate, 'numeric'),
+    dias: String(Math.max(0, Math.round((Date.parse(installment.dueDate) - Date.parse(today)) / 86_400_000))),
     dias_atraso: String(Math.max(0, Math.round((Date.parse(today) - Date.parse(installment.dueDate)) / 86_400_000))),
   }
 }
@@ -92,6 +93,12 @@ export function collectionSummaryVariables(
     chave_pix: pixKey,
     contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
     valorParcela: brl(next?.amount ?? 0),
+    valor: brl(next ? remainingAmount(next) : 0),
+    valor_original: brl(next?.amount ?? 0),
+    valor_parcela: brl(next?.amount ?? 0),
+    parcela: next ? `${next.number}/${contract.installmentsCount}` : '',
+    dias: next ? String(Math.max(0, Math.round((Date.parse(next.dueDate) - Date.parse(referenceDate)) / 86_400_000))) : '0',
+    dias_atraso: next ? String(Math.max(0, Math.round((Date.parse(referenceDate) - Date.parse(next.dueDate)) / 86_400_000))) : '0',
     vencimento: next ? formatDate(next.dueDate, 'numeric') : '',
     parcelasPendentes: String(pending.length),
     parcelasPagas: String(paidCount),
