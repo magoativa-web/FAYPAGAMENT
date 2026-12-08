@@ -20,7 +20,7 @@ export function Login(): ReactNode {
   const { login } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
-  const [whatsapp, setWhatsapp] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -28,13 +28,13 @@ export function Login(): ReactNode {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!whatsapp.trim() || !password.trim()) {
-      setError('Informe seu WhatsApp e sua senha para continuar.')
+    if (!identifier.trim() || !password.trim()) {
+      setError('Informe seu e-mail ou WhatsApp e sua senha para continuar.')
       return
     }
     setBusy(true)
     setError('')
-    const result = await login(whatsapp.replace(/\D/g, ''), password)
+    const result = await login(identifier.trim(), password)
     setBusy(false)
     if (result.error) {
       setError(result.error)
@@ -108,16 +108,16 @@ export function Login(): ReactNode {
           <p className="login-subtitle">Acesse seu painel e continue de onde parou.</p>
 
           <form onSubmit={handleSubmit} className="login-form">
-            <Field label="WhatsApp" htmlFor="login-whatsapp">
+            <Field label="E-mail ou WhatsApp" htmlFor="login-identifier">
               <div className="input-with-icon">
                 <Phone size={17} />
                 <Input
-                  id="login-whatsapp"
-                  type="tel"
-                  autoComplete="tel"
-                  value={whatsapp}
-                  onChange={(event) => setWhatsapp(event.target.value)}
-                  placeholder="DDD + número"
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder="Seu e-mail ou DDD + número"
                 />
               </div>
             </Field>
