@@ -12,6 +12,7 @@ import { Logo } from '../components/Logo'
 import { Button, Field, Input } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { requestBrowserNotifications } from '../lib/browserNotifications'
+import { supabase } from '../lib/supabase'
 
 export function Cadastro(): ReactNode {
   const { register } = useAuth()
@@ -33,7 +34,7 @@ export function Cadastro(): ReactNode {
     if (!referralCode) return
     let cancelled = false
     void (async () => {
-      const { data, error } = await (await import('../lib/supabase')).supabase?.rpc('get_referrer_name', { p_referral_code: referralCode }) ?? { data: null, error: null }
+      const { data, error } = supabase ? await supabase.rpc('get_referrer_name', { p_referral_code: referralCode }) : { data: null, error: null }
       if (!cancelled && !error && typeof data === 'string') setReferrerName(data)
     })()
     return () => { cancelled = true }
