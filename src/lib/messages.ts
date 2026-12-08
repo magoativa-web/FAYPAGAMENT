@@ -1,5 +1,5 @@
 import type { Contract, Installment, Payment } from '../types'
-import { lateCharges } from './loan'
+import { contractTotalValue, lateCharges } from './loan'
 import { brl } from './format'
 import { formatDate, todayISO } from './dates'
 import { remainingAmount } from './loan'
@@ -22,6 +22,19 @@ export function templateVariables(
     chave_pix: pixKey,
     valor: brl(charges.total),
     valor_original: brl(installment.amount),
+    valor_emprestado: brl(contract.principal),
+    valor_contratado: brl(contract.principal),
+    valor_total: brl(contractTotalValue(contract)),
+    valor_parcela: brl(installment.amount),
+    juros: String(contract.rate),
+    modo_juros: contract.interestMode === 'total' ? 'total' : 'ao mês',
+    quantidade_parcelas: String(contract.installmentsCount),
+    total_parcelas: String(contract.installmentsCount),
+    prazo: `${contract.installmentsCount} parcelas`,
+    frequencia: contract.frequency,
+    multa: String(contract.finePercent),
+    juros_mora: String(contract.dailyInterest),
+    valor_pendente: brl(remainingAmount(installment)),
     parcela: `${installment.number}/${contract.installmentsCount}`,
     contrato: contract.id.replace('ct-', 'CT-').toUpperCase(),
     vencimento: formatDate(installment.dueDate, 'numeric'),
@@ -86,5 +99,19 @@ export function collectionSummaryVariables(
     valorPendente: brl(pendingValue),
     detalheParcelas: detail || 'Nenhuma parcela vencida pendente.',
     valorRecebido: brl(receivedAmount || paidToday),
+    valor_recebido: brl(receivedAmount || paidToday),
+    valor_emprestado: brl(contract.principal),
+    valor_contratado: brl(contract.principal),
+    valor_total: brl(contractTotalValue(contract)),
+    juros: String(contract.rate),
+    modo_juros: contract.interestMode === 'total' ? 'total' : 'ao mês',
+    quantidade_parcelas: String(contract.installmentsCount),
+    total_parcelas: String(contract.installmentsCount),
+    prazo: `${contract.installmentsCount} parcelas`,
+    frequencia: contract.frequency,
+    multa: String(contract.finePercent),
+    juros_mora: String(contract.dailyInterest),
+    valor_pendente: brl(pendingValue),
+    parcelas_pagas: String(paidCount),
   }
 }
