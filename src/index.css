@@ -2776,3 +2776,25 @@ svg { flex: none; }
   .referral-row { grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
   .referral-row__reward { grid-column: 1/-1; }
 }
+
+
+.cadastro-referral-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 13px 14px;
+  border: 1px solid rgba(218, 170, 70, 0.34);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(218, 170, 70, 0.12), rgba(218, 170, 70, 0.04));
+}
+.cadastro-referral-banner strong {
+  color: #d8aa4d;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cadastro-referral-banner span {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
