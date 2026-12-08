@@ -131,7 +131,7 @@ interface DataContextValue {
   deleteExpense: (id: string) => void
   saveFeedback: (input: Omit<Feedback, 'id' | 'date'>) => Feedback
   markNotificationRead: (id: string) => void
-  markAllNotificationsRead: () => void
+  markAllNotificationsRead: () => Promise<void>
   updateSettings: (patch: Partial<Settings>) => void
   saveSettings: (patch: Partial<Settings>) => Promise<void>
   connectWhatsApp: (number?: string) => void
@@ -756,11 +756,27 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       }))
     }
 
-    const markAllNotificationsRead = (): void => {
-      setDb((prev) => ({
-        ...prev,
-        notifications: prev.notifications.map((item) => ({ ...item, read: true })),
-      }))
+    const markAllNotificationsRead = async (): Promise<void> => {
+      const nextDb = {
+        ...db,
+        notifications: db.notifications.map((item) => ({ ...item, read: true })),
+      }
+      setDb(nextDb)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))
+      } catch {
+        // A gravação remota ainda pode concluir mesmo sem cache local.
+      }
+      if (!supabase || !userId || !remoteReady) return
+      const { error } = await supabase.from('user_data').upsert(
+        { user_id: userId, data: nextDb, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      )
+      if (error) {
+        setRemoteFailed(true)
+        throw error
+      }
+      setRemoteFailed(false)
     }
 
     const updateSettings = (patch: Partial<Settings>): void => {
