@@ -140,7 +140,8 @@ function App() {
           <Route path="/mensagens" element={<MensagensPage />} />
           <Route path="/automacoes" element={<AutomacoesPage />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
-          <Route path="/meu-plano" element={<MeuPlano />} />\n          <Route path="/indique-e-ganhe" element={<IndiqueEGanhe />} />
+          <Route path="/meu-plano" element={<MeuPlano />} />
+          <Route path="/indique-e-ganhe" element={<IndiqueEGanhe />} />
           <Route path="/painel-master" element={<ProtectedRoute><MasterOnly><PainelMaster /></MasterOnly></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
