@@ -431,6 +431,11 @@ svg { flex: none; }
 .topbar__left, .topbar__right { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topbar__tools { display: flex; align-items: center; gap: 4px; }
 .topbar__tools .icon-btn { width: 38px; height: 38px; border-radius: 10px; border-color: var(--border); }
+.topbar__tools .topbar__whatsapp { margin-left: 7px; position: relative; }
+.topbar__whatsapp--connected { color: #16a34a !important; }
+.topbar__whatsapp--unstable { color: #d97706 !important; }
+.topbar__whatsapp--disconnected { color: #dc2626 !important; }
+.topbar__whatsapp-dot { position: absolute; right: 5px; bottom: 5px; width: 8px; height: 8px; border: 1.5px solid var(--surface); border-radius: 50%; background: currentColor; }
 .topbar__bell { position: relative; }
 .topbar__menu { display: none; }
 .crumb { display: flex; align-items: center; gap: 9px; min-width: 0; }
