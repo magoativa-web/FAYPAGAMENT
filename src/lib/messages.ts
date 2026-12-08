@@ -1,8 +1,7 @@
 import type { Contract, Installment, Payment } from '../types'
-import { contractTotalValue, lateCharges } from './loan'
 import { brl } from './format'
 import { formatDate, todayISO } from './dates'
-import { remainingAmount } from './loan'
+import { contractTotalValue, lateCharges, remainingAmount } from './loan'
 
 export type TemplateKey = 'reminder' | 'dueToday' | 'overdue' | 'negotiation' | 'welcome' | 'receipt'
 
@@ -80,7 +79,7 @@ export function collectionSummaryVariables(
   const pendingValue = pending.reduce((sum, item) => sum + remainingAmount(item), 0)
   const detail = pending.map((item) =>
     `• Parcela ${item.number}: ${brl(remainingAmount(item))} (vencimento ${formatDate(item.dueDate, 'numeric')})`,
-  ).join('\\n')
+  ).join('\n')
   const paidToday = payments
     .filter((item) => item.contractId === contract.id && item.date === referenceDate)
     .reduce((sum, item) => sum + item.amount, 0)
