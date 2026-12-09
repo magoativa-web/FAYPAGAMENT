@@ -73,6 +73,30 @@ app.use(express.json({ limit: '64kb' }))
 
 // ---------- Autenticação Bearer + Supabase + profiles.is_master ----------
 
+// Autenticação de sessão para leitura do estado global do WhatsApp.
+// Qualquer conta autenticada pode consultar conectado/desconectado; QR e ações
+// administrativas continuam restritos ao Master.
+async function authenticateSession(req, res, next) {
+  const header = req.headers.authorization || ''
+  const match = /^Bearer\\s+(.+)$/i.exec(header)
+  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
+
+  const token = match[1].trim()
+  try {
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+    const { data, error } = await userClient.auth.getUser(token)
+    if (error || !data?.user) return res.status(401).json({ ok: false, error: 'Sessão inválida ou expirada.' })
+    req.user = data.user
+    next()
+  } catch (err) {
+    console.error('[whatsapp] falha na autenticação de status:', err?.message || err)
+    return res.status(500).json({ ok: false, error: 'Falha ao validar a autenticação.' })
+  }
+}
+
 async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(header)
@@ -137,18 +161,27 @@ app.get('/api/health', (_req, res) => {
 })
 
 // O status e o QR só podem ser consultados por um usuário master autenticado.
-app.get('/api/whatsapp/status', authenticateToken, async (_req, res) => {
+app.get('/api/whatsapp/status', authenticateSession, async (req, res) => {
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_master')
+    .eq('id', req.user.id)
+    .maybeSingle()
+  const isMaster = Boolean(profile?.is_master)
+
   if (WHATSAPP_PROVIDER === 'evolution') {
     if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
     try {
       const status = await evolutionStatus()
       connected = status.connected
-      return res.json(status)
+      // QR Code é dado sensível de pareamento e só pode ser visto pelo Master.
+      return res.json(isMaster ? status : { ...status, qr: null })
     } catch (error) {
       return res.status(503).json({ ok: false, error: error?.message || 'Não foi possível consultar a Evolution API.' })
     }
   }
-  return res.json(statusPrivado())
+  const status = statusPrivado()
+  return res.json(isMaster ? status : { ...status, qr: null })
 })
 
 // Rotas protegidas: exigem Bearer + is_master
