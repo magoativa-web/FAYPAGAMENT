@@ -115,7 +115,7 @@ export async function evolutionSendText(to, message) {
     method: 'POST',
     body: JSON.stringify({
       number,
-      textMessage: { text: String(message) },
+      text: String(message),
     }),
   })
   return { ok: true, id: result?.key?.id || result?.messageId || null }

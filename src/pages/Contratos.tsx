@@ -111,6 +111,7 @@ export function Contratos(): ReactNode {
   const whatsapp = useWhatsAppGateway()
   const [createdContractId, setCreatedContractId] = useState<string | null>(null)
   const [sendingContractMessage, setSendingContractMessage] = useState(false)
+  const [receiptTemplateId, setReceiptTemplateId] = useState('msg-contract-receipt')
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
   const [statusFilter, setStatusFilter] = useState('todos')
@@ -218,8 +219,8 @@ export function Contratos(): ReactNode {
   const periodDays = Math.max(1, Number(form.periodDays) || 1)
   const totals = contractTotals(principal, rate, count, form.frequency, periodDays)
 
-  const contractMessageFor = (contract: Contract, clientName: string, installmentAmount: number) => {
-    const template = db.settings.customMessages?.find((item) => item.id === 'msg-contract-receipt')?.text
+  const contractMessageFor = (contract: Contract, clientName: string, installmentAmount: number, templateId = receiptTemplateId) => {
+    const template = db.settings.customMessages?.find((item) => item.id === templateId)?.text
       ?? 'Olá, {cliente}!\n\nSeu novo contrato foi cadastrado. Contrato: {contrato}\nValor emprestado: {valor_emprestado}\nJuros: {juros}% {modo_juros}\nTotal: {valor_total}\nParcelas: {quantidade_parcelas}x de {valor_parcela}\nFrequência: {frequencia}\nPrimeiro vencimento: {vencimento}\nMulta: {multa}%\nJuros de mora: {juros_mora}% ao dia\n{empresa}'
     return fillTemplate(template, {
       cliente: clientName.split(' ')[0] ?? clientName,
@@ -240,6 +241,25 @@ export function Contratos(): ReactNode {
       empresa: db.settings.companyName || 'FayPagament',
     })
   }
+  const previewClient = db.clients.find((item) => item.id === form.clientId)
+  const contractPreview = previewClient && principal > 0 && count > 0 && form.firstDueDate
+    ? contractMessageFor({
+        id: 'ct-preview',
+        clientId: form.clientId,
+        principal,
+        rate,
+        interestMode: 'total',
+        installmentsCount: count,
+        frequency: form.frequency,
+        includeSaturday: form.includeSaturday,
+        includeSunday: form.includeSunday,
+        periodDays: form.frequency === 'personalizado' ? periodDays : undefined,
+        firstDueDate: form.firstDueDate,
+        finePercent: Number(form.fine) || 0,
+        dailyInterest: Number(form.dailyInterest) || 0,
+        notes: '',
+      } as Contract, previewClient.name, totals.installment, receiptTemplateId)
+    : ''
   const lastDue =
     form.firstDueDate && count > 0
       ? addFrequency(form.firstDueDate, form.frequency, count - 1, periodDays, form.includeSaturday, form.includeSunday)
@@ -283,8 +303,10 @@ export function Contratos(): ReactNode {
     })
     push('Contrato criado com ' + count + ' parcelas de ' + brl(totals.installment) + '.', 'success')
     const client = db.clients.find((item) => item.id === contract.clientId)
-    if (client?.phone && whatsapp.available && whatsapp.status.connected) {
-      const automaticMessage = contractMessageFor(contract, client.name, totals.installment)
+    if (!client?.phone) {
+      push('Cliente sem telefone cadastrado. Contrato criado, mas a mensagem não foi enviada.', 'info')
+    } else if (whatsapp.available && whatsapp.status.connected) {
+      const automaticMessage = contractMessageFor(contract, client.name, totals.installment, receiptTemplateId)
       void whatsapp.sendMessage(client.phone, automaticMessage).then((result) => {
         if (result.ok) push('Recibo do novo contrato enviado automaticamente pelo WhatsApp.', 'success')
         else push('Contrato criado, mas a mensagem não foi enviada: ' + (result.error || 'falha no WhatsApp') + '. Use as opções do recibo.', 'danger')
@@ -621,6 +643,18 @@ export function Contratos(): ReactNode {
               O percentual é aplicado uma única vez sobre o valor emprestado. O total com juros é dividido igualmente pela quantidade de parcelas; a frequência define somente as datas.
             </p>
           </aside>
+          <div className="contract-template">
+            <Field label="Mensagem enviada ao cliente ao criar o contrato" htmlFor="contract-template" hint="Enviada automaticamente pelo WhatsApp quando o contrato é criado.">
+              <Select id="contract-template" value={receiptTemplateId} onChange={(event) => setReceiptTemplateId(event.target.value)}>
+                {(db.settings.customMessages ?? []).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </Select>
+            </Field>
+            {contractPreview ? (
+              <pre className="contract-template__preview">{contractPreview}</pre>
+            ) : (
+              <p className="contract-template__empty">Preencha cliente, valor, parcelas e primeiro vencimento para ver a mensagem.</p>
+            )}
+          </div>
         </form>
       </Modal>
 
