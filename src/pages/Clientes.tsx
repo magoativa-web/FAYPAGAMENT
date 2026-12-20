@@ -168,7 +168,15 @@ export function Clientes(): ReactNode {
       setFormOpen(false)
     } catch (saveError) {
       console.error('[FayPagament] Falha ao salvar cliente:', saveError)
-      const detail = saveError instanceof Error ? saveError.message : String(saveError)
+      const errorInfo = saveError && typeof saveError === 'object'
+        ? saveError as { code?: string; message?: string; details?: string; hint?: string }
+        : null
+      const detail = [
+        errorInfo?.code ? `Código: ${errorInfo.code}` : '',
+        errorInfo?.message ?? (saveError instanceof Error ? saveError.message : String(saveError)),
+        errorInfo?.details ? `Detalhes: ${errorInfo.details}` : '',
+        errorInfo?.hint ? `Orientação: ${errorInfo.hint}` : '',
+      ].filter(Boolean).join(' • ')
       push(`Falha ao salvar cliente: ${detail}`, 'danger')
     }
   }
