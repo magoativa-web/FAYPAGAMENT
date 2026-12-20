@@ -801,14 +801,20 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
 
     const saveSettings = async (patch: Partial<Settings>): Promise<void> => {
-      const nextDb = { ...db, settings: { ...db.settings, ...patch } }
-      setDb(nextDb)
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))
-      } catch {
-        // A persistência remota ainda pode concluir mesmo se o cache local estiver indisponível.
+      // Nunca informa sucesso quando a persistência remota não está disponível.
+      if (!supabaseEnabled || !supabase) {
+        throw new Error('Banco de dados indisponível. As alterações não foram salvas.')
       }
-      if (!supabase || !userId || !remoteReady) return
+      if (!userId) {
+        throw new Error('Sessão não identificada. Entre novamente na sua conta antes de salvar.')
+      }
+      if (!remoteReady) {
+        throw new Error(remoteFailed
+          ? 'Não foi possível sincronizar com o banco de dados. Verifique a conexão e tente novamente.'
+          : 'Aguarde o carregamento dos dados da conta antes de salvar.')
+      }
+
+      const nextDb = { ...db, settings: { ...db.settings, ...patch } }
       const { error } = await supabase.from('user_data').upsert(
         { user_id: userId, data: nextDb, updated_at: new Date().toISOString() },
         { onConflict: 'user_id' },
@@ -816,6 +822,14 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       if (error) {
         setRemoteFailed(true)
         throw error
+      }
+
+      // Atualiza a interface e o cache somente depois da confirmação do Supabase.
+      setDb(nextDb)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))
+      } catch {
+        // A cópia remota já foi confirmada; o cache local é apenas auxiliar.
       }
       setRemoteFailed(false)
     }
