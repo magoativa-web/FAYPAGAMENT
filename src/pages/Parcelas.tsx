@@ -231,7 +231,7 @@ export function Parcelas(): ReactNode {
                       <td className="num">
                         <div className="stacked-cell stacked-cell--end">
                           <strong>{brl(installment.paidAmount)}</strong>
-                          {lastPayment ? <span>{lastPayment.method} · {formatDate(lastPayment.date, 'short')}</span> : <span>—</span>}
+                          {lastPayment ? <span>{lastPayment.method} · {formatDate(lastPayment.date, 'short')}</span> : null}
                         </div>
                       </td>
                       <td>
