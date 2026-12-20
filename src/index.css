@@ -3,6 +3,7 @@
    ========================================================================== */
 
 :root {
+  --plan-title: #ffffff;
   --bg: #08110d;
   --bg-soft: #0b1510;
   --surface: #101a15;
@@ -60,6 +61,7 @@
 }
 
 [data-theme='light'] {
+  --plan-title: #0b1f17;
   --bg: #f2f6f3;
   --bg-soft: #eef4f0;
   --surface: #ffffff;
@@ -1953,7 +1955,7 @@ input[type="range"] { accent-color: var(--emerald); }
 .plan-status { display:flex; align-items:center; gap:12px; margin:0 0 20px; padding:13px 16px; border:1px solid var(--border); border-radius:13px; background:var(--surface); color:var(--text-primary); }
 .plan-status > svg { flex:none; }
 .plan-status > div { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
-.plan-status strong { font-size:13px; }
+.plan-status strong { font-size:14px; font-weight:700; color:var(--plan-title); line-height:1.35; }
 .plan-status span { color:var(--text-muted); font-size:11px; }
 .plan-status--master { border-color:rgba(16,185,129,.28); background:rgba(16,185,129,.07); }
 .plan-status--master > svg { color:#10b981; }
