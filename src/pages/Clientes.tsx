@@ -327,7 +327,7 @@ export function Clientes(): ReactNode {
                       <td>
                         <div className="stacked-cell">
                           <strong>{client.phone || '—'}</strong>
-                          <span>{client.city || '—'}</span>
+                          {client.city ? <span>{client.city}</span> : null}
                         </div>
                       </td>
                       <td><span className="mono-cell">{client.document || '—'}</span></td>
