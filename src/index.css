@@ -2779,6 +2779,26 @@ input[type="range"] { accent-color: var(--emerald); }
   color: var(--emerald-bright); background: var(--emerald-soft);
 }
 .settings-module-actions { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border-subtle); }
+.settings-module-actions .btn--primary {
+  background: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  box-shadow: 0 5px 16px rgba(5,150,105,.18);
+}
+.settings-module-actions .btn--primary:hover:not(:disabled) {
+  background: #047857 !important;
+  border-color: #047857 !important;
+  box-shadow: 0 6px 18px rgba(5,150,105,.28);
+}
+.settings-module-actions .btn--primary:disabled {
+  opacity: .92 !important;
+  cursor: progress;
+  filter: saturate(1.08);
+}
+.settings-module-actions .btn__spinner {
+  animation: spin 1s linear infinite;
+}
 .settings-account-note {
   display: flex; align-items: flex-start; gap: 9px; margin-top: 15px;
   padding: 12px 13px; border: 1px solid var(--border); border-radius: 11px;
