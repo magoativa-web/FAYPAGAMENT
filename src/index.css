@@ -3026,3 +3026,14 @@ input[type="range"] { accent-color: var(--emerald); }
 .contract-template { margin-top: 18px; display: grid; gap: 10px; }
 .contract-template__preview { white-space: pre-wrap; margin: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); font-size: 13px; line-height: 1.5; max-height: 260px; overflow: auto; font-family: inherit; }
 .contract-template__empty { margin: 0; font-size: 12.5px; opacity: 0.7; }
+
+/* Painel de cadastro: espaçamento próprio, sem afetar a tela de login */
+.cadastro-panel { padding-top: 4px; }
+.cadastro-panel h2 { margin: 8px 0 6px; }
+.cadastro-panel .login-subtitle { margin: 0 0 22px; font-size: 13px; line-height: 1.55; }
+.cadastro-panel .cadastro-referral-banner { margin-bottom: 6px; }
+.cadastro-form { display: flex; flex-direction: column; gap: 18px; }
+.cadastro-form > .btn { margin-top: 8px; }
+.cadastro-switch { margin: 24px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+.cadastro-switch button { background: none; border: 0; padding: 0 0 0 6px; color: var(--emerald-bright); font-weight: 700; font-size: 13px; cursor: pointer; }
+.cadastro-switch button:hover { text-decoration: underline; }

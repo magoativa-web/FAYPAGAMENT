@@ -126,7 +126,7 @@ export function Cadastro(): ReactNode {
       </section>
 
       <section className="login-panel">
-        <div className="login-card">
+        <div className="login-card cadastro-panel">
           {sent ? (
             <div className="cadastro-sucesso">
               <CheckCircle2 size={40} className="success-icon" />
@@ -242,19 +242,10 @@ export function Cadastro(): ReactNode {
                 </Button>
               </form>
 
-              <div className="login-divider">
-                <span>ou</span>
-              </div>
-
-              <Button
-                type="button"
-                block
-                variant="secondary"
-                size="lg"
-                onClick={() => navigate('/login', { replace: true })}
-              >
-                Já tenho uma conta — entrar
-              </Button>
+              <p className="cadastro-switch">
+                Já tem uma conta?
+                <button type="button" onClick={() => navigate('/login', { replace: true })}>Entrar</button>
+              </p>
             </>
           )}
         </div>
