@@ -64,7 +64,15 @@ export function Configuracoes(): ReactNode {
       setError('')
       push('Dados do perfil salvos com sucesso.', 'success')
     } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : 'Não foi possível salvar os dados do perfil.'
+      const info = saveError && typeof saveError === 'object'
+        ? saveError as { code?: string; message?: string; details?: string; hint?: string }
+        : null
+      const message = [
+        info?.message ?? (saveError instanceof Error ? saveError.message : 'Não foi possível salvar os dados do perfil.'),
+        info?.code ? `Código: ${info.code}` : '',
+        info?.details ?? '',
+        info?.hint ?? '',
+      ].filter(Boolean).join(' • ')
       setError(message)
       setSuccess('')
       push(message, 'danger')
