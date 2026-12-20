@@ -3032,8 +3032,51 @@ input[type="range"] { accent-color: var(--emerald); }
 .cadastro-panel h2 { margin: 8px 0 6px; }
 .cadastro-panel .login-subtitle { margin: 0 0 22px; font-size: 13px; line-height: 1.55; }
 .cadastro-panel .cadastro-referral-banner { margin-bottom: 6px; }
-.cadastro-form { display: flex; flex-direction: column; gap: 18px; }
+.cadastro-form { display: flex; flex-direction: column; gap: 10px; }
 .cadastro-form > .btn { margin-top: 8px; }
 .cadastro-switch { margin: 24px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
 .cadastro-switch button { background: none; border: 0; padding: 0 0 0 6px; color: var(--emerald-bright); font-weight: 700; font-size: 13px; cursor: pointer; }
 .cadastro-switch button:hover { text-decoration: underline; }
+
+/* Apresentação após o cadastro */
+.cadastro-intro { text-align: center; padding: 8px 0 4px; }
+.cadastro-intro h2 { margin: 8px 0 4px; }
+.cadastro-intro__lead { margin: 0 0 18px; font-size: 13px; color: var(--text-muted, #91a49a); }
+.cadastro-intro__card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  min-height: 150px; padding: 22px 18px; border-radius: 16px;
+  background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.22);
+  animation: cadastro-intro-in 0.35s ease both;
+}
+.cadastro-intro__card strong { font-size: 16px; color: var(--text-primary, #edf5f0); }
+.cadastro-intro__card span { font-size: 13px; line-height: 1.55; color: var(--text-muted, #91a49a); }
+.cadastro-intro__icon {
+  width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  color: var(--emerald-bright, #34d399); background: rgba(16, 185, 129, 0.15);
+}
+.cadastro-intro__dots { display: flex; justify-content: center; gap: 6px; margin: 16px 0 10px; }
+.cadastro-intro__dots span { width: 7px; height: 7px; border-radius: 99px; background: rgba(145, 164, 154, 0.35); transition: width 0.25s, background 0.25s; }
+.cadastro-intro__dots span.is-active { width: 22px; background: var(--emerald-bright, #34d399); }
+@keyframes cadastro-intro-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.cadastro-modal {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px;
+  background: rgba(3, 10, 7, 0.72); backdrop-filter: blur(4px);
+  animation: cadastro-intro-in 0.25s ease both;
+}
+.cadastro-modal__box {
+  width: 100%; max-width: 400px; max-height: calc(100vh - 32px); overflow-y: auto;
+  padding: 26px 22px; border-radius: 18px; text-align: center;
+  background: var(--surface, #0d1a14); border: 1px solid rgba(16, 185, 129, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.cadastro-modal__box .success-icon { color: var(--emerald-bright, #34d399); margin-bottom: 10px; }
+.cadastro-modal__box h2 { font-family: var(--font-display); font-size: 20px; margin: 0 0 14px; }
+.cadastro-modal__list { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.cadastro-modal__list li { font-size: 13px; line-height: 1.55; color: var(--text-muted, #91a49a); padding-left: 22px; position: relative; }
+.cadastro-modal__list li::before { content: ''; position: absolute; left: 4px; top: 7px; width: 8px; height: 8px; border-radius: 99px; background: var(--emerald-bright, #34d399); }
+.cadastro-modal__list strong { color: var(--text-primary, #edf5f0); }
+.cadastro-modal__box .cadastro-notification-prompt { text-align: left; margin-bottom: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .cadastro-intro__card, .cadastro-modal { animation: none; }
+}

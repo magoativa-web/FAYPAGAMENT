@@ -1,12 +1,16 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  LockKeyhole,
-  Phone,
-  User,
-  CheckCircle2,
+  BarChart3,
   BellRing,
+  CheckCircle2,
+  FileText,
+  LockKeyhole,
+  MessageCircle,
+  Phone,
+  Users,
+  User,
 } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { Button, Field, Input } from '../components/ui'
@@ -14,8 +18,19 @@ import { useAuth } from '../context/AuthContext'
 import { requestBrowserNotifications } from '../lib/browserNotifications'
 import { supabase } from '../lib/supabase'
 
+const INTRO_STEP_MS = 900
+
+const introCards = [
+  { icon: Users, title: 'Clientes', text: 'Cadastre seus clientes com contato e histórico completo.' },
+  { icon: FileText, title: 'Contratos', text: 'Crie contratos e parcelas em poucos cliques.' },
+  { icon: MessageCircle, title: 'Cobranças', text: 'Envie lembretes automáticos pelo WhatsApp.' },
+  { icon: BarChart3, title: 'Resultados', text: 'Acompanhe cada real da sua operação em tempo real.' },
+]
+
+type Phase = 'form' | 'intro' | 'done'
+
 export function Cadastro(): ReactNode {
-  const { register } = useAuth()
+  const { register, authed, loading } = useAuth()
   const navigate = useNavigate()
   const referralCode = new URLSearchParams(window.location.search).get('ref')?.trim() ?? ''
   const [referrerName, setReferrerName] = useState('')
@@ -25,11 +40,29 @@ export function Cadastro(): ReactNode {
   const [senha, setSenha] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
+  const [phase, setPhase] = useState<Phase>('form')
+  const [introStep, setIntroStep] = useState(0)
+  const signupInProgress = useRef(false)
   const [notificationStatus, setNotificationStatus] = useState<'idle' | 'enabled' | 'denied' | 'unsupported' | 'skipped'>(
     typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'enabled' : 'idle',
   )
   const [notificationBusy, setNotificationBusy] = useState(false)
+
+  // Quem já está logado e não está no meio do cadastro vai direto para o painel.
+  useEffect(() => {
+    if (!loading && authed && !signupInProgress.current) navigate('/', { replace: true })
+  }, [authed, loading, navigate])
+
+  // Sequência de apresentação após o cadastro.
+  useEffect(() => {
+    if (phase !== 'intro') return
+    if (introStep >= introCards.length - 1) {
+      const timer = window.setTimeout(() => setPhase('done'), INTRO_STEP_MS)
+      return () => window.clearTimeout(timer)
+    }
+    const timer = window.setTimeout(() => setIntroStep((step) => step + 1), INTRO_STEP_MS)
+    return () => window.clearTimeout(timer)
+  }, [phase, introStep])
 
   useEffect(() => {
     if (!referralCode) return
@@ -87,13 +120,21 @@ export function Cadastro(): ReactNode {
 
     setBusy(true)
     setError('')
+    signupInProgress.current = true
     const result = await register(digits, senha, nome.trim(), emailTyped)
     setBusy(false)
     if (result.error) {
+      signupInProgress.current = false
       setError(result.error)
       return
     }
-    setSent(true)
+    setIntroStep(0)
+    setPhase('intro')
+  }
+
+  const finishSignup = () => {
+    signupInProgress.current = false
+    navigate('/', { replace: true })
   }
 
   return (
@@ -127,37 +168,32 @@ export function Cadastro(): ReactNode {
 
       <section className="login-panel">
         <div className="login-card cadastro-panel">
-          {sent ? (
-            <div className="cadastro-sucesso">
-              <CheckCircle2 size={40} className="success-icon" />
-              <h2>Cadastro realizado!</h2>
-              <p>
-                Sua conta foi criada. Você já pode acessar a FayPagament com seu e-mail e senha.
-              </p>
-              <div className="cadastro-notification-prompt">
-                <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
-                <div className="cadastro-notification-prompt__copy">
-                  <strong>Deseja receber notificações?</strong>
-                  <span>Avise-me sobre cobranças próximas, vencimentos e pagamentos, inclusive nas notificações do dispositivo quando disponíveis.</span>
-                </div>
-                {notificationStatus === 'idle' ? (
-                  <Button block size="lg" loading={notificationBusy} onClick={() => void handleEnableNotifications()}>
-                    Ativar notificações
-                  </Button>
-                ) : notificationStatus === 'enabled' ? (
-                  <p className="cadastro-notification-prompt__status is-enabled">Notificações permitidas neste dispositivo.</p>
-                ) : notificationStatus === 'denied' ? (
-                  <p className="cadastro-notification-prompt__status">Permissão bloqueada. Você pode liberá-la nas configurações do navegador.</p>
-                ) : notificationStatus === 'unsupported' ? (
-                  <p className="cadastro-notification-prompt__status">Este navegador não oferece suporte a notificações.</p>
-                ) : null}
-                {notificationStatus === 'idle' ? (
-                  <button type="button" className="cadastro-notification-skip" onClick={() => setNotificationStatus('skipped')}>Agora não</button>
-                ) : null}
+          {phase === 'intro' || phase === 'done' ? (
+            <div className="cadastro-intro">
+              <span className="login-eyebrow">Estamos criando seu cadastro</span>
+              <h2>Conheça o FayPagament</h2>
+              <p className="cadastro-intro__lead">O app que resolve tudo em um só lugar.</p>
+              <div className="cadastro-intro__card" key={introStep}>
+                {(() => {
+                  const card = introCards[introStep]
+                  const Icon = card.icon
+                  return (
+                    <>
+                      <div className="cadastro-intro__icon"><Icon size={26} /></div>
+                      <strong>{card.title}</strong>
+                      <span>{card.text}</span>
+                    </>
+                  )
+                })()}
               </div>
-              <Button block size="lg" onClick={() => navigate('/', { replace: true })}>
-                Entrar
-              </Button>
+              <div className="cadastro-intro__dots" aria-hidden="true">
+                {introCards.map((card, index) => (
+                  <span key={card.title} className={index === introStep ? 'is-active' : ''} />
+                ))}
+              </div>
+              {phase === 'intro' ? (
+                <button type="button" className="cadastro-notification-skip" onClick={() => setPhase('done')}>Pular</button>
+              ) : null}
             </div>
           ) : (
             <>
@@ -250,6 +286,43 @@ export function Cadastro(): ReactNode {
           )}
         </div>
       </section>
+
+      {phase === 'done' ? (
+        <div className="cadastro-modal" role="dialog" aria-modal="true" aria-labelledby="cadastro-modal-title">
+          <div className="cadastro-modal__box">
+            <CheckCircle2 size={42} className="success-icon" />
+            <h2 id="cadastro-modal-title">Parabéns, sua conta foi criada!</h2>
+            <ul className="cadastro-modal__list">
+              <li><strong>3 dias de teste grátis.</strong> Durante o período, use o painel à vontade, sem restrições.</li>
+              <li>Quando quiser, você decide se contrata um plano em <strong>Meu plano</strong>.</li>
+            </ul>
+            <div className="cadastro-notification-prompt">
+              <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
+              <div className="cadastro-notification-prompt__copy">
+                <strong>Deseja receber notificações?</strong>
+                <span>Avisos sobre cobranças próximas, vencimentos e pagamentos.</span>
+              </div>
+              {notificationStatus === 'idle' ? (
+                <Button block size="lg" loading={notificationBusy} onClick={() => void handleEnableNotifications()}>
+                  Ativar notificações
+                </Button>
+              ) : notificationStatus === 'enabled' ? (
+                <p className="cadastro-notification-prompt__status is-enabled">Notificações permitidas neste dispositivo.</p>
+              ) : notificationStatus === 'denied' ? (
+                <p className="cadastro-notification-prompt__status">Permissão bloqueada. Você pode liberá-la nas configurações do navegador.</p>
+              ) : notificationStatus === 'unsupported' ? (
+                <p className="cadastro-notification-prompt__status">Este navegador não oferece suporte a notificações.</p>
+              ) : null}
+              {notificationStatus === 'idle' ? (
+                <button type="button" className="cadastro-notification-skip" onClick={() => setNotificationStatus('skipped')}>Agora não</button>
+              ) : null}
+            </div>
+            <Button block size="lg" onClick={finishSignup}>
+              Acessar o painel
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

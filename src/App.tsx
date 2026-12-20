@@ -120,7 +120,7 @@ function App() {
       <RestoreLastLocation />
       <Routes>
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-        <Route path="/cadastro" element={<GuestRoute><Cadastro /></GuestRoute>} />
+        <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/redefinir-senha" element={<GuestRoute><RedefinirSenha /></GuestRoute>} />
         <Route
           element={
