@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { ArrowDownRight, ArrowUpRight, LoaderCircle, Minus, Search } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronsUpDown, LoaderCircle, Minus, Search } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { classNames, initials } from '../lib/format'
 
@@ -253,7 +253,7 @@ export function Select({
         onClick={() => setOpen((current) => !current)}
       >
         <span className={!selected ? 'fay-select__placeholder' : ''}>{selected?.label ?? 'Selecione...'}</span>
-        <span className={classNames('fay-select__chevron', open && 'is-open')}>⌄</span>
+        <ChevronsUpDown className="fay-select__chevron" size={17} strokeWidth={2} aria-hidden="true" />
       </button>
       {open ? createPortal(
         <div id={selectId + '-listbox'} style={menuStyle} className="fay-select__menu" role="listbox">
