@@ -815,16 +815,24 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       }
 
       const nextDb = { ...db, settings: { ...db.settings, ...patch } }
-      const { error } = await supabase.from('user_data').upsert(
-        { user_id: userId, data: nextDb, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' },
-      )
+      const { data: savedRow, error } = await supabase
+        .from('user_data')
+        .upsert(
+          { user_id: userId, data: nextDb, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' },
+        )
+        .select('user_id, data')
+        .single()
       if (error) {
         setRemoteFailed(true)
         throw error
       }
+      if (!savedRow || savedRow.user_id !== userId || !isValidDb(savedRow.data)) {
+        setRemoteFailed(true)
+        throw new Error('O Supabase não confirmou a gravação dos dados. Nenhuma confirmação foi exibida.')
+      }
 
-      // Atualiza a interface e o cache somente depois da confirmação do Supabase.
+      // Atualiza a interface e o cache somente depois de ler a gravação confirmada no Supabase.
       setDb(nextDb)
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))
@@ -935,7 +943,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       resetDemo,
       importDb,
     }
-  }, [db])
+  }, [db, userId, remoteReady, remoteFailed])
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
