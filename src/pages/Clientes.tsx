@@ -162,9 +162,14 @@ export function Clientes(): ReactNode {
       setError('Informe um telefone para contato e cobranças.')
       return
     }
-    await saveClient({ ...form, id: editing?.id })
-    push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
-    setFormOpen(false)
+    try {
+      await saveClient({ ...form, id: editing?.id })
+      push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
+      setFormOpen(false)
+    } catch (saveError) {
+      console.error('[FayPagament] Falha ao salvar cliente:', saveError)
+      push('Não foi possível salvar os dados do cliente. Verifique a conexão e tente novamente.', 'danger')
+    }
   }
 
   const openMessageModal = (client: Client) => {
