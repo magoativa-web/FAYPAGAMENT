@@ -10,7 +10,7 @@ import { NotificationPreferences } from '../components/NotificationPreferences'
 const MAX_PROFILE_IMAGE_SIZE = 10 * 1024 * 1024
 
 export function Configuracoes(): ReactNode {
-  const { db, updateSettings } = useData()
+  const { db, saveSettings } = useData()
   const { logout, userName, userEmail, user: authUser } = useAuth()
   const { push } = useToast()
   const navigate = useNavigate()
@@ -49,7 +49,7 @@ export function Configuracoes(): ReactNode {
     setSuccess('')
     setBusy(true)
     try {
-      await updateSettings({
+      await saveSettings({
         companyName: user.companyName,
         pixKey: user.pixKey.trim(),
         ownerName: user.ownerName,
