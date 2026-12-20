@@ -791,6 +791,85 @@ svg { flex: none; }
 .textarea { min-height: 88px; resize: vertical; line-height: 1.55; }
 .select { appearance: none; padding-right: 32px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238ca096' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 .select option { background: var(--surface); color: var(--text-primary); }
+
+/* ---------- Controles globais no padrão do painel FAY ---------- */
+.input,
+select.input,
+textarea.input,
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  color-scheme: dark;
+  accent-color: var(--emerald);
+  font-family: var(--font-sans);
+}
+[data-theme='light'] .input,
+[data-theme='light'] select.input,
+[data-theme='light'] textarea.input,
+[data-theme='light'] input[type="date"],
+[data-theme='light'] input[type="time"],
+[data-theme='light'] input[type="datetime-local"],
+[data-theme='light'] input[type="month"],
+[data-theme='light'] input[type="week"] { color-scheme: light; }
+
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 42px;
+  padding: 9px 38px 9px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+select.input:hover { border-color: var(--emerald); }
+select.input option, select.input optgroup {
+  background: var(--surface);
+  color: var(--text-primary);
+}
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+input[type="date"]:hover,
+input[type="time"]:hover,
+input[type="datetime-local"]:hover { border-color: var(--emerald); }
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: .85;
+  filter: invert(74%) sepia(39%) saturate(650%) hue-rotate(103deg);
+}
+textarea.input, .textarea {
+  min-height: 92px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  line-height: 1.55;
+  resize: vertical;
+}
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--emerald);
+  width: 16px;
+  height: 16px;
+}
+input[type="range"] { accent-color: var(--emerald); }
 .form-grid { display: grid; gap: 14px; }
 .form-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
