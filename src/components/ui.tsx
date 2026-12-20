@@ -1,5 +1,6 @@
 import { Children, isValidElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ArrowDownRight, ArrowUpRight, LoaderCircle, Minus, Search } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { classNames, initials } from '../lib/format'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'soft'
@@ -184,15 +185,42 @@ export function Select({
   const [internalValue, setInternalValue] = useState(String(defaultValue ?? options.find((option) => !option.disabled)?.value ?? ''))
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
   const selectedValue = String(value ?? internalValue)
   const selected = options.find((option) => option.value === selectedValue)
   useEffect(() => {
     if (!open) return
-    const close = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const below = window.innerHeight - rect.bottom - 12
+      const above = rect.top - 12
+      const placeAbove = below < 190 && above > below
+      const maxHeight = Math.max(120, Math.min(260, (placeAbove ? above : below) - 8))
+      setMenuStyle({
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        maxHeight,
+        ...(placeAbove ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
+        zIndex: 10000,
+      })
     }
+    const close = (event: MouseEvent) => {
+      if (rootRef.current?.contains(event.target as Node)) return
+      if ((event.target as Element)?.closest?.('.fay-select__menu')) return
+      setOpen(false)
+    }
+    updatePosition()
     document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
   }, [open])
   const choose = (nextValue: string) => {
     if (value === undefined) setInternalValue(nextValue)
@@ -215,6 +243,7 @@ export function Select({
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
       <button
+        ref={triggerRef}
         type="button"
         className="fay-select__trigger"
         aria-haspopup="listbox"
@@ -226,8 +255,8 @@ export function Select({
         <span className={!selected ? 'fay-select__placeholder' : ''}>{selected?.label ?? 'Selecione...'}</span>
         <span className={classNames('fay-select__chevron', open && 'is-open')}>⌄</span>
       </button>
-      {open ? (
-        <div id={selectId + '-listbox'} className="fay-select__menu" role="listbox">
+      {open ? createPortal(
+        <div id={selectId + '-listbox'} style={menuStyle} className="fay-select__menu" role="listbox">
           {options.map((option) => (
             <button
               type="button"
@@ -242,7 +271,8 @@ export function Select({
               {option.value === selectedValue ? <span className="fay-select__check">✓</span> : null}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       ) : null}
       {required ? <input className="fay-select__required" tabIndex={-1} required value={selectedValue} onChange={() => undefined} aria-hidden="true" /> : null}
     </div>
