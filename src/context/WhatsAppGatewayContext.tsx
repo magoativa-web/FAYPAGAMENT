@@ -35,6 +35,7 @@ interface GatewayContextValue {
   status: GatewayStatus
   available: boolean
   checked: boolean
+  qrPending: boolean
   refresh: () => Promise<void>
   start: () => Promise<void>
   logout: () => Promise<void>
@@ -75,6 +76,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
   const [status, setStatus] = useState<GatewayStatus>(EMPTY_STATUS)
   const [available, setAvailable] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [awaitingQr, setAwaitingQr] = useState(false)
   const wasConnected = useRef(false)
   const refreshInFlight = useRef(false)
 
@@ -136,6 +138,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
   }, [available, status.connected, db.settings.phone, connectWhatsApp, disconnectWhatsApp])
 
   const start = useCallback(async () => {
+    setStatus((prev) => ({ ...prev, lastError: null }))
     if (!API_BASE) {
       setAvailable(false)
       setChecked(true)
@@ -150,20 +153,33 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       setChecked(true)
       return
     }
+    setAwaitingQr(true)
     try {
       const response = await fetch(`${API_BASE}/start`, { method: 'POST', headers })
       setAvailable(true)
       if (!response.ok) {
         const message = await readError(response, 'Falha ao iniciar o WhatsApp.')
         setStatus((prev) => ({ ...prev, lastError: message }))
+        setAwaitingQr(false)
         return
       }
       await refresh()
     } catch {
       setAvailable(false)
       setChecked(true)
+      setAwaitingQr(false)
     }
   }, [refresh])
+
+  useEffect(() => {
+    if (status.qr || status.connected || status.lastError) setAwaitingQr(false)
+  }, [status.qr, status.connected, status.lastError])
+
+  useEffect(() => {
+    if (!awaitingQr) return
+    const timer = window.setTimeout(() => setAwaitingQr(false), 60000)
+    return () => window.clearTimeout(timer)
+  }, [awaitingQr])
 
   const logout = useCallback(async () => {
     if (!API_BASE) {
@@ -223,8 +239,8 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
   }, [])
 
   const value = useMemo<GatewayContextValue>(
-    () => ({ status, available, checked, refresh, start, logout, sendMessage }),
-    [status, available, checked, refresh, start, logout, sendMessage],
+    () => ({ status, available, checked, qrPending: awaitingQr, refresh, start, logout, sendMessage }),
+    [status, available, checked, awaitingQr, refresh, start, logout, sendMessage],
   )
 
   return <GatewayContext.Provider value={value}>{children}</GatewayContext.Provider>

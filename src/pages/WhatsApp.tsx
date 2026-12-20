@@ -116,9 +116,9 @@ export function WhatsAppPage(): ReactNode {
               <Button variant="ghost" icon={<WifiOff size={15} />} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
             </>
           ) : realMode ? (
-            <Button icon={<RefreshCw size={16} />} onClick={() => void gateway.start()}>Gerar novo código</Button>
+            <Button icon={<RefreshCw size={16} />} loading={gateway.qrPending} onClick={() => void gateway.start()}>Gerar novo código</Button>
           ) : API_URL ? (
-            <Button icon={<RefreshCw size={16} />} disabled={!realMode} onClick={() => void gateway.start()}>Gerar QR Code</Button>
+            <Button icon={<RefreshCw size={16} />} disabled={!realMode} loading={gateway.qrPending} onClick={() => void gateway.start()}>Gerar QR Code</Button>
           ) : null
         }
       />
@@ -199,8 +199,8 @@ export function WhatsAppPage(): ReactNode {
                   )}
                 </div>
                 <div className="wa-qr-box__expires"><span className="pulse-dot pulse-dot--on" /> QR Code fornecido pela Evolution API</div>
-                <button type="button" className="wa-qr-box__refresh" onClick={() => void gateway.start()}>
-                  <RefreshCw size={13} /> Solicitar novo QR
+                <button type="button" className="wa-qr-box__refresh" disabled={gateway.qrPending} onClick={() => void gateway.start()}>
+                  <RefreshCw size={13} className={gateway.qrPending ? 'is-spinning' : undefined} /> {gateway.qrPending ? 'Gerando novo QR...' : 'Solicitar novo QR'}
                 </button>
                 {gateway.status.lastError ? <p className="wa-error">{gateway.status.lastError}</p> : null}
               </div>
