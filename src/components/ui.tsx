@@ -1,4 +1,4 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ArrowDownRight, ArrowUpRight, LoaderCircle, Minus, Search } from 'lucide-react'
 import { classNames, initials } from '../lib/format'
 
@@ -157,12 +157,96 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
 export function Select({
   className,
   children,
+  value,
+  defaultValue,
+  onChange,
+  disabled,
+  name,
+  required,
+  id,
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement>): ReactNode {
+  const generatedId = useId()
+  const selectId = id ?? generatedId
+  const options = Children.toArray(children).flatMap((child) => {
+    if (!isValidElement(child)) return []
+    if (child.type === 'optgroup') {
+      const group = child.props as { label?: string; children?: ReactNode }
+      return Children.toArray(group.children).flatMap((nested) => {
+        if (!isValidElement(nested) || nested.type !== 'option') return []
+        const option = nested.props as { value?: string; label?: string; children?: ReactNode; disabled?: boolean }
+        return [{ value: String(option.value ?? option.children ?? ''), label: option.label ?? String(option.children ?? ''), disabled: option.disabled, group: group.label }]
+      })
+    }
+    if (child.type !== 'option') return []
+    const option = child.props as { value?: string; label?: string; children?: ReactNode; disabled?: boolean }
+    return [{ value: String(option.value ?? option.children ?? ''), label: option.label ?? String(option.children ?? ''), disabled: option.disabled }]
+  })
+  const [internalValue, setInternalValue] = useState(String(defaultValue ?? options.find((option) => !option.disabled)?.value ?? ''))
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const selectedValue = String(value ?? internalValue)
+  const selected = options.find((option) => option.value === selectedValue)
+  useEffect(() => {
+    if (!open) return
+    const close = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+  const choose = (nextValue: string) => {
+    if (value === undefined) setInternalValue(nextValue)
+    onChange?.({ target: { value: nextValue }, currentTarget: { value: nextValue } } as React.ChangeEvent<HTMLSelectElement>)
+    setOpen(false)
+  }
   return (
-    <select className={classNames('input', 'select', className)} {...rest}>
-      {children}
-    </select>
+    <div ref={rootRef} className={classNames('fay-select', className)} data-disabled={disabled || undefined}>
+      <select
+        id={selectId}
+        name={name}
+        required={required}
+        value={selectedValue}
+        disabled={disabled}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="fay-select__native"
+        onChange={onChange}
+      >
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      <button
+        type="button"
+        className="fay-select__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={selectId + '-listbox'}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className={!selected ? 'fay-select__placeholder' : ''}>{selected?.label ?? 'Selecione...'}</span>
+        <span className={classNames('fay-select__chevron', open && 'is-open')}>⌄</span>
+      </button>
+      {open ? (
+        <div id={selectId + '-listbox'} className="fay-select__menu" role="listbox">
+          {options.map((option) => (
+            <button
+              type="button"
+              key={option.value}
+              role="option"
+              aria-selected={option.value === selectedValue}
+              disabled={option.disabled}
+              className={classNames('fay-select__option', option.value === selectedValue && 'is-selected')}
+              onClick={() => choose(option.value)}
+            >
+              {option.label}
+              {option.value === selectedValue ? <span className="fay-select__check">✓</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {required ? <input className="fay-select__required" tabIndex={-1} required value={selectedValue} onChange={() => undefined} aria-hidden="true" /> : null}
+    </div>
   )
 }
 
