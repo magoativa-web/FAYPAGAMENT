@@ -21,6 +21,7 @@ export function Cadastro(): ReactNode {
   const [referrerName, setReferrerName] = useState('')
   const [nome, setNome] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
+  const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -74,6 +75,11 @@ export function Cadastro(): ReactNode {
       setError('Informe um WhatsApp válido, com DDD correto (10 ou 11 dígitos).')
       return
     }
+    const emailTyped = email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTyped)) {
+      setError('Informe um e-mail válido.')
+      return
+    }
     if (senha.length < 8) {
       setError('A senha deve ter no mínimo 8 caracteres.')
       return
@@ -81,7 +87,7 @@ export function Cadastro(): ReactNode {
 
     setBusy(true)
     setError('')
-    const result = await register(digits, senha, nome.trim())
+    const result = await register(digits, senha, nome.trim(), emailTyped)
     setBusy(false)
     if (result.error) {
       setError(result.error)
@@ -126,7 +132,7 @@ export function Cadastro(): ReactNode {
               <CheckCircle2 size={40} className="success-icon" />
               <h2>Cadastro realizado!</h2>
               <p>
-                Sua conta foi criada. Você já pode acessar a FayPagament com seu WhatsApp e senha.
+                Sua conta foi criada. Você já pode acessar a FayPagament com seu e-mail e senha.
               </p>
               <div className="cadastro-notification-prompt">
                 <div className="cadastro-notification-prompt__icon"><BellRing size={20} /></div>
@@ -194,6 +200,20 @@ export function Cadastro(): ReactNode {
                       value={whatsapp}
                       onChange={(event) => setWhatsapp(event.target.value)}
                       placeholder="11999999999"
+                      required
+                    />
+                  </div>
+                </Field>
+
+                <Field label="E-mail" required htmlFor="cad-email" hint="Você vai entrar com este e-mail.">
+                  <div className="input-with-icon">
+                    <Input
+                      id="cad-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="voce@exemplo.com"
                       required
                     />
                   </div>

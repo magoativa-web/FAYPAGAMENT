@@ -37,6 +37,7 @@ interface AuthContextValue {
     whatsapp: string,
     password: string,
     nome: string,
+    email?: string,
   ) => Promise<AuthResult>
   resetPassword: (email: string) => Promise<AuthResult>
   updatePassword: (password: string) => Promise<AuthResult>
@@ -176,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       whatsapp: string,
       password: string,
       nome: string,
+      emailInput = '',
     ): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
         return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
@@ -186,7 +188,8 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         if (!/^\d{10,11}$/.test(digits) || !validDdds.has(digits.slice(0, 2)) || /^(.)\1+$/.test(digits)) return { error: 'Informe um WhatsApp válido com DDD correto.' }
         if (nome.trim().split(/\s+/).filter(Boolean).length < 2) return { error: 'Informe seu nome e sobrenome.' }
         if (password.length < 8) return { error: 'A senha deve ter no mínimo 8 caracteres.' }
-        const email = `${digits}@contas.faypagament.site`
+        const typedEmail = emailInput.trim().toLowerCase()
+        const email = typedEmail || `${digits}@contas.faypagament.site`
         const { data, error } = await supabase.auth.signUp({
           phone: undefined,
           email,
