@@ -343,7 +343,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   // Carrega clientes do Supabase quando o usuário está autenticado.
   useEffect(() => {
     const client = supabase
-    if (!client || !userId || supabaseEnabled === false) return
+    if (!client || !userId || supabaseEnabled === false || !remoteReady) return
     let active = true
     void (async () => {
       try {
@@ -369,11 +369,14 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           updatedAt: item.updated_at,
         }))
         setDb((prev) => {
-          const existentes = new Set(prev.clients.map((c) => c.id))
-          const novos = clientesDoSupabase.filter((c) => !existentes.has(c.id))
+          // O Supabase é a fonte de verdade dos dados de contato.
+          // Substitui registros em cache pelo registro remoto de mesmo ID,
+          // preservando apenas clientes locais que ainda não existem na tabela.
+          const idsRemotos = new Set(clientesDoSupabase.map((c) => c.id))
+          const locaisSemRegistroRemoto = prev.clients.filter((c) => !idsRemotos.has(c.id))
           return {
             ...prev,
-            clients: [...novos, ...prev.clients],
+            clients: [...clientesDoSupabase, ...locaisSemRegistroRemoto],
           }
         })
       } catch {
@@ -383,7 +386,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     return () => {
       active = false
     }
-  }, [userId])
+  }, [userId, remoteReady])
 
   const value = useMemo<DataContextValue>(() => {
     const saveClient = async (input: NewClient): Promise<Client> => {
@@ -453,8 +456,11 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
             })
             return dbClient
           }
-        } catch {
-          // Falha no Supabase, continua com localStorage como fallback.
+          if (error) throw error
+          throw new Error('O Supabase não retornou o cliente salvo.')
+        } catch (error) {
+          // Não confirma uma edição que falhou no banco remoto.
+          throw error
         }
       }
 
