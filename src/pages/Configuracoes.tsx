@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, Building2, ImagePlus, LogOut, Plug, Save, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, Field, Input, PageTitle } from '../components/ui'
@@ -29,7 +29,15 @@ export function Configuracoes(): ReactNode {
   })
 
   const [user, setUser] = useState(getSavedProfile)
+  const profileDirty = useRef(false)
+
+  // O perfil só é hidratado após o DataContext carregar o registro remoto.
+  // Sem isso, a tela podia abrir com valores vazios do cache inicial e sobrescrever o Supabase.
+  useEffect(() => {
+    if (!profileDirty.current) setUser(getSavedProfile())
+  }, [db.settings, userName, userEmail, authUser])
   const cancelProfileChanges = () => {
+    profileDirty.current = false
     setUser(getSavedProfile())
     setError('')
     setSuccess('')
@@ -60,6 +68,8 @@ export function Configuracoes(): ReactNode {
         address: user.address,
         profileImage: user.profileImage,
       })
+      profileDirty.current = false
+      setUser(getSavedProfile())
       setSuccess('Alterações salvas com sucesso.')
       setError('')
       push('Dados do perfil salvos com sucesso.', 'success')
@@ -97,7 +107,7 @@ export function Configuracoes(): ReactNode {
     const reader = new FileReader()
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setUser((current) => ({ ...current, profileImage: reader.result as string }))
+        profileDirty.current = true; setUser((current) => ({ ...current, profileImage: reader.result as string }))
         setError('')
       }
     }
@@ -184,7 +194,7 @@ export function Configuracoes(): ReactNode {
                 </div>
                 <div className="form-grid form-grid--2">
                   <Field label="Nome completo" htmlFor="settings-owner">
-                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
+                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => profileDirty.current = true; setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
                   </Field>
                   <Field label="E-mail da conta" required htmlFor="settings-email">
                     <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} placeholder="seu@email.com" />
