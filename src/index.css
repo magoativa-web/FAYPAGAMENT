@@ -773,6 +773,52 @@ svg { flex: none; }
 .avatar--tone-4 { background: linear-gradient(135deg, #fb7185, #9f1239); }
 .avatar--tone-5 { background: linear-gradient(135deg, #2dd4bf, #0f766e); }
 
+/* Contratos: ações compactas e avatar com iniciais legíveis */
+.client-cell--button .avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.42);
+  border: 1px solid rgba(167,243,208,.28);
+  box-shadow: 0 4px 12px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.16);
+  opacity: 1 !important;
+  -webkit-text-fill-color: #ffffff;
+}
+.client-cell--button .avatar--tone-0 { background: linear-gradient(145deg,#34d399 0%,#059669 52%,#065f46 100%); }
+.client-cell--button .avatar--tone-1 { background: linear-gradient(145deg,#7dd3fc 0%,#0ea5e9 52%,#075985 100%); }
+.client-cell--button .avatar--tone-2 { background: linear-gradient(145deg,#fcd34d 0%,#d97706 52%,#92400e 100%); }
+.client-cell--button .avatar--tone-3 { background: linear-gradient(145deg,#d8b4fe 0%,#9333ea 52%,#581c87 100%); }
+.client-cell--button .avatar--tone-4 { background: linear-gradient(145deg,#fda4af 0%,#e11d48 52%,#881337 100%); }
+.client-cell--button .avatar--tone-5 { background: linear-gradient(145deg,#5eead4 0%,#0d9488 52%,#115e59 100%); }
+.client-cell--button > div strong { color: var(--text-primary); font-weight: 750; }
+.client-cell--button > div span { color: var(--text-muted); }
+.row-actions { gap: 7px; }
+.row-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  transition: color .16s ease, border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.row-actions .icon-btn:hover {
+  color: var(--emerald-bright);
+  border-color: rgba(52,211,153,.45);
+  background: var(--emerald-soft);
+  transform: translateY(-1px);
+}
+.row-actions .icon-btn--danger { color: #f08b8b; }
+.row-actions .icon-btn--danger:hover {
+  color: #fecaca;
+  border-color: rgba(248,113,113,.42);
+  background: var(--red-soft);
+}
+
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field__label { font-size: 11.5px; font-weight: 650; color: var(--text-secondary); }
 .field__required { color: var(--red); margin-left: 3px; }
