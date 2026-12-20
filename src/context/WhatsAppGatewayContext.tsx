@@ -95,7 +95,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       return
     }
     try {
-      const response = await fetch(`${API_BASE}/api/whatsapp/status`, {
+      const response = await fetch(`${API_BASE}/status`, {
         headers: { Accept: 'application/json', ...headers },
       })
       if (!response.ok) throw new Error('API indisponível')
@@ -151,7 +151,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       return
     }
     try {
-      const response = await fetch(`${API_BASE}/api/whatsapp/start`, { method: 'POST', headers })
+      const response = await fetch(`${API_BASE}/start`, { method: 'POST', headers })
       setAvailable(true)
       if (!response.ok) {
         const message = await readError(response, 'Falha ao iniciar o WhatsApp.')
@@ -181,7 +181,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       return
     }
     try {
-      const response = await fetch(`${API_BASE}/api/whatsapp/logout`, { method: 'POST', headers })
+      const response = await fetch(`${API_BASE}/logout`, { method: 'POST', headers })
       setAvailable(true)
       if (!response.ok) {
         const message = await readError(response, 'Falha ao desconectar o WhatsApp.')
@@ -206,7 +206,7 @@ export function WhatsAppGatewayProvider({ children }: { children: ReactNode }): 
       return { ok: false, error: 'Sessão expirada. Entre novamente para enviar mensagens.' }
     }
     try {
-      const response = await fetch(`${API_BASE}/api/whatsapp/send`, {
+      const response = await fetch(`${API_BASE}/send`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, message }),
