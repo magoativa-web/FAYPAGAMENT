@@ -30,6 +30,10 @@ export function Configuracoes(): ReactNode {
 
   const [user, setUser] = useState(getSavedProfile)
   const profileDirty = useRef(false)
+  const updateUser = (next: typeof user | ((current: typeof user) => typeof user)) => {
+    profileDirty.current = true
+    setUser(next)
+  }
 
   // O perfil só é hidratado após o DataContext carregar o registro remoto.
   // Sem isso, a tela podia abrir com valores vazios do cache inicial e sobrescrever o Supabase.
@@ -107,7 +111,7 @@ export function Configuracoes(): ReactNode {
     const reader = new FileReader()
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        profileDirty.current = true; setUser((current) => ({ ...current, profileImage: reader.result as string }))
+        updateUser((current) => ({ ...current, profileImage: reader.result as string }))
         setError('')
       }
     }
