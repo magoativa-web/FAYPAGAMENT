@@ -164,7 +164,6 @@ export function Select({
   name,
   required,
   id,
-  ...rest
 }: SelectHTMLAttributes<HTMLSelectElement>): ReactNode {
   const generatedId = useId()
   const selectId = id ?? generatedId
