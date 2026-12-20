@@ -415,7 +415,6 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
                 email: client.email,
                 endereco: client.address,
                 observacoes: client.notes,
-                city: '',
                 updated_at: new Date().toISOString(),
               } as unknown as Record<string, unknown>,
               { onConflict: 'id' },
