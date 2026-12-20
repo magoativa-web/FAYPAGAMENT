@@ -191,35 +191,35 @@ export function Configuracoes(): ReactNode {
                     <span>Imagem usada para identificar sua empresa no painel.</span>
                     <div className="form-actions">
                       <Button type="button" variant="secondary" icon={<ImagePlus size={15} />} onClick={() => imageInput.current?.click()}>Enviar imagem</Button>
-                      {user.profileImage ? <Button type="button" variant="ghost" icon={<Trash2 size={15} />} onClick={() => setUser((current) => ({ ...current, profileImage: '' }))}>Remover</Button> : null}
+                      {user.profileImage ? <Button type="button" variant="ghost" icon={<Trash2 size={15} />} onClick={() => updateUser((current) => ({ ...current, profileImage: '' }))}>Remover</Button> : null}
                     </div>
                     <input ref={imageInput} type="file" accept="image/*" hidden onChange={handleImage} />
                   </div>
                 </div>
                 <div className="form-grid form-grid--2">
                   <Field label="Nome completo" htmlFor="settings-owner">
-                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => profileDirty.current = true; setUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
+                    <Input id="settings-owner" value={user.ownerName} onChange={(event) => updateUser({ ...user, ownerName: event.target.value })} placeholder="Seu nome completo" />
                   </Field>
                   <Field label="E-mail da conta" required htmlFor="settings-email">
-                    <Input id="settings-email" type="email" value={user.email} onChange={(event) => setUser({ ...user, email: event.target.value })} placeholder="seu@email.com" />
+                    <Input id="settings-email" type="email" value={user.email} onChange={(event) => updateUser({ ...user, email: event.target.value })} placeholder="seu@email.com" />
                   </Field>
                   <Field label="Nome da empresa" required htmlFor="settings-company">
-                    <Input id="settings-company" value={user.companyName} onChange={(event) => setUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
+                    <Input id="settings-company" value={user.companyName} onChange={(event) => updateUser({ ...user, companyName: event.target.value })} placeholder="Nome da empresa" />
                   </Field>
                   <Field label="CPF / CNPJ" htmlFor="settings-document">
-                    <Input id="settings-document" value={user.document} onChange={(event) => setUser({ ...user, document: event.target.value })} placeholder="Documento da empresa" />
+                    <Input id="settings-document" value={user.document} onChange={(event) => updateUser({ ...user, document: event.target.value })} placeholder="Documento da empresa" />
                   </Field>
                   <Field label="Chave Pix" htmlFor="settings-pix" hint="Opcional. Será usada nos modelos de mensagem.">
-                    <Input id="settings-pix" value={user.pixKey} onChange={(event) => setUser({ ...user, pixKey: event.target.value })} placeholder="Sua chave Pix" />
+                    <Input id="settings-pix" value={user.pixKey} onChange={(event) => updateUser({ ...user, pixKey: event.target.value })} placeholder="Sua chave Pix" />
                   </Field>
                   <Field label="Telefone / WhatsApp" htmlFor="settings-phone">
-                    <Input id="settings-phone" type="tel" value={user.phone} onChange={(event) => setUser({ ...user, phone: event.target.value })} placeholder="(00) 00000-0000" />
+                    <Input id="settings-phone" type="tel" value={user.phone} onChange={(event) => updateUser({ ...user, phone: event.target.value })} placeholder="(00) 00000-0000" />
                   </Field>
                   <Field label="Cidade" htmlFor="settings-city">
-                    <Input id="settings-city" value={user.city} onChange={(event) => setUser({ ...user, city: event.target.value })} placeholder="Sua cidade" />
+                    <Input id="settings-city" value={user.city} onChange={(event) => updateUser({ ...user, city: event.target.value })} placeholder="Sua cidade" />
                   </Field>
                   <Field label="Endereço completo" htmlFor="settings-address">
-                    <Input id="settings-address" value={user.address} onChange={(event) => setUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
+                    <Input id="settings-address" value={user.address} onChange={(event) => updateUser({ ...user, address: event.target.value })} placeholder="Rua, número, bairro, CEP" />
                   </Field>
                 </div>
                 <div className="form-actions form-actions--end settings-module-actions">
