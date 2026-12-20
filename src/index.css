@@ -3082,3 +3082,7 @@ input[type="range"] { accent-color: var(--emerald); }
 @media (prefers-reduced-motion: reduce) {
   .cadastro-intro__card, .cadastro-modal { animation: none; }
 }
+
+/* Plano atual do cliente no modal de renovação */
+.master-plan-option.is-current { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45); }
+.master-plan-current { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-style: normal; font-size: 10px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.15); vertical-align: middle; }

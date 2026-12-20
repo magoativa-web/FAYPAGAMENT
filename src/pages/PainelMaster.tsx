@@ -4,7 +4,7 @@ import { Button, Card, CardHeading, PageTitle, StatCard } from '../components/ui
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 
-type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:string|null; created_at:string; plan_status:string; trial_started_at:string|null; trial_ends_at:string|null; plan_expires_at:string|null; is_master:boolean }
+type Subscriber = { id:string; nome:string|null; email:string|null; whatsapp:string|null; created_at:string; plan_status:string; trial_started_at:string|null; trial_ends_at:string|null; plan_expires_at:string|null; plan_months:number|null; is_master:boolean }
 type Plan = { months:number; name:string; price:string; term:string }
 
 const plans:Plan[] = [
@@ -63,7 +63,7 @@ export function PainelMaster(): ReactNode {
   const load=useCallback(async(silent=false)=>{
     if(!supabase){setError('Banco de dados indisponível.');if(!silent)setLoading(false);return}
     if(!silent){setLoading(true);setError('')}
-    const {data,error}=await supabase.from('profiles').select('id,nome,email,whatsapp,created_at,plan_status,trial_started_at,trial_ends_at,plan_expires_at,is_master').eq('is_master',false).order('created_at',{ascending:false})
+    const {data,error}=await supabase.from('profiles').select('id,nome,email,whatsapp,created_at,plan_status,trial_started_at,trial_ends_at,plan_expires_at,plan_months,is_master').eq('is_master',false).order('created_at',{ascending:false})
     if(error)setError(error.message);else setRows((data??[]) as Subscriber[])
     if(!silent)setLoading(false)
   },[])
@@ -206,8 +206,8 @@ export function PainelMaster(): ReactNode {
           </div>
           <div className="master-edit-renew">
             <div><strong>Renovar plano</strong><small>O novo vencimento será calculado pelo período selecionado e encerrará às 23h59.</small></div>
-            <div className="master-plan-options">{plans.map(plan=><button type="button" key={plan.months} className={`master-plan-option ${editPlanMonths===plan.months?'is-selected':''}`} onClick={()=>setEditPlanMonths(plan.months)}>
-              <span className="master-plan-radio">{editPlanMonths===plan.months?'✓':''}</span><span><strong>{plan.name}</strong><small>{plan.term}</small></span><b>{plan.price}</b>
+            <div className="master-plan-options">{plans.map(plan=><button type="button" key={plan.months} className={`master-plan-option ${editPlanMonths===plan.months?'is-selected':''} ${editTarget.plan_months===plan.months?'is-current':''}`} onClick={()=>setEditPlanMonths(plan.months)}>
+              <span className="master-plan-radio">{editPlanMonths===plan.months?'✓':''}</span><span><strong>{plan.name}</strong><small>{plan.term}</small>{editTarget.plan_months===plan.months?<em className="master-plan-current">Plano atual</em>:null}</span><b>{plan.price}</b>
             </button>)}</div>
           </div>
         </div>
