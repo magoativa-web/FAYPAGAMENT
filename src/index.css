@@ -2779,22 +2779,37 @@ input[type="range"] { accent-color: var(--emerald); }
   color: var(--emerald-bright); background: var(--emerald-soft);
 }
 .settings-module-actions { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border-subtle); }
-.settings-module-actions .btn--primary {
+.settings-module-actions button.btn--primary,
+.settings-module-actions button.btn--primary:not(:disabled) {
   background: #059669 !important;
-  border-color: #059669 !important;
+  background-color: #059669 !important;
+  border: 1px solid #059669 !important;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   opacity: 1 !important;
-  box-shadow: 0 5px 16px rgba(5,150,105,.18);
+  filter: none !important;
+  box-shadow: 0 5px 16px rgba(5,150,105,.18) !important;
+}
+.settings-module-actions button.btn--primary .btn__label,
+.settings-module-actions button.btn--primary .btn__icon,
+.settings-module-actions button.btn--primary svg {
+  color: #ffffff !important;
+  fill: none;
+  stroke: currentColor;
+  opacity: 1 !important;
 }
 .settings-module-actions .btn--primary:hover:not(:disabled) {
   background: #047857 !important;
   border-color: #047857 !important;
   box-shadow: 0 6px 18px rgba(5,150,105,.28);
 }
-.settings-module-actions .btn--primary:disabled {
-  opacity: .92 !important;
+.settings-module-actions button.btn--primary:disabled {
+  opacity: 1 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #047857 !important;
+  background-color: #047857 !important;
   cursor: progress;
-  filter: saturate(1.08);
 }
 .settings-module-actions .btn__spinner {
   animation: spin 1s linear infinite;
