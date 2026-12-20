@@ -168,7 +168,8 @@ export function Clientes(): ReactNode {
       setFormOpen(false)
     } catch (saveError) {
       console.error('[FayPagament] Falha ao salvar cliente:', saveError)
-      push('Não foi possível salvar os dados do cliente. Verifique a conexão e tente novamente.', 'danger')
+      const detail = saveError instanceof Error ? saveError.message : String(saveError)
+      push(`Falha ao salvar cliente: ${detail}`, 'danger')
     }
   }
 
