@@ -60,9 +60,14 @@ export function Configuracoes(): ReactNode {
         address: user.address,
         profileImage: user.profileImage,
       })
+      setSuccess('Alterações salvas com sucesso.')
+      setError('')
       push('Dados do perfil salvos com sucesso.', 'success')
-    } catch {
-      push('Não foi possível salvar os dados do perfil.', 'danger')
+    } catch (saveError) {
+      const message = saveError instanceof Error ? saveError.message : 'Não foi possível salvar os dados do perfil.'
+      setError(message)
+      setSuccess('')
+      push(message, 'danger')
     } finally {
       setBusy(false)
     }
@@ -197,7 +202,7 @@ export function Configuracoes(): ReactNode {
                 </div>
                 <div className="form-actions form-actions--end settings-module-actions">
                   <Button type="button" variant="secondary" icon={<X size={15} />} onClick={cancelProfileChanges} disabled={busy}>Cancelar</Button>
-                  <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>Salvar alterações</Button>
+                  <Button type="submit" variant="primary" icon={<Save size={15} />} loading={busy}>{busy ? 'Salvando...' : 'Salvar alterações'}</Button>
                 </div>
                 {error ? <p className="field__error">{error}</p> : null}
                 {success ? <p className="field__hint">{success}</p> : null}
