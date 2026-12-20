@@ -2444,6 +2444,11 @@ input[type="range"] { accent-color: var(--emerald); }
 .clients-table th:nth-child(4), .clients-table td:nth-child(4) { width: 17%; }
 .clients-table th:nth-child(5), .clients-table td:nth-child(5) { width: 20%; }
 .clients-table th:nth-child(6), .clients-table td:nth-child(6) { width: 72px; }
+.clients-table th.actions-col { text-align: right; padding-right: 14px; }
+.clients-table td.actions-col { text-align: right; padding-right: 14px; }
+.clients-table .client-actions-menu { width: 100%; display: flex; justify-content: flex-end; }
+.clients-table .client-actions-trigger { margin-left: auto; }
+
 .clients-table td:nth-child(5) { padding-left: 10px; padding-right: 18px; }
 .client-actions-menu { position: static; }
 .client-actions-dropdown {
