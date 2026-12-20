@@ -152,15 +152,6 @@ export function Configuracoes(): ReactNode {
         </nav>
 
         <section className="settings-module-panel">
-          <div className="settings-module-panel__heading">
-            <div>
-              <span className="eyebrow">Configurações</span>
-              <h2>{selectedModule.label}</h2>
-              <p>{selectedModule.description}</p>
-            </div>
-            <span className="settings-module-panel__icon">{(() => { const Icon = selectedModule.icon; return <Icon size={20} /> })()}</span>
-          </div>
-
           {activeModule === 'empresa' ? (
             <Card>
               <CardHeading title="Informações da empresa" subtitle="Dados exibidos nos contratos, cobranças e mensagens." />
