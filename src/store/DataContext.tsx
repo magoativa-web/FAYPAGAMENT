@@ -403,18 +403,24 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
 
       if (supabase && userId && supabaseEnabled) {
         try {
+          // A coluna clientes.id no Supabase é UUID. IDs antigos gerados como
+          // "cl-..." não são UUIDs válidos; migra esse cliente para um UUID real.
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(client.id)
+          const previousId = client.id
+          const remoteId = isUuid ? client.id : crypto.randomUUID()
+          const clientToSave = { ...client, id: remoteId }
           const { data, error } = await supabase
             .from('clientes')
             .upsert(
               {
-                id: client.id,
+                id: clientToSave.id,
                 user_id: userId,
-                nome: client.name,
-                cpf: client.document,
-                telefone: client.phone,
-                email: client.email,
-                endereco: client.address,
-                observacoes: client.notes,
+                nome: clientToSave.name,
+                cpf: clientToSave.document,
+                telefone: clientToSave.phone,
+                email: clientToSave.email,
+                endereco: clientToSave.address,
+                observacoes: clientToSave.notes,
                 updated_at: new Date().toISOString(),
               } as unknown as Record<string, unknown>,
               { onConflict: 'id' },
@@ -431,15 +437,21 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
               phone: data.telefone,
               email: data.email,
               address: data.endereco,
-              status: client.status,
+              status: clientToSave.status,
               notes: data.observacoes ?? '',
-              createdAt: data.created_at ?? client.createdAt,
+              createdAt: data.created_at ?? clientToSave.createdAt,
               updatedAt: data.updated_at,
             }
             setDb((prev) => {
               const clients = existing
-                ? prev.clients.map((item) => (item.id === dbClient.id ? dbClient : item))
+                ? prev.clients.map((item) => (item.id === previousId || item.id === dbClient.id ? dbClient : item))
                 : [dbClient, ...prev.clients]
+              const contracts = previousId === dbClient.id
+                ? prev.contracts
+                : prev.contracts.map((item) => item.clientId === previousId ? { ...item, clientId: dbClient.id } : item)
+              const payments = previousId === dbClient.id
+                ? prev.payments
+                : prev.payments.map((item) => item.clientId === previousId ? { ...item, clientId: dbClient.id } : item)
               const notifications = existing
                 ? prev.notifications
                 : [
@@ -451,7 +463,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
                     ),
                     ...prev.notifications,
                   ]
-              return { ...prev, clients, notifications }
+              return { ...prev, clients, contracts, payments, notifications }
             })
             return dbClient
           }
