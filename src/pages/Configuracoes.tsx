@@ -127,7 +127,6 @@ export function Configuracoes(): ReactNode {
     { id: 'preferencias', label: 'Preferências', description: 'Personalização do sistema', icon: SlidersHorizontal },
     { id: 'integracoes', label: 'Integrações', description: 'Serviços conectados', icon: Plug },
   ]
-  const selectedModule = modules.find((item) => item.id === activeModule) ?? modules[0]
 
   return (
     <>
