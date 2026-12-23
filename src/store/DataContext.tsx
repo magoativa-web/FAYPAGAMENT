@@ -623,7 +623,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           'Juros de mora informados: ' + input.dailyInterest + '% ao dia',
           'Contrato atualizado em: ' + timestampNow(),
           'As alterações devem ser conferidas e aceitas pelas partes.',
-        ].join('\\n'),
+        ].join('\n'),
       }
       const installments = buildInstallments(updated)
       setDb((prev) => ({
