@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent, type MouseEvent, type Rea
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Eye,
+  Gauge,
+  TrendingUp,
+  Clock3,
+  CheckCircle2,
+  AlertTriangle,
   MessageCircle,
   MoreHorizontal,
   FilePlus2,
@@ -257,6 +262,43 @@ export function Clientes(): ReactNode {
         .reduce((total, item) => total + item.amount, 0)
     : 0
 
+  const clientScore = useMemo(() => {
+    if (!details) return null
+    const contracts = db.contracts.filter((item) => item.clientId === details.id)
+    const contractIds = new Set(contracts.map((item) => item.id))
+    const installments = db.installments.filter((item) => contractIds.has(item.contractId))
+    if (!installments.length) return null
+
+    const paidInstallments = installments.filter((item) => item.paidAmount >= item.amount - 0.009)
+    const onTimePaid = paidInstallments.filter((item) => {
+      const relatedPayments = db.payments.filter((payment) => payment.installmentId === item.id)
+      const lastPaymentDate = relatedPayments.length
+        ? relatedPayments.reduce((latest, payment) => payment.date > latest ? payment.date : latest, '')
+        : item.paidAt ?? ''
+      return Boolean(lastPaymentDate) && lastPaymentDate <= item.dueDate
+    })
+    const latePaid = paidInstallments.length - onTimePaid.length
+    const currentlyOverdue = installments.filter((item) =>
+      item.paidAmount < item.amount - 0.009 && item.dueDate < todayISO(),
+    ).length
+    const punctuality = paidInstallments.length ? onTimePaid.length / paidInstallments.length : 0
+    const completion = paidInstallments.length / installments.length
+    const experience = Math.min(1, installments.length / 10)
+    const activeContracts = contracts.filter((item) => item.status === 'ativo').length
+    const contractExperience = Math.min(1, contracts.length / 3)
+    const overduePenalty = Math.min(250, currentlyOverdue * 90 + latePaid * 35)
+    const score = paidInstallments.length ? Math.max(0, Math.min(950, Math.round(
+      100 + punctuality * 350 + completion * 100 + experience * 100 +
+      Math.min(1, activeContracts / 3) * 150 + contractExperience * 150 - overduePenalty,
+    ))) : 0
+    const label = paidInstallments.length === 0 ? 'Em avaliação' : score >= 800 ? 'Excelente' : score >= 700 ? 'Muito bom' : score >= 600 ? 'Bom' : score >= 450 ? 'Regular' : 'Atenção'
+    const tone = score >= 700 ? 'good' : score >= 550 ? 'medium' : 'low'
+    return {
+      score, label, tone, total: installments.length, paid: paidInstallments.length,
+      onTime: onTimePaid.length, latePaid, currentlyOverdue, activeContracts,
+    }
+  }, [details, db.contracts, db.installments, db.payments])
+
   return (
     <>
       <PageTitle
@@ -483,6 +525,34 @@ export function Clientes(): ReactNode {
               <div><span>Contratos ativos</span><strong>{clientContracts.length}</strong></div>
             </div>
             {details.notes ? <p className="client-detail__notes">{details.notes}</p> : null}
+            <section className={'client-score client-score--' + (clientScore?.tone ?? 'new')} aria-label="Score do cliente">
+              <div className="client-score__top">
+                <div>
+                  <span className="client-score__eyebrow"><Gauge size={14} /> SCORE DO CLIENTE</span>
+                  <h4>{clientScore ? clientScore.label : 'Sem histórico suficiente'}</h4>
+                  <p>{clientScore ? 'Pontuação calculada pelo comportamento de pagamento.' : 'O score será calculado quando houver parcelas registradas.'}</p>
+                </div>
+                <div className="client-score__value">
+                  <strong>{clientScore ? clientScore.score : '—'}</strong>
+                  <span>de 1.000</span>
+                </div>
+              </div>
+              <div className="client-score__track">
+                <div className="client-score__fill" style={{ width: (clientScore ? clientScore.score / 10 : 0) + '%' }} />
+                <span>0</span><span>500</span><span>1.000</span>
+              </div>
+              {clientScore ? (
+                <>
+                  <div className="client-score__metrics">
+                    <div><CheckCircle2 size={15} /><span>Pagas em dia</span><strong>{clientScore.onTime}</strong></div>
+                    <div><Clock3 size={15} /><span>Pagas com atraso</span><strong>{clientScore.latePaid}</strong></div>
+                    <div><AlertTriangle size={15} /><span>Em atraso agora</span><strong>{clientScore.currentlyOverdue}</strong></div>
+                    <div><TrendingUp size={15} /><span>Parcelas concluídas</span><strong>{clientScore.paid}/{clientScore.total}</strong></div>
+                  </div>
+                  <p className="client-score__footnote">Considera pontualidade, parcelas quitadas, atrasos em aberto e experiência em contratos. Score interno de apoio à análise; não representa consulta ou classificação oficial de crédito.</p>
+                </>
+              ) : null}
+            </section>
             <div className="detail-stats">
               <div><span>Total contratado</span><strong>{brl(clientContracts.reduce((total, item) => {
                 const totalValue = db.installments
