@@ -122,6 +122,7 @@ interface DataContextValue {
   saveClient: (input: NewClient) => Promise<Client>
   deleteClient: (id: string) => Promise<void>
   saveContract: (input: ContractInput) => Contract
+  editContract: (id: string, input: ContractInput) => Contract
   renewContract: (id: string) => Contract | null
   cancelContract: (id: string) => void
   deleteContract: (id: string) => void
@@ -147,6 +148,8 @@ const DataContext = createContext<DataContextValue | null>(null)
 export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   const { userId } = useAuth()
   const [db, setDb] = useState<Db>(() => loadDb())
+  const latestDbRef = useRef(db)
+  latestDbRef.current = db
   const [remoteReady, setRemoteReady] = useState(!supabaseEnabled)
   const [remoteFailed, setRemoteFailed] = useState(false)
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
@@ -239,6 +242,10 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         (payload) => {
           const remote = (payload.new as { data?: unknown }).data
           if (!isValidDb(remote) || pendingLocalWrite.current) return
+          // Também protege a janela entre o clique local e a execução do efeito
+          // de persistência: o evento antigo não pode ressuscitar registros apagados.
+          const currentLocalFingerprint = JSON.stringify(latestDbRef.current)
+          if (persistedFingerprint.current && currentLocalFingerprint !== persistedFingerprint.current) return
           const normalized = normalizeDb(remote)
           const fingerprint = JSON.stringify(normalized)
           if (fingerprint === persistedFingerprint.current) return
@@ -587,6 +594,44 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         }
       })
       return contract
+    }
+
+    const editContract = (id: string, input: ContractInput): Contract => {
+      const existing = db.contracts.find((item) => item.id === id)
+      if (!existing) throw new Error('O contrato não foi encontrado.')
+      if (db.payments.some((payment) => payment.contractId === id) || db.installments.some((item) => item.contractId === id && item.paidAmount > 0)) {
+        throw new Error('Este contrato já possui recebimentos. Para preservar o histórico financeiro, não é possível alterar seus valores ou parcelas.')
+      }
+      const updated: Contract = {
+        ...existing,
+        ...input,
+        id: existing.id,
+        status: existing.status,
+        createdAt: existing.createdAt,
+        interestMode: 'total',
+        termText: [
+          'TERMO DE EMPRÉSTIMO ATUALIZADO',
+          'Credor: ' + (db.settings.ownerName || db.settings.companyName || 'Credor não informado'),
+          'Devedor: ' + (db.clients.find((item) => item.id === input.clientId)?.name || 'Cliente'),
+          'Valor principal: ' + brl(input.principal),
+          'Taxa total contratada: ' + input.rate + '%',
+          'Total previsto: ' + brl(contractTotals(input.principal, input.rate, input.installmentsCount, input.frequency, input.periodDays, 'total').total),
+          'Quantidade de parcelas: ' + input.installmentsCount,
+          'Frequência: ' + input.frequency,
+          'Primeiro vencimento: ' + input.firstDueDate,
+          'Multa informada: ' + input.finePercent + '%',
+          'Juros de mora informados: ' + input.dailyInterest + '% ao dia',
+          'Contrato atualizado em: ' + timestampNow(),
+          'As alterações devem ser conferidas e aceitas pelas partes.',
+        ].join('\\n'),
+      }
+      const installments = buildInstallments(updated)
+      setDb((prev) => ({
+        ...prev,
+        contracts: prev.contracts.map((item) => item.id === id ? updated : item),
+        installments: [...installments, ...prev.installments.filter((item) => item.contractId !== id)],
+      }))
+      return updated
     }
 
     const renewContract = (id: string): Contract | null => {
@@ -946,6 +991,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       saveClient,
       deleteClient,
       saveContract,
+      editContract,
       renewContract,
       cancelContract,
       deleteContract,
