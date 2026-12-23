@@ -6,6 +6,7 @@ import {
   Eye,
   FileText,
   MessageCircle,
+  Pencil,
   Percent,
   Plus,
   Trash2,
@@ -106,7 +107,7 @@ function printContractReceipt(contract: Contract, client: NonNullable<ReturnType
 }
 
 export function Contratos(): ReactNode {
-  const { db, saveContract, renewContract, cancelContract, deleteContract } = useData()
+  const { db, saveContract, editContract, renewContract, cancelContract, deleteContract } = useData()
   const { push } = useToast()
   const whatsapp = useWhatsAppGateway()
   const [createdContractId, setCreatedContractId] = useState<string | null>(null)
@@ -116,6 +117,7 @@ export function Contratos(): ReactNode {
   const [search, setSearch] = useState(searchParams.get('busca') ?? '')
   const [statusFilter, setStatusFilter] = useState('todos')
   const [formOpen, setFormOpen] = useState(false)
+  const [editingContractId, setEditingContractId] = useState<string | null>(null)
   const [clientPickerOpen, setClientPickerOpen] = useState(false)
   const [frequencyPickerOpen, setFrequencyPickerOpen] = useState(false)
   const [detailsId, setDetailsId] = useState<string | null>(null)
@@ -140,6 +142,7 @@ export function Contratos(): ReactNode {
   })
 
   const openForm = (clientId = '') => {
+    setEditingContractId(null)
     setForm({
       clientId,
       principal: '',
@@ -157,6 +160,29 @@ export function Contratos(): ReactNode {
     setError('')
     setClientPickerOpen(false)
     setFrequencyPickerOpen(false)
+    setFormOpen(true)
+  }
+
+  const openEditForm = (contract: Contract) => {
+    setEditingContractId(contract.id)
+    setForm({
+      clientId: contract.clientId,
+      principal: String(contract.principal),
+      rate: String(contract.rate),
+      count: String(contract.installmentsCount),
+      frequency: contract.frequency,
+      includeSaturday: contract.includeSaturday ?? false,
+      includeSunday: contract.includeSunday ?? false,
+      periodDays: String(contract.periodDays ?? 20),
+      firstDueDate: contract.firstDueDate,
+      fine: String(contract.finePercent),
+      dailyInterest: String(contract.dailyInterest),
+      notes: contract.notes ?? '',
+    })
+    setError('')
+    setClientPickerOpen(false)
+    setFrequencyPickerOpen(false)
+    setDetailsId(null)
     setFormOpen(true)
   }
 
@@ -287,7 +313,7 @@ export function Contratos(): ReactNode {
       setError('Informe um intervalo entre 1 e 365 dias para o prazo personalizado.')
       return
     }
-    const contract = saveContract({
+    const input = {
       clientId: form.clientId,
       principal,
       rate,
@@ -300,7 +326,21 @@ export function Contratos(): ReactNode {
       finePercent: Number(form.fine) || 0,
       dailyInterest: Number(form.dailyInterest) || 0,
       notes: form.notes,
-    })
+    }
+    let contract: Contract
+    try {
+      contract = editingContractId ? editContract(editingContractId, input) : saveContract(input)
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Não foi possível salvar o contrato.')
+      return
+    }
+    if (editingContractId) {
+      push('Contrato atualizado com sucesso. As parcelas foram recalculadas.', 'success')
+      setFormOpen(false)
+      setEditingContractId(null)
+      setDetailsId(contract.id)
+      return
+    }
     push('Contrato criado com ' + count + ' parcelas de ' + brl(totals.installment) + '.', 'success')
     const client = db.clients.find((item) => item.id === contract.clientId)
     if (!client?.phone) {
@@ -485,6 +525,7 @@ export function Contratos(): ReactNode {
                       <td className="actions-col">
                         <div className="row-actions">
                           <IconButton label="Ver contrato" onClick={() => setDetailsId(contract.id)}><Eye size={15} /></IconButton>
+                          <IconButton label="Editar contrato" onClick={() => openEditForm(contract)}><Pencil size={15} /></IconButton>
                           {next ? (
                             <IconButton label="Cobrar pelo WhatsApp" onClick={() => setChargeTarget(next)}><MessageCircle size={15} /></IconButton>
                           ) : null}
@@ -507,14 +548,14 @@ export function Contratos(): ReactNode {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title="Novo contrato"
-        description="Defina os valores e o sistema gera as parcelas automaticamente."
+        title={editingContractId ? "Editar contrato" : "Novo contrato"}
+        description={editingContractId ? "Atualize as condições do contrato e recalcule as parcelas." : "Defina os valores e o sistema gera as parcelas automaticamente."}
         icon={<FileText size={18} />}
         size="xl"
         footer={
           <>
             <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancelar</Button>
-            <Button type="submit" form="contract-form" icon={<Plus size={15} />}>Criar contrato</Button>
+            <Button type="submit" form="contract-form" icon={editingContractId ? <Pencil size={15} /> : <Plus size={15} />}>{editingContractId ? "Salvar alterações" : "Criar contrato"}</Button>
           </>
         }
       >
