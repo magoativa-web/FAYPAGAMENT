@@ -423,6 +423,22 @@ async function stopSocket() {
   lastError = null
 }
 
+// Usa a instância vinculada ao usuário dono da cobrança.
+async function enviarWhatsAppDoUsuario(userId, telefone, mensagem) {
+  if (!userId) throw new Error('Cobrança sem identificação do usuário responsável.')
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    const masterId = String(process.env.EVOLUTION_MASTER_USER_ID || '')
+    const isMaster = Boolean(masterId && String(userId) === masterId)
+    const instance = evolutionInstanceForUser(userId, isMaster)
+    return evolutionSendText(telefone, mensagem, instance)
+  }
+  if (!connected || !sock) throw new Error('WhatsApp não conectado.')
+  const digits = String(telefone || '').replace(/\D/g, '')
+  if (digits.length < 10 || digits.length > 15) throw new Error('Telefone inválido.')
+  const number = digits.startsWith('55') ? digits : '55' + digits
+  return sock.sendMessage(number + '@s.whatsapp.net', { text: mensagem })
+}
+
 // ---------- Rotina diária de envio de lembretes automáticos ----------
 
 async function rotinaEnviosAutomaticos() {
@@ -500,13 +516,13 @@ async function rotinaEnviosAutomaticos() {
             })
 
             // Enviar via WhatsApp se conectado
-            if (connected && sock) {
-              const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+              const digits = String(cliente.telefone || '').replace(/\D/g, '')
               const number = digits.startsWith('55') ? digits : `55${digits}`
 
               if (digits.length >= 10) {
                 try {
-                  const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                   await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                   console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
                 } catch (sendError) {
@@ -568,13 +584,13 @@ async function rotinaEnviosAutomaticos() {
                 empresa: '',
               })
 
-              if (connected && sock) {
-                const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+              if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+                const digits = String(cliente.telefone || '').replace(/\D/g, '')
                 const number = digits.startsWith('55') ? digits : `55${digits}`
 
                 if (digits.length >= 10) {
                   try {
-                    const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                    await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                     await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                     console.log(`[cron] lembrete ${tipo} (em ${d} dias) enviado para parcela ${item.id}`)
                   } catch (sendError) {
@@ -630,13 +646,13 @@ async function rotinaEnviosAutomaticos() {
               empresa: '',
             })
 
-            if (connected && sock) {
-              const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+              const digits = String(cliente.telefone || '').replace(/\D/g, '')
               const number = digits.startsWith('55') ? digits : `55${digits}`
 
               if (digits.length >= 10) {
                 try {
-                  const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                   await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                   console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
                 } catch (sendError) {
