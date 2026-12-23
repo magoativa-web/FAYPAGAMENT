@@ -8,11 +8,13 @@ import pino from 'pino'
 import {
   evolutionConfigureWebhook,
   evolutionIsConfigured,
+  evolutionInstanceForUser,
   evolutionLogout,
   evolutionSendText,
   evolutionStart,
   evolutionStatus,
   summarizeEvolutionWebhook,
+  updateEvolutionQr,
   verifyEvolutionWebhook,
 } from './evolution.mjs'
 import cron from 'node-cron'
@@ -73,30 +75,6 @@ app.use(express.json({ limit: '64kb' }))
 
 // ---------- Autenticação Bearer + Supabase + profiles.is_master ----------
 
-// Autenticação de sessão para leitura do estado global do WhatsApp.
-// Qualquer conta autenticada pode consultar conectado/desconectado; QR e ações
-// administrativas continuam restritos ao Master.
-async function authenticateSession(req, res, next) {
-  const header = req.headers.authorization || ''
-  const match = /^Bearer\\s+(.+)$/i.exec(header)
-  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
-
-  const token = match[1].trim()
-  try {
-    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    })
-    const { data, error } = await userClient.auth.getUser(token)
-    if (error || !data?.user) return res.status(401).json({ ok: false, error: 'Sessão inválida ou expirada.' })
-    req.user = data.user
-    next()
-  } catch (err) {
-    console.error('[whatsapp] falha na autenticação de status:', err?.message || err)
-    return res.status(500).json({ ok: false, error: 'Falha ao validar a autenticação.' })
-  }
-}
-
 async function authenticateToken(req, res, next) {
   const header = req.headers.authorization || ''
   const match = /^Bearer\s+(.+)$/i.exec(header)
@@ -123,11 +101,11 @@ async function authenticateToken(req, res, next) {
       console.error('[whatsapp] erro ao consultar profiles:', profileError.message)
       return res.status(500).json({ ok: false, error: 'Não foi possível validar o perfil.' })
     }
-    if (!profile?.is_master) {
-      return res.status(403).json({ ok: false, error: 'Acesso restrito ao administrador.' })
+    if (!profile) {
+      return res.status(403).json({ ok: false, error: 'Perfil não encontrado para esta conta.' })
     }
 
-    req.user = userData.user
+    req.user = { ...userData.user, is_master: Boolean(profile.is_master) }
     next()
   } catch (err) {
     console.error('[websocket] falha na autenticação:', err?.message || err)
@@ -141,6 +119,7 @@ app.post('/api/whatsapp/webhook', (req, res) => {
   if (WHATSAPP_PROVIDER !== 'evolution') return res.status(404).json({ ok: false })
   if (!verifyEvolutionWebhook(req)) return res.status(401).json({ ok: false, error: 'Webhook não autorizado.' })
   const summary = summarizeEvolutionWebhook(req.body || {})
+  if (summary.event === 'QRCODE_UPDATED') updateEvolutionQr(req.body || {})
   if (summary.event === 'CONNECTION_UPDATE') {
     const state = String(req.body?.data?.state || req.body?.data?.status || '').toLowerCase()
     connected = state === 'open' || state === 'connected'
@@ -155,64 +134,62 @@ function statusPrivado() {
   return { connected, connecting, qr, lastError }
 }
 
+// Rota raiz para verificação de domínio da VPS.
+app.get('/', (_req, res) => {
+  res.status(200).json({ ok: true, service: 'FAY PAGAMENT API' })
+})
+
 // Health check público: não revela QR, número ou estado da sessão.
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true })
 })
 
 // O status e o QR só podem ser consultados por um usuário master autenticado.
-app.get('/api/whatsapp/status', authenticateSession, async (req, res) => {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_master')
-    .eq('id', req.user.id)
-    .maybeSingle()
-  const isMaster = Boolean(profile?.is_master)
-
+app.get('/api/whatsapp/status', authenticateToken, async (req, res) => {
   if (WHATSAPP_PROVIDER === 'evolution') {
     if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
     try {
-      const status = await evolutionStatus()
-      connected = status.connected
-      // QR Code é dado sensível de pareamento e só pode ser visto pelo Master.
-      return res.json(isMaster ? status : { ...status, qr: null })
+      const instance = evolutionInstanceForUser(req.user.id, req.user.is_master)
+      const status = await evolutionStatus(instance)
+      return res.json(status)
     } catch (error) {
       return res.status(503).json({ ok: false, error: error?.message || 'Não foi possível consultar a Evolution API.' })
     }
   }
-  const status = statusPrivado()
-  return res.json(isMaster ? status : { ...status, qr: null })
+  return res.json(statusPrivado())
 })
 
 // Rotas protegidas: exigem Bearer + is_master
 
-app.post('/api/whatsapp/start', authenticateToken, async (_req, res) => {
+app.post('/api/whatsapp/start', authenticateToken, async (req, res) => {
   if (WHATSAPP_PROVIDER === 'evolution') {
     try {
       if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
-      const status = await evolutionStart()
-      connected = status.connected
+      const instance = evolutionInstanceForUser(req.user.id, req.user.is_master)
+      const status = await evolutionStart(instance)
       return res.json(status)
     } catch (error) {
       return res.status(502).json({ ok: false, error: error?.message || 'Falha ao iniciar a instância Evolution.' })
     }
   }
+  if (!req.user.is_master) return res.status(403).json({ ok: false, error: 'Conexão individual ainda não está disponível neste provedor.' })
   reconnectAttempts = 0
   clearReconnect()
   if (!sock && !connecting) await startSocket()
   return res.json(statusPrivado())
 })
 
-app.post('/api/whatsapp/logout', authenticateToken, async (_req, res) => {
+app.post('/api/whatsapp/logout', authenticateToken, async (req, res) => {
   if (WHATSAPP_PROVIDER === 'evolution') {
     try {
-      await evolutionLogout()
-      connected = false
+      const instance = evolutionInstanceForUser(req.user.id, req.user.is_master)
+      await evolutionLogout(instance)
       return res.json({ ok: true })
     } catch (error) {
       return res.status(502).json({ ok: false, error: error?.message || 'Falha ao desconectar a instância Evolution.' })
     }
   }
+  if (!req.user.is_master) return res.status(403).json({ ok: false, error: 'Desconexão individual ainda não está disponível neste provedor.' })
   await stopSocket()
   return res.json({ ok: true })
 })
@@ -222,12 +199,14 @@ app.post('/api/whatsapp/send', authenticateToken, async (req, res) => {
     try {
       if (!evolutionIsConfigured()) return res.status(503).json({ ok: false, error: 'Evolution API ainda não configurada na VPS.' })
       const body = req.body || {}
-      const result = await evolutionSendText(body.telefone ?? body.to, body.mensagem ?? body.message)
+      const instance = evolutionInstanceForUser(req.user.id, req.user.is_master)
+      const result = await evolutionSendText(body.telefone ?? body.to, body.mensagem ?? body.message, instance)
       return res.json(result)
     } catch (error) {
       return res.status(502).json({ ok: false, error: error?.message || 'Falha ao enviar mensagem pela Evolution API.' })
     }
   }
+  if (!req.user.is_master) return res.status(403).json({ ok: false, error: 'Envio individual ainda não está disponível neste provedor.' })
   if (!connected || !sock) {
     return res.status(503).json({ ok: false, error: 'O WhatsApp não está conectado.' })
   }
@@ -311,34 +290,10 @@ async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
   })
 }
 
-// ---------- Gera mensagens usando a biblioteca editável do usuário ----------
+// ---------- Gera a mensagem substituindo as variáveis ----------
 
-async function gerarMensagem(tipo, vars, usuarioId) {
-  const ids = { antecipado: 'msg-reminder', vencimento: 'msg-due-today', atrasado: 'msg-overdue' }
-  const messageId = ids[tipo]
-  if (usuarioId && messageId) {
-    try {
-      const { data } = await supabase
-        .from('user_data')
-        .select('data')
-        .eq('user_id', usuarioId)
-        .maybeSingle()
-      const custom = data?.data?.settings?.customMessages?.find((item) => item.id === messageId)
-      if (custom?.text?.trim()) {
-        const optional = ['empresa', 'chave_pix']
-        const text = custom.text.split('\n')
-          .filter((line) => optional.every((key) => String(vars[key] ?? '').trim() || !line.includes(`{${key}}`)))
-          .join('\n')
-        return text.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? `{${key}}`)
-          .replace(/\n{3,}/g, '\n\n')
-          .trim()
-      }
-    } catch (error) {
-      console.error('[cron] não foi possível carregar o modelo personalizado:', error?.message || error)
-    }
-  }
-  const fallbackKey = { antecipado: 'reminder', vencimento: 'dueToday', atrasado: 'overdue' }[tipo]
-  return fallbackKey && TEMPLATES[fallbackKey] ? TEMPLATES[fallbackKey](vars) : ''
+function gerarMensagem(tipo, vars) {
+ return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
 }
 
 // ---------- Função startSocket: inicializa a sessão Baileys ----------
@@ -468,6 +423,22 @@ async function stopSocket() {
   lastError = null
 }
 
+// Usa a instância vinculada ao usuário dono da cobrança.
+async function enviarWhatsAppDoUsuario(userId, telefone, mensagem) {
+  if (!userId) throw new Error('Cobrança sem identificação do usuário responsável.')
+  if (WHATSAPP_PROVIDER === 'evolution') {
+    const masterId = String(process.env.EVOLUTION_MASTER_USER_ID || '')
+    const isMaster = Boolean(masterId && String(userId) === masterId)
+    const instance = evolutionInstanceForUser(userId, isMaster)
+    return evolutionSendText(telefone, mensagem, instance)
+  }
+  if (!connected || !sock) throw new Error('WhatsApp não conectado.')
+  const digits = String(telefone || '').replace(/\D/g, '')
+  if (digits.length < 10 || digits.length > 15) throw new Error('Telefone inválido.')
+  const number = digits.startsWith('55') ? digits : '55' + digits
+  return sock.sendMessage(number + '@s.whatsapp.net', { text: mensagem })
+}
+
 // ---------- Rotina diária de envio de lembretes automáticos ----------
 
 async function rotinaEnviosAutomaticos() {
@@ -533,7 +504,7 @@ async function rotinaEnviosAutomaticos() {
 
             // Montar variáveis
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = await gerarMensagem(tipo, {
+            const mensagem = gerarMensagem(tipo, {
               cliente: cliente.nome,
               valor,
               parcela: item.number.toString(),
@@ -542,16 +513,16 @@ async function rotinaEnviosAutomaticos() {
               dias: '',
               chave_pix: await buscarChavePix(item.user_id),
               empresa: cliente.email ? 'FayPagament' : '',
-            }, item.user_id)
+            })
 
             // Enviar via WhatsApp se conectado
-            if (connected && sock) {
-              const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+              const digits = String(cliente.telefone || '').replace(/\D/g, '')
               const number = digits.startsWith('55') ? digits : `55${digits}`
 
               if (digits.length >= 10) {
                 try {
-                  const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                   await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                   console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
                 } catch (sendError) {
@@ -602,7 +573,7 @@ async function rotinaEnviosAutomaticos() {
               if (error2 || error3 || !cliente || !contrato) continue
 
               const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-              const mensagem = await gerarMensagem(tipo, {
+              const mensagem = gerarMensagem(tipo, {
                 cliente: cliente.nome,
                 valor,
                 parcela: item.number.toString(),
@@ -611,15 +582,15 @@ async function rotinaEnviosAutomaticos() {
                 dias: d.toString(),
                 chave_pix: await buscarChavePix(item.user_id),
                 empresa: '',
-              }, item.user_id)
+              })
 
-              if (connected && sock) {
-                const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+              if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+                const digits = String(cliente.telefone || '').replace(/\D/g, '')
                 const number = digits.startsWith('55') ? digits : `55${digits}`
 
                 if (digits.length >= 10) {
                   try {
-                    const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                    await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                     await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                     console.log(`[cron] lembrete ${tipo} (em ${d} dias) enviado para parcela ${item.id}`)
                   } catch (sendError) {
@@ -665,24 +636,23 @@ async function rotinaEnviosAutomaticos() {
             if (error2 || error3 || !cliente || !contrato) continue
 
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = await gerarMensagem(tipo, {
+            const mensagem = gerarMensagem(tipo, {
               cliente: cliente.nome,
               valor,
               parcela: item.number.toString(),
               contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
               vencimento: item.dueDate,
               dias: '',
-              dias_atraso: String(Math.max(0, Math.floor((Date.now() - new Date(item.dueDate).getTime()) / 86_400_000))),
               empresa: '',
-            }, item.user_id)
+            })
 
-            if (connected && sock) {
-              const digits = String(item.client?.telefone || '').replace(/\D/g, '')
+            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
+              const digits = String(cliente.telefone || '').replace(/\D/g, '')
               const number = digits.startsWith('55') ? digits : `55${digits}`
 
               if (digits.length >= 10) {
                 try {
-                  const result = await sock.sendMessage(`${number}@s.whatsapp.net`, { text: mensagem })
+                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
                   await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
                   console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
                 } catch (sendError) {
@@ -717,7 +687,7 @@ const server = app.listen(PORT, '0.0.0.0', () => {
     console.warn('[whatsapp] SUPABASE_URL/SUPABASE_ANON_KEY ausentes: rotas protegidas responderão 503.')
   }
   if (WHATSAPP_PROVIDER === 'evolution') {
-    console.log('[whatsapp] provedor Evolution API selecionado.')
+    console.log('[whatsapp] provedor Evolution API selecionado; instâncias isoladas por usuário.')
     if (!evolutionIsConfigured()) console.warn('[whatsapp] aguardando EVOLUTION_API_URL, EVOLUTION_API_KEY e EVOLUTION_INSTANCE_NAME na VPS.')
     if (process.env.EVOLUTION_WEBHOOK_URL && process.env.EVOLUTION_WEBHOOK_SECRET && evolutionIsConfigured()) {
       void evolutionConfigureWebhook().catch((error) => console.error('[whatsapp] falha ao configurar webhook Evolution:', error?.message || error))
@@ -741,3 +711,5 @@ async function shutdown(signal) {
 
 process.on('SIGINT', () => void shutdown('SIGINT'))
 process.on('SIGTERM', () => void shutdown('SIGTERM'))
+
+[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
