@@ -537,9 +537,12 @@ export function Clientes(): ReactNode {
                   <span>de 1.000</span>
                 </div>
               </div>
-              <div className="client-score__track">
-                <div className="client-score__fill" style={{ width: (clientScore ? clientScore.score / 10 : 0) + '%' }} />
-                <span>0</span><span>500</span><span>1.000</span>
+              <div className="client-score__gauge-wrap">
+                <div className="client-score__gauge">
+                  <div className="client-score__needle" style={{ transform: 'rotate(' + ((clientScore ? clientScore.score : 0) * 0.18 - 90) + 'deg)' }} />
+                  <div className="client-score__hub" />
+                </div>
+                <div className="client-score__gauge-labels"><span>0</span><span>500</span><span>1.000</span></div>
               </div>
               {clientScore ? (
                 <>
