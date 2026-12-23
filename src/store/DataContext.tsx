@@ -975,5 +975,3 @@ export function useData(): DataContextValue {
   if (!context) throw new Error('useData deve ser usado dentro de DataProvider')
   return context
 }
-
-[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
