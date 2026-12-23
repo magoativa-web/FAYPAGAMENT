@@ -149,6 +149,10 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   const [db, setDb] = useState<Db>(() => loadDb())
   const [remoteReady, setRemoteReady] = useState(!supabaseEnabled)
   const [remoteFailed, setRemoteFailed] = useState(false)
+  const saveQueue = useRef<Promise<void>>(Promise.resolve())
+  const latestLocalRevision = useRef(0)
+  const persistedFingerprint = useRef<string | null>(null)
+  const pendingLocalWrite = useRef(false)
 
   // Cache local: mantém o sistema utilizável mesmo sem conexão com o Supabase.
   useEffect(() => {
@@ -176,6 +180,9 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     let active = true
     setRemoteReady(false)
     setRemoteFailed(false)
+    persistedFingerprint.current = null
+    pendingLocalWrite.current = false
+    latestLocalRevision.current += 1
     void (async () => {
       try {
         const { data, error } = await client
@@ -191,17 +198,21 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         }
         const payload = data?.data as unknown
         if (isValidDb(payload)) {
-          setDb(normalizeDb(payload))
+          const normalized = normalizeDb(payload)
+          persistedFingerprint.current = JSON.stringify(normalized)
+          setDb(normalized)
         } else {
           // Se ainda não existe cópia remota, preserva o cache deste navegador
           // e cria a primeira cópia persistente no Supabase.
           const fresh = loadDb()
+          persistedFingerprint.current = JSON.stringify(fresh)
           setDb(fresh)
           const { error: seedError } = await client.from('user_data').upsert(
             { user_id: userId, data: fresh, updated_at: new Date().toISOString() },
             { onConflict: 'user_id' },
           )
           if (seedError) throw seedError
+          pendingLocalWrite.current = false
         }
         setRemoteReady(true)
       } catch {
@@ -227,14 +238,13 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         { event: 'UPDATE', schema: 'public', table: 'user_data', filter: `user_id=eq.${userId}` },
         (payload) => {
           const remote = (payload.new as { data?: unknown }).data
-          if (!isValidDb(remote)) return
-          setDb((current) => {
-            // Não substitui uma versão local que já avançou além do evento recebido.
-            const remoteTime = Date.parse(String((payload.new as { updated_at?: string }).updated_at ?? ''))
-            const localTime = Date.parse(String((current as Db & { updated_at?: string }).updated_at ?? ''))
-            if (Number.isFinite(remoteTime) && Number.isFinite(localTime) && localTime > remoteTime) return current
-            return normalizeDb(remote)
-          })
+          if (!isValidDb(remote) || pendingLocalWrite.current) return
+          const normalized = normalizeDb(remote)
+          const fingerprint = JSON.stringify(normalized)
+          if (fingerprint === persistedFingerprint.current) return
+          // Só aplica atualizações externas quando este dispositivo não tem gravação pendente.
+          persistedFingerprint.current = fingerprint
+          setDb(normalized)
         },
       )
       .subscribe((status) => {
@@ -308,36 +318,48 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     return () => window.clearInterval(timer)
   }, [userId, remoteReady])
 
-  // Salva automaticamente todo o estado do usuário no Supabase.
-  // A fila mantém a ordem das gravações e o erro nunca é descartado silenciosamente.
-  const saveQueue = useRef<Promise<void>>(Promise.resolve())
+  // Salva automaticamente o estado completo. Gravações antigas nunca podem
+  // ultrapassar uma versão mais recente, e eventos Realtime não sobrescrevem
+  // alterações locais que ainda aguardam persistência.
   useEffect(() => {
     const client = supabase
     if (!client || !userId || !remoteReady) return
-    let cancelled = false
     const snapshot = db
+    const fingerprint = JSON.stringify(snapshot)
+    if (fingerprint === persistedFingerprint.current) return
+
+    const revision = ++latestLocalRevision.current
+    pendingLocalWrite.current = true
     const timer = window.setTimeout(() => {
-      saveQueue.current = saveQueue.current.then(async () => {
-        if (cancelled) return
-        const { error } = await client.from('user_data').upsert(
-          { user_id: userId, data: snapshot, updated_at: new Date().toISOString() },
-          { onConflict: 'user_id' },
-        )
-        if (cancelled) return
-        if (error) {
-          setRemoteFailed(true)
-          console.error('[FayPagament] Falha ao salvar dados no Supabase:', error.message)
-        } else {
+      saveQueue.current = saveQueue.current
+        .catch(() => undefined)
+        .then(async () => {
+          if (revision !== latestLocalRevision.current) return
+          const { error } = await client.from('user_data').upsert(
+            { user_id: userId, data: snapshot, updated_at: new Date().toISOString() },
+            { onConflict: 'user_id' },
+          )
+          if (revision !== latestLocalRevision.current) return
+          if (error) {
+            setRemoteFailed(true)
+            pendingLocalWrite.current = true
+            console.error('[FayPagament] Falha ao salvar dados no Supabase:', error.message)
+            return
+          }
+          persistedFingerprint.current = fingerprint
+          pendingLocalWrite.current = false
           setRemoteFailed(false)
-        }
-      }).catch((error: unknown) => {
-        if (!cancelled) {
-          setRemoteFailed(true)
-          console.error('[FayPagament] Erro inesperado ao salvar dados:', error)
-        }
-      })
-    }, 350)
-    return () => { cancelled = true; window.clearTimeout(timer) }
+        })
+        .catch((error: unknown) => {
+          if (revision === latestLocalRevision.current) {
+            pendingLocalWrite.current = true
+            setRemoteFailed(true)
+            console.error('[FayPagament] Erro inesperado ao salvar dados:', error)
+          }
+        })
+    }, 250)
+
+    return () => window.clearTimeout(timer)
   }, [db, userId, remoteReady])
 
   // Carrega clientes do Supabase quando o usuário está autenticado.
@@ -953,3 +975,5 @@ export function useData(): DataContextValue {
   if (!context) throw new Error('useData deve ser usado dentro de DataProvider')
   return context
 }
+
+[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
