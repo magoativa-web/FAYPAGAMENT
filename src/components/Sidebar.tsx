@@ -9,7 +9,7 @@ import { Logo } from './Logo'
 import { IconButton } from './ui'
 import { useData } from '../store/DataContext'
 import { useAuth } from '../context/AuthContext'
-import { MAIN_NAV, WHATSAPP_NAV, MESSAGES_NAV, AUTOMATIONS_NAV, PLAN_NAV, REFERRAL_NAV, MASTER_NAV, CONFIG_NAV } from '../data/navigation'
+import { MAIN_NAV, WHATSAPP_NAV, MESSAGES_NAV, AUTOMATIONS_NAV, PLAN_NAV, REFERRAL_NAV, BACKUP_NAV, MASTER_NAV, CONFIG_NAV } from '../data/navigation'
 import { classNames } from '../lib/format'
 import { installmentStatus } from '../lib/loan'
 
@@ -105,6 +105,11 @@ export function Sidebar({
           >
             <REFERRAL_NAV.icon size={18} strokeWidth={2} />
             <span>{REFERRAL_NAV.label}</span>
+          </NavLink>
+
+          <NavLink key={BACKUP_NAV.to} to={BACKUP_NAV.to} className={navClass} title={BACKUP_NAV.label} onClick={onNavigate}>
+            <BACKUP_NAV.icon size={18} strokeWidth={1.9} />
+            <span>{BACKUP_NAV.label}</span>
           </NavLink>
 
           {isMaster ? <NavLink key={MASTER_NAV.to} to={MASTER_NAV.to} className={navClass} title={MASTER_NAV.label} onClick={onNavigate}><MASTER_NAV.icon size={18} strokeWidth={1.9} /><span>{MASTER_NAV.label}</span></NavLink> : null}

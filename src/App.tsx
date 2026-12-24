@@ -16,6 +16,7 @@ import { AutomacoesPage } from './pages/Automacoes'
 import { Configuracoes } from './pages/Configuracoes'
 import { MeuPlano } from './pages/MeuPlano'
 import { IndiqueEGanhe } from './pages/IndiqueEGanhe'
+import { Backup } from './pages/Backup'
 import { PainelMaster } from './pages/PainelMaster'
 import { Login } from './pages/Login'
 import { Cadastro } from './pages/Cadastro'
@@ -142,6 +143,7 @@ function App() {
           <Route path="/configuracoes" element={<Configuracoes />} />
           <Route path="/meu-plano" element={<MeuPlano />} />
           <Route path="/indique-e-ganhe" element={<IndiqueEGanhe />} />
+          <Route path="/backup" element={<Backup />} />
           <Route path="/painel-master" element={<ProtectedRoute><MasterOnly><PainelMaster /></MasterOnly></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
