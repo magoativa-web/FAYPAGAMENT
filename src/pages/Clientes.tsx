@@ -18,6 +18,9 @@ import {
   Trash2,
   Users,
   Wallet,
+  Archive,
+  ArchiveRestore,
+  RotateCcw,
 } from 'lucide-react'
 import type { Client, ClientStatus } from '../types'
 import { Modal, ConfirmDialog } from '../components/Modal'
@@ -64,8 +67,10 @@ const EMPTY_FORM: ClientForm = {
   notes: '',
 }
 
+type ClientView = 'ativos' | 'arquivados' | 'lixeira'
+
 export function Clientes(): ReactNode {
-  const { db, saveClient, deleteClient } = useData()
+  const { db, saveClient, deleteClient, setClientVisibility } = useData()
   const navigate = useNavigate()
   const { push } = useToast()
   const { status: whatsappStatus, sendMessage } = useWhatsAppGateway()
@@ -83,6 +88,7 @@ export function Clientes(): ReactNode {
   const [sendingMessage, setSendingMessage] = useState(false)
   const [actionsMenuId, setActionsMenuId] = useState<string | null>(null)
   const [actionsMenuPosition, setActionsMenuPosition] = useState<{ top: number; left: number } | null>(null)
+  const [view, setView] = useState<ClientView>('ativos')
 
   const toggleActionsMenu = (event: MouseEvent<HTMLButtonElement>, clientId: string) => {
     if (actionsMenuId === clientId) {
@@ -123,7 +129,18 @@ export function Clientes(): ReactNode {
     return map
   }, [db.clients, db.contracts, db.installments])
 
-  const filtered = db.clients
+  const activeClients = useMemo(
+    () => db.clients.filter((client) => !client.archivedAt && !client.deletedAt),
+    [db.clients],
+  )
+  const archivedClients = useMemo(
+    () => db.clients.filter((client) => client.archivedAt && !client.deletedAt),
+    [db.clients],
+  )
+  const trashedClients = useMemo(() => db.clients.filter((client) => client.deletedAt), [db.clients])
+  const viewClients = view === 'ativos' ? activeClients : view === 'arquivados' ? archivedClients : trashedClients
+
+  const filtered = viewClients
     .filter((client) => {
       const term = search.trim().toLowerCase()
       const matchesTerm =
@@ -135,8 +152,13 @@ export function Clientes(): ReactNode {
     })
     .sort((a, b) => a.name.localeCompare(b.name))
 
-  const newThisMonth = db.clients.filter((item) => monthKey(item.createdAt.slice(0, 10)) === monthKey(todayISO())).length
-  const clientsWithOverdue = db.clients.filter((client) => (contractsByClient.get(client.id)?.overdue ?? 0) > 0).length
+  const newThisMonth = activeClients.filter((item) => monthKey(item.createdAt.slice(0, 10)) === monthKey(todayISO())).length
+  const clientsWithOverdue = activeClients.filter((client) => (contractsByClient.get(client.id)?.overdue ?? 0) > 0).length
+  const activeClientIds = useMemo(() => new Set(activeClients.map((client) => client.id)), [activeClients])
+  const activeContracts = useMemo(
+    () => db.contracts.filter((contract) => activeClientIds.has(contract.clientId)),
+    [db.contracts, activeClientIds],
+  )
 
   const openForm = (client?: Client) => {
     setEditing(client ?? null)
@@ -244,10 +266,27 @@ export function Clientes(): ReactNode {
     setMessageTarget(null)
   }
 
+  const archiveClient = (client: Client) => {
+    setClientVisibility(client.id, { archivedAt: new Date().toISOString(), deletedAt: null })
+    push(`${client.name} foi arquivado. Você encontra em Arquivados.`, 'success')
+  }
+
+  const moveClientToTrash = (client: Client) => {
+    setClientVisibility(client.id, { deletedAt: new Date().toISOString() })
+    push(`${client.name} foi para a lixeira.`, 'success')
+    if (detailsId === client.id) setDetailsId(null)
+  }
+
+  const restoreClient = (client: Client) => {
+    setClientVisibility(client.id, { archivedAt: null, deletedAt: null })
+    push(`${client.name} voltou para Clientes.`, 'success')
+  }
+
+  // Exclusão definitiva: só acontece a partir da Lixeira, com confirmação.
   const confirmDelete = async () => {
     if (!deleteTarget) return
     await deleteClient(deleteTarget.id)
-    push(`${deleteTarget.name} e seus contratos foram removidos.`, 'success')
+    push(`${deleteTarget.name} e seus contratos foram excluídos definitivamente.`, 'success')
     if (detailsId === deleteTarget.id) setDetailsId(null)
     setDeleteTarget(null)
   }
@@ -306,18 +345,38 @@ export function Clientes(): ReactNode {
         title="Clientes"
         subtitle="Cadastre, acompanhe e mantenha o contato próximo de quem confia no seu crédito."
         actions={
-          <Button className="clients-new-button" icon={<Plus size={16} />} onClick={() => openForm()}>
-            Novo cliente
-          </Button>
+          <div className="clients-header-actions">
+            <Button
+              variant={view === 'arquivados' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={<Archive size={15} />}
+              aria-pressed={view === 'arquivados'}
+              onClick={() => { setActionsMenuId(null); setView(view === 'arquivados' ? 'ativos' : 'arquivados') }}
+            >
+              Arquivados ({archivedClients.length})
+            </Button>
+            <Button
+              variant={view === 'lixeira' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={<Trash2 size={15} />}
+              aria-pressed={view === 'lixeira'}
+              onClick={() => { setActionsMenuId(null); setView(view === 'lixeira' ? 'ativos' : 'lixeira') }}
+            >
+              Lixeira ({trashedClients.length})
+            </Button>
+            <Button className="clients-new-button" icon={<Plus size={16} />} onClick={() => openForm()}>
+              Novo cliente
+            </Button>
+          </div>
         }
       />
 
       <section className="stats-grid">
-        <StatCard label="Clientes cadastrados" value={String(db.clients.length)} icon={<Users size={18} />} tone="emerald" hint="Base total da operação" />
+        <StatCard label="Clientes cadastrados" value={String(activeClients.length)} icon={<Users size={18} />} tone="emerald" hint="Base total da operação" />
         <StatCard label="Novos este mês" value={String(newThisMonth)} icon={<UserPlus size={18} />} tone="gold" hint="Cadastros recentes" />
         <StatCard
           label="Carteira em aberto"
-          value={brl(totalPortfolio(db.contracts, db.installments))}
+          value={brl(totalPortfolio(activeContracts, db.installments))}
           icon={<Wallet size={18} />}
           tone="violet"
           hint={`${clientsWithOverdue} clientes em atraso`}
@@ -331,6 +390,17 @@ export function Clientes(): ReactNode {
             <span className="table-toolbar__count">{filtered.length} {filtered.length === 1 ? 'cliente' : 'clientes'}</span>
           </div>
         </div>
+
+        {view !== 'ativos' ? (
+          <div className="clients-view-banner">
+            <span>
+              {view === 'arquivados'
+                ? 'Clientes arquivados. Eles não aparecem na lista principal.'
+                : 'Lixeira. Restaure um cliente ou exclua de vez.'}
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => { setActionsMenuId(null); setView('ativos') }}>Voltar para clientes</Button>
+          </div>
+        ) : null}
 
         {filtered.length === 0 ? (
           <EmptyState
@@ -387,11 +457,30 @@ export function Clientes(): ReactNode {
                           </IconButton>
                           {actionsMenuId === client.id ? (
                             <div className="client-actions-dropdown" style={actionsMenuPosition ? { position: "fixed", top: actionsMenuPosition.top, left: actionsMenuPosition.left, right: "auto" } : undefined}>
-                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openMessageModal(client) }}><MessageCircle size={15} className="action-icon action-icon--green" />Enviar mensagem</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
-                              <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
-                              <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Apagar cliente</button>
+                              {view === 'ativos' ? (
+                                <>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openMessageModal(client) }}><MessageCircle size={15} className="action-icon action-icon--green" />Enviar mensagem</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); archiveClient(client) }}><Archive size={15} className="action-icon action-icon--gold" />Arquivar cliente</button>
+                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); moveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
+                                </>
+                              ) : null}
+                              {view === 'arquivados' ? (
+                                <>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); restoreClient(client) }}><ArchiveRestore size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
+                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); moveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
+                                </>
+                              ) : null}
+                              {view === 'lixeira' ? (
+                                <>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); restoreClient(client) }}><RotateCcw size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
+                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Excluir definitivamente</button>
+                                </>
+                              ) : null}
                             </div>
                           ) : null}
                         </div>
@@ -404,7 +493,7 @@ export function Clientes(): ReactNode {
           </div>
         )}
         <div className="table-footer">
-          <span>Exibindo {filtered.length} de {db.clients.length} clientes</span>
+          <span>Exibindo {filtered.length} de {viewClients.length} {view === 'ativos' ? 'clientes' : view === 'arquivados' ? 'arquivados' : 'na lixeira'}</span>
           <span className="table-footer__hint">Dica: mantenha o WhatsApp atualizado para cobrar mais rápido.</span>
         </div>
       </Card>
@@ -628,13 +717,13 @@ export function Clientes(): ReactNode {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        title="Excluir cliente"
+        title="Excluir definitivamente"
         message={
           deleteTarget
-            ? `Tem certeza que deseja excluir ${deleteTarget.name}? Contratos, parcelas e recebimentos vinculados também serão apagados. Esta ação não pode ser desfeita.`
+            ? `Tem certeza que deseja excluir ${deleteTarget.name} de vez? Contratos, parcelas e recebimentos vinculados também serão apagados. Esta ação não pode ser desfeita.`
             : ''
         }
-        confirmLabel="Excluir cliente"
+        confirmLabel="Excluir definitivamente"
         icon={<Trash2 size={18} />}
       />
     </>

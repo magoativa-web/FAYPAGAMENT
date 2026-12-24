@@ -3139,3 +3139,8 @@ input[type="range"] { accent-color: var(--emerald); }
 .client-score__metrics > div > span { flex:1; min-width:0; }
 .client-score__metrics strong { margin-left:auto; color:var(--text-primary); font-size:13px; font-weight:700; padding-left:12px; }
 @media(max-width:560px) { .client-score__metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; } .client-score__metrics > div { align-items:flex-start; flex-wrap:wrap; } .client-score__metrics strong { margin-left:0; padding-left:25px; width:100%; } }
+
+/* Clientes: botões Arquivados / Lixeira ao lado do título */
+.clients-header-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.clients-view-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text-muted); font-size:12px; }
+@media(max-width:560px) { .clients-header-actions { width:100%; } .clients-header-actions .btn { flex:1 1 auto; justify-content:center; } }

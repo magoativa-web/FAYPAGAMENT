@@ -21,6 +21,10 @@ export interface Client {
   notes: string
   createdAt: string
   updatedAt?: string
+  /** Cliente arquivado: some da lista principal e fica em "Arquivados". */
+  archivedAt?: string | null
+  /** Cliente na lixeira: some da lista principal e fica em "Lixeira" até ser restaurado ou excluído. */
+  deletedAt?: string | null
 }
 
 export interface Contract {

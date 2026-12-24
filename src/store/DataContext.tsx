@@ -121,6 +121,7 @@ interface DataContextValue {
   syncState: SyncState
   saveClient: (input: NewClient) => Promise<Client>
   deleteClient: (id: string) => Promise<void>
+  setClientVisibility: (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }) => void
   saveContract: (input: ContractInput) => Contract
   editContract: (id: string, input: ContractInput) => Contract
   renewContract: (id: string) => Contract | null
@@ -522,6 +523,16 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         return { ...prev, clients, notifications }
       })
       return client
+    }
+
+    // Arquivar / lixeira ficam só no cliente dentro do db (user_data), sem colunas novas no Supabase.
+    const setClientVisibility = (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }): void => {
+      setDb((prev) => ({
+        ...prev,
+        clients: prev.clients.map((item) =>
+          item.id === id ? { ...item, ...patch, updatedAt: timestampNow() } : item,
+        ),
+      }))
     }
 
     const deleteClient = async (id: string): Promise<void> => {
@@ -990,6 +1001,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       syncState,
       saveClient,
       deleteClient,
+      setClientVisibility,
       saveContract,
       editContract,
       renewContract,
