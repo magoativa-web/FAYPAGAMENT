@@ -46,6 +46,10 @@ export interface Contract {
   createdAt: string
   parentContractId?: string
   termText?: string
+  /** Contrato arquivado: sai da lista principal e fica em "Arquivados". */
+  archivedAt?: string | null
+  /** Contrato na lixeira: fica em "Lixeira" até ser restaurado ou excluído. */
+  deletedAt?: string | null
 }
 
 export interface Installment {

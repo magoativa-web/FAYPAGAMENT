@@ -10,6 +10,9 @@ import {
   Percent,
   Plus,
   Trash2,
+  Archive,
+  ArchiveRestore,
+  RotateCcw,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
@@ -106,8 +109,11 @@ function printContractReceipt(contract: Contract, client: NonNullable<ReturnType
   return true
 }
 
+type ContractView = 'ativos' | 'arquivados' | 'lixeira'
+
 export function Contratos(): ReactNode {
-  const { db, saveContract, editContract, renewContract, cancelContract, deleteContract } = useData()
+  const { db, saveContract, editContract, renewContract, cancelContract, deleteContract, setContractVisibility } = useData()
+  const [view, setView] = useState<ContractView>('ativos')
   const { push } = useToast()
   const whatsapp = useWhatsAppGateway()
   const [createdContractId, setCreatedContractId] = useState<string | null>(null)
@@ -217,7 +223,20 @@ export function Contratos(): ReactNode {
     [db.clients, db.contracts, db.installments],
   )
 
-  const filtered = enriched
+  const visibleEnriched = useMemo(
+    () => enriched.filter((item) => !item.contract.archivedAt && !item.contract.deletedAt),
+    [enriched],
+  )
+  const archivedContractsCount = enriched.filter((item) => item.contract.archivedAt && !item.contract.deletedAt).length
+  const trashedContractsCount = enriched.filter((item) => item.contract.deletedAt).length
+  const viewEnriched = view === 'ativos'
+    ? visibleEnriched
+    : view === 'arquivados'
+      ? enriched.filter((item) => item.contract.archivedAt && !item.contract.deletedAt)
+      : enriched.filter((item) => item.contract.deletedAt)
+  const visibleContractList = useMemo(() => visibleEnriched.map((item) => item.contract), [visibleEnriched])
+
+  const filtered = viewEnriched
     .filter((item) => {
       const term = search.trim().toLowerCase()
       const matchesTerm =
@@ -228,8 +247,8 @@ export function Contratos(): ReactNode {
     })
     .sort((a, b) => b.contract.createdAt.localeCompare(a.contract.createdAt))
 
-  const active = enriched.filter((item) => item.derived !== 'cancelado' && item.derived !== 'concluido')
-  const overdue = enriched.filter((item) => item.derived === 'atrasado')
+  const active = visibleEnriched.filter((item) => item.derived !== 'cancelado' && item.derived !== 'concluido')
+  const overdue = visibleEnriched.filter((item) => item.derived === 'atrasado')
   const averageTicket = active.length
     ? active.reduce((total, item) => total + item.contract.principal, 0) / active.length
     : 0
@@ -412,6 +431,23 @@ export function Contratos(): ReactNode {
     }
   }
 
+  const archiveContract = (contract: Contract) => {
+    setContractVisibility(contract.id, { archivedAt: new Date().toISOString(), deletedAt: null })
+    push('Contrato arquivado. Você encontra em Arquivados.', 'success')
+  }
+
+  const moveContractToTrash = (contract: Contract) => {
+    setContractVisibility(contract.id, { deletedAt: new Date().toISOString() })
+    push('Contrato foi para a lixeira.', 'success')
+    if (detailsId === contract.id) setDetailsId(null)
+  }
+
+  const restoreContract = (contract: Contract) => {
+    setContractVisibility(contract.id, { archivedAt: null, deletedAt: null })
+    push('Contrato voltou para a lista de contratos.', 'success')
+  }
+
+  // Exclusão definitiva: só a partir da Lixeira, com confirmação.
   const confirmDelete = () => {
     if (!deleteTarget) return
     deleteContract(deleteTarget.id)
@@ -427,14 +463,34 @@ export function Contratos(): ReactNode {
         title="Contratos"
         subtitle="Gerencie empréstimos, simule parcelas e acompanhe o desempenho da sua carteira."
         actions={
-          <Button icon={<Plus size={16} />} onClick={() => openForm()}>
-            Novo contrato
-          </Button>
+          <div className="clients-header-actions">
+            <Button
+              variant={view === 'arquivados' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={<Archive size={15} />}
+              aria-pressed={view === 'arquivados'}
+              onClick={() => setView(view === 'arquivados' ? 'ativos' : 'arquivados')}
+            >
+              Arquivados ({archivedContractsCount})
+            </Button>
+            <Button
+              variant={view === 'lixeira' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={<Trash2 size={15} />}
+              aria-pressed={view === 'lixeira'}
+              onClick={() => setView(view === 'lixeira' ? 'ativos' : 'lixeira')}
+            >
+              Lixeira ({trashedContractsCount})
+            </Button>
+            <Button icon={<Plus size={16} />} onClick={() => openForm()}>
+              Novo contrato
+            </Button>
+          </div>
         }
       />
 
       <section className="stats-grid">
-        <StatCard label="Carteira em aberto" value={brl(totalPortfolio(db.contracts, db.installments))} icon={<Wallet size={18} />} tone="emerald" hint={`${active.length} contratos em andamento`} />
+        <StatCard label="Carteira em aberto" value={brl(totalPortfolio(visibleContractList, db.installments))} icon={<Wallet size={18} />} tone="emerald" hint={`${active.length} contratos em andamento`} />
         <StatCard label="Ticket médio" value={brl(averageTicket)} icon={<TrendingUp size={18} />} tone="blue" hint="Valor médio emprestado" />
         <StatCard label="Juros médios totais" value={`${averageRate.toFixed(1).replace('.', ',')}%` } icon={<Percent size={18} />} tone="gold" hint="Juros dos contratos ativos" />
         <StatCard label="Contratos em atraso" value={String(overdue.length)} icon={<CalendarClock size={18} />} tone="red" hint={overdue.length ? 'Priorize a régua de cobrança' : 'Nenhuma parcela atrasada'} />
@@ -452,6 +508,17 @@ export function Contratos(): ReactNode {
             <span className="table-toolbar__count">{filtered.length} {filtered.length === 1 ? 'contrato' : 'contratos'}</span>
           </div>
         </div>
+
+        {view !== 'ativos' ? (
+          <div className="clients-view-banner">
+            <span>
+              {view === 'arquivados'
+                ? 'Contratos arquivados. Eles não aparecem na lista principal.'
+                : 'Lixeira. Restaure um contrato ou exclua de vez.'}
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => setView('ativos')}>Voltar para contratos</Button>
+          </div>
+        ) : null}
 
         {filtered.length === 0 ? (
           <EmptyState
@@ -525,11 +592,28 @@ export function Contratos(): ReactNode {
                       <td className="actions-col">
                         <div className="row-actions">
                           <IconButton label="Ver contrato" onClick={() => setDetailsId(contract.id)}><Eye size={15} /></IconButton>
-                          <IconButton label="Editar contrato" onClick={() => openEditForm(contract)}><Pencil size={15} /></IconButton>
-                          {next ? (
-                            <IconButton label="Cobrar pelo WhatsApp" onClick={() => setChargeTarget(next)}><MessageCircle size={15} /></IconButton>
+                          {view === 'ativos' ? (
+                            <>
+                              <IconButton label="Editar contrato" onClick={() => openEditForm(contract)}><Pencil size={15} /></IconButton>
+                              {next ? (
+                                <IconButton label="Cobrar pelo WhatsApp" onClick={() => setChargeTarget(next)}><MessageCircle size={15} /></IconButton>
+                              ) : null}
+                              <IconButton label="Arquivar contrato" onClick={() => archiveContract(contract)}><Archive size={15} /></IconButton>
+                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => moveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
+                            </>
                           ) : null}
-                          <IconButton label="Excluir contrato" className="icon-btn--danger" onClick={() => setDeleteTarget(contract)}><Trash2 size={15} /></IconButton>
+                          {view === 'arquivados' ? (
+                            <>
+                              <IconButton label="Restaurar contrato" onClick={() => restoreContract(contract)}><ArchiveRestore size={15} /></IconButton>
+                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => moveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
+                            </>
+                          ) : null}
+                          {view === 'lixeira' ? (
+                            <>
+                              <IconButton label="Restaurar contrato" onClick={() => restoreContract(contract)}><RotateCcw size={15} /></IconButton>
+                              <IconButton label="Excluir definitivamente" className="icon-btn--danger" onClick={() => setDeleteTarget(contract)}><Trash2 size={15} /></IconButton>
+                            </>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -870,9 +954,9 @@ export function Contratos(): ReactNode {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        title="Excluir contrato"
+        title="Excluir definitivamente"
         message="O contrato, todas as parcelas e os recebimentos vinculados serão removidos definitivamente. Esta ação não pode ser desfeita."
-        confirmLabel="Excluir contrato"
+        confirmLabel="Excluir definitivamente"
         icon={<Trash2 size={18} />}
       />
 

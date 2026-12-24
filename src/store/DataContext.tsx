@@ -121,6 +121,7 @@ interface DataContextValue {
   syncState: SyncState
   saveClient: (input: NewClient) => Promise<Client>
   deleteClient: (id: string) => Promise<void>
+  setContractVisibility: (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }) => void
   setClientVisibility: (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }) => void
   saveContract: (input: ContractInput) => Contract
   editContract: (id: string, input: ContractInput) => Contract
@@ -713,6 +714,16 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       }))
     }
 
+    // Arquivar / lixeira de contratos: só o campo no contrato (user_data), sem colunas novas no Supabase.
+    const setContractVisibility = (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }): void => {
+      setDb((prev) => ({
+        ...prev,
+        contracts: prev.contracts.map((item) =>
+          item.id === id ? { ...item, ...patch } : item,
+        ),
+      }))
+    }
+
     const deleteContract = (id: string): void => {
       setDb((prev) => ({
         ...prev,
@@ -1007,6 +1018,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       renewContract,
       cancelContract,
       deleteContract,
+      setContractVisibility,
       payInstallment,
       deletePayment,
       saveExpense,
