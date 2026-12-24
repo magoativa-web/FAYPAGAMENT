@@ -532,16 +532,6 @@ export function Contratos(): ReactNode {
           </div>
         </div>
 
-        {view !== 'ativos' ? (
-          <div className="clients-view-banner">
-            <span>
-              {view === 'arquivados'
-                ? 'Contratos arquivados. Eles não aparecem na lista principal.'
-                : 'Lixeira. Restaure um contrato ou exclua de vez.'}
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => setView('ativos')}>Voltar para contratos</Button>
-          </div>
-        ) : null}
 
         {filtered.length === 0 ? (
           <EmptyState
@@ -552,7 +542,7 @@ export function Contratos(): ReactNode {
           />
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table contracts-table">
               <thead>
                 <tr>
                   <th>Cliente</th>
@@ -569,7 +559,7 @@ export function Contratos(): ReactNode {
                   const paidCount = installments.filter((item) => installmentStatus(item) === 'paga').length
                   return (
                     <tr key={contract.id}>
-                      <td>
+                      <td data-label="Cliente">
                         <button type="button" className="client-cell client-cell--button" onClick={() => setDetailsId(contract.id)}>
                           <Avatar name={client?.name ?? 'Cliente'} size="sm" />
                           <div>
@@ -578,11 +568,11 @@ export function Contratos(): ReactNode {
                           </div>
                         </button>
                       </td>
-                      <td className="num">
+                      <td data-label="Emprestado" className="num">
                         <strong className="money">{brl(contract.principal)}</strong>
                         <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% {contract.interestMode === 'total' ? 'total' : 'a.m.'}</span>
                       </td>
-                      <td>
+                      <td data-label="Parcelas">
                         <div className="progress-cell">
                           <div className="progress-cell__top">
                             <span>{paidCount}/{contract.installmentsCount} pagas</span>
@@ -591,8 +581,8 @@ export function Contratos(): ReactNode {
                           <Progress value={progress} tone={derived === 'atrasado' ? 'red' : 'emerald'} />
                         </div>
                       </td>
-                      <td className="num"><strong className="money">{brl(contractOpenValue(contract, db.installments))}</strong></td>
-                      <td>
+                      <td data-label="Saldo devedor" className="num"><strong className="money">{brl(contractOpenValue(contract, db.installments))}</strong></td>
+                      <td data-label="Próximo venc.">
                         {next ? (
                           <div className={classNames('date-cell', installmentStatus(next) === 'atrasada' && 'date-cell--late')}>
                             <strong>{formatDate(next.dueDate, 'numeric')}</strong>
@@ -602,7 +592,7 @@ export function Contratos(): ReactNode {
                           <div className="date-cell"><strong>—</strong><span>Finalizado</span></div>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <Badge
                           tone={
                             derived === 'ativo' ? 'emerald' : derived === 'atrasado' ? 'red' : derived === 'concluido' ? 'blue' : 'neutral'
@@ -612,7 +602,7 @@ export function Contratos(): ReactNode {
                           {contractStatusLabel(derived)}
                         </Badge>
                       </td>
-                      <td className="actions-col">
+                      <td className="actions-col" data-label="Ações">
                         <div className="row-actions">
                           <IconButton label="Ver contrato" onClick={() => setDetailsId(contract.id)}><Eye size={15} /></IconButton>
                           {view === 'ativos' ? (
