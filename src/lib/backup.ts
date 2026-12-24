@@ -1,7 +1,8 @@
 import * as XLSX from 'xlsx'
 import type { Db } from '../types'
 import { formatDate, todayISO } from './dates'
-import { contractDerivedStatus, contractStatusLabel, installmentStatus, remainingAmount } from './loan'
+import { contractDerivedStatus, contractStatusLabel, installmentStatus, overduePortfolio, remainingAmount, totalPortfolio } from './loan'
+import { visibleDb } from './visibleDb'
 
 export interface BackupSheet {
   name: string
@@ -21,8 +22,62 @@ function situacao(item: Situable): string {
 const INSTALLMENT_LABEL: Record<string, string> = { paga: 'Paga', atrasada: 'Atrasada', aberta: 'Em aberto' }
 const DATE_ONLY = (iso: string) => formatDate(iso.slice(0, 10), 'numeric')
 
-/** Monta todas as abas do backup: clientes, contratos, parcelas e recebimentos (inclusive arquivados e lixeira). */
-export function buildBackupSheets(db: Db): BackupSheet[] {
+export type BackupSection = 'resumo' | 'clientes' | 'contratos' | 'parcelas' | 'recebimentos'
+
+export interface BackupOptions {
+  sections: BackupSection[]
+  includeArchived: boolean
+}
+
+/** Capital principal ainda na rua: parte do principal proporcional ao saldo em aberto de cada contrato ativo. */
+function capitalNaRuaOf(db: Db): number {
+  return db.contracts
+    .filter((contract) => contract.status === 'ativo')
+    .reduce((total, contract) => {
+      const installments = db.installments.filter((item) => item.contractId === contract.id)
+      const receivable = installments.reduce((sum, item) => sum + item.amount, 0)
+      const outstanding = installments.reduce((sum, item) => sum + remainingAmount(item), 0)
+      if (receivable <= 0 || outstanding <= 0) return total
+      return total + contract.principal * Math.min(1, outstanding / receivable)
+    }, 0)
+}
+
+/** Resumo da carteira ativa (sem arquivados e lixeira), no mesmo cálculo da Dashboard. */
+function buildResumo(db: Db): BackupSheet {
+  const active = visibleDb(db)
+  const total = totalPortfolio(active.contracts, active.installments)
+  const overdue = overduePortfolio(active.contracts, active.installments)
+  const received = active.payments.reduce((sum, item) => sum + item.amount, 0)
+  const round = (value: number) => Math.round(value * 100) / 100
+  return {
+    name: 'Resumo',
+    headers: ['Indicador', 'Valor'],
+    rows: [
+      ['Data do backup', formatDate(todayISO(), 'numeric')],
+      ['Clientes ativos', active.clients.filter((client) => client.status === 'ativo').length],
+      ['Contratos ativos', active.contracts.filter((contract) => contract.status === 'ativo').length],
+      ['Capital na rua (principal ainda não recebido)', round(capitalNaRuaOf(active))],
+      ['Quanto falta receber (total em aberto)', round(total)],
+      ['Em atraso', round(overdue)],
+      ['A receber no prazo', round(total - overdue)],
+      ['Já recebido (total de recebimentos)', round(received)],
+    ],
+  }
+}
+
+/** Monta as abas escolhidas. Sem arquivados e lixeira quando includeArchived for falso. */
+export function buildBackupSheets(db: Db, options: BackupOptions): BackupSheet[] {
+  const source = options.includeArchived ? db : visibleDb(db)
+  const sheets: BackupSheet[] = []
+  if (options.sections.includes('resumo')) sheets.push(buildResumo(db))
+  const built = buildDetailSheets(source)
+  for (const key of ['clientes', 'contratos', 'parcelas', 'recebimentos'] as const) {
+    if (options.sections.includes(key)) sheets.push(built[key])
+  }
+  return sheets
+}
+
+function buildDetailSheets(db: Db): Record<'clientes' | 'contratos' | 'parcelas' | 'recebimentos', BackupSheet> {
   const clientById = new Map(db.clients.map((client) => [client.id, client]))
   const contractById = new Map(db.contracts.map((contract) => [contract.id, contract]))
 
@@ -105,12 +160,12 @@ export function buildBackupSheets(db: Db): BackupSheet[] {
     ]),
   }
 
-  return [clientes, contratos, parcelas, recebimentos]
+  return { clientes, contratos, parcelas, recebimentos }
 }
 
-export function exportBackupExcel(db: Db): void {
+export function exportBackupExcel(db: Db, options: BackupOptions): void {
   const workbook = XLSX.utils.book_new()
-  for (const sheet of buildBackupSheets(db)) {
+  for (const sheet of buildBackupSheets(db, options)) {
     const worksheet = XLSX.utils.aoa_to_sheet([sheet.headers, ...sheet.rows])
     worksheet['!cols'] = sheet.headers.map((header) => ({ wch: Math.min(40, Math.max(12, header.length + 4)) }))
     XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name)
@@ -128,10 +183,10 @@ function formatCell(value: string | number): string {
 }
 
 /** Abre a versão para impressão; na janela, "Salvar como PDF" gera o arquivo. Retorna false se o navegador bloquear. */
-export function exportBackupPdf(db: Db): boolean {
+export function exportBackupPdf(db: Db, options: BackupOptions): boolean {
   const win = window.open('', '_blank')
   if (!win) return false
-  const sections = buildBackupSheets(db)
+  const sections = buildBackupSheets(db, options)
     .map((sheet) => `
       <section>
         <h2>${escapeHtml(sheet.name)} <span>${sheet.rows.length} registro(s)</span></h2>
@@ -158,7 +213,7 @@ export function exportBackupPdf(db: Db): boolean {
   td { padding: 4px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
   tr { page-break-inside: avoid; }
 </style></head><body>
-<header><h1>${company} · Backup completo</h1><p>Gerado em ${formatDate(todayISO(), 'long')}. Inclui clientes, contratos, parcelas e recebimentos, com a situação de cada registro.</p></header>
+<header><h1>${company} · Backup</h1><p>Gerado em ${formatDate(todayISO(), 'long')}.</p></header>
 ${sections}
 <script>window.onload = function () { setTimeout(function () { window.print() }, 200) }</script>
 </body></html>`)
