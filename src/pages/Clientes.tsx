@@ -82,6 +82,7 @@ export function Clientes(): ReactNode {
   const [editing, setEditing] = useState<Client | null>(null)
   const [form, setForm] = useState<ClientForm>(EMPTY_FORM)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [messageTarget, setMessageTarget] = useState<Client | null>(null)
@@ -192,9 +193,15 @@ export function Clientes(): ReactNode {
       setError('Informe um telefone para contato e cobranças.')
       return
     }
+    setSaving(true)
     try {
-      await saveClient({ ...form, id: editing?.id })
-      push(editing ? 'Dados do cliente atualizados.' : 'Cliente cadastrado com sucesso.', 'success')
+      const saved = await saveClient({ ...form, id: editing?.id })
+      push(
+        editing
+          ? `Alterações de ${saved.name} salvas com sucesso.`
+          : `${saved.name} cadastrado com sucesso.`,
+        'success',
+      )
       setFormOpen(false)
     } catch (saveError) {
       console.error('[FayPagament] Falha ao salvar cliente:', saveError)
@@ -207,7 +214,9 @@ export function Clientes(): ReactNode {
         errorInfo?.details ? `Detalhes: ${errorInfo.details}` : '',
         errorInfo?.hint ? `Orientação: ${errorInfo.hint}` : '',
       ].filter(Boolean).join(' • ')
-      push(`Falha ao salvar cliente: ${detail}`, 'danger')
+      push(`Não foi salvo. ${detail}`, 'danger')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -532,8 +541,8 @@ export function Clientes(): ReactNode {
         footer={
           <>
             <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancelar</Button>
-            <Button type="submit" form="client-form">
-              {editing ? 'Salvar alterações' : 'Cadastrar cliente'}
+            <Button type="submit" form="client-form" loading={saving} disabled={saving}>
+              {saving ? 'Salvando...' : editing ? 'Salvar alterações' : 'Cadastrar cliente'}
             </Button>
           </>
         }

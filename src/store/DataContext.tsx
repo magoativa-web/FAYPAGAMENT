@@ -395,7 +395,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           document: item.cpf ?? '',
           phone: item.telefone ?? '',
           email: item.email ?? '',
-          city: '',
+          city: item.cidade ?? '',
           address: item.endereco,
           status: 'ativo',
           notes: item.observacoes ?? '',
@@ -408,9 +408,19 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           // preservando apenas clientes locais que ainda não existem na tabela.
           const idsRemotos = new Set(clientesDoSupabase.map((c) => c.id))
           const locaisSemRegistroRemoto = prev.clients.filter((c) => !idsRemotos.has(c.id))
+          // Arquivado / lixeira não vem do banco de contatos: mantém o estado local.
+          const remotosComEstado = clientesDoSupabase.map((remote) => {
+            const local = prev.clients.find((c) => c.id === remote.id)
+            return {
+              ...remote,
+              city: remote.city || local?.city || '',
+              archivedAt: local?.archivedAt ?? null,
+              deletedAt: local?.deletedAt ?? null,
+            }
+          })
           return {
             ...prev,
-            clients: [...clientesDoSupabase, ...locaisSemRegistroRemoto],
+            clients: [...remotosComEstado, ...locaisSemRegistroRemoto],
           }
         })
       } catch {
@@ -454,6 +464,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
                 telefone: clientToSave.phone,
                 email: clientToSave.email,
                 endereco: clientToSave.address,
+                cidade: clientToSave.city || null,
                 observacoes: clientToSave.notes,
                 updated_at: new Date().toISOString(),
               } as unknown as Record<string, unknown>,
@@ -466,7 +477,9 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
               id: data.id,
               user_id: data.user_id ? String(data.user_id) : undefined,
               name: data.nome,
-              city: '',
+              city: data.cidade ?? clientToSave.city ?? '',
+              archivedAt: clientToSave.archivedAt ?? null,
+              deletedAt: clientToSave.deletedAt ?? null,
               document: data.cpf,
               phone: data.telefone,
               email: data.email,
