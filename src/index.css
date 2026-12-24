@@ -3177,3 +3177,7 @@ input[type="range"] { accent-color: var(--emerald); }
   .clients-table .stacked-cell { gap: 6px; }
   .clients-table .stacked-cell span, .clients-table .client-cell span { font-size: 12px; }
 }
+
+/* Cadastro de cliente: escolha de estado (UF) e cidade */
+.city-picker { display:grid; grid-template-columns:minmax(96px,120px) minmax(0,1fr); gap:8px; }
+@media (max-width:560px) { .city-picker { grid-template-columns:1fr; } }

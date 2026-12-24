@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import type { Client, ClientStatus } from '../types'
 import { Modal, ConfirmDialog } from '../components/Modal'
+import { CityPicker } from '../components/CityPicker'
 import {
   Avatar,
   Badge,
@@ -574,13 +575,8 @@ export function Clientes(): ReactNode {
               placeholder="cliente@email.com"
             />
           </Field>
-          <Field label="Cidade / UF" htmlFor="client-city">
-            <Input
-              id="client-city"
-              value={form.city}
-              onChange={(event) => setForm({ ...form, city: event.target.value })}
-              placeholder="São Paulo/SP"
-            />
+          <Field label="Cidade / UF">
+            <CityPicker value={form.city} onChange={(city) => setForm({ ...form, city })} />
           </Field>
           <Field label="Observações" htmlFor="client-notes" className="field--span-2" hint="Preferências de contato, histórico e informações importantes.">
             <Textarea
