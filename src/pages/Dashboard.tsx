@@ -110,12 +110,12 @@ export function Dashboard(): ReactNode {
     if (contractReceivable <= 0 || contractOutstanding <= 0) return total
     return total + contract.principal * Math.min(1, contractOutstanding / contractReceivable)
   }, 0)
-  const composition = portfolioComposition(db)
+  const composition = portfolioComposition(dbv)
   const cashflow = monthlyFlow(dbv.payments, db.expenses, 6)
   const upcoming = [...openInstallments]
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 6)
-  const activeClients = db.clients.filter((item) => item.status === 'ativo').length
+  const activeClients = db.clients.filter((item) => item.status === 'ativo' && !item.archivedAt && !item.deletedAt).length
 
   const receivedLabel =
     period === 'mes' ? 'Recebido no mês' : period === 'hoje' ? 'Recebido hoje' : 'Recebido no período'
