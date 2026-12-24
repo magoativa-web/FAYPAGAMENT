@@ -3145,10 +3145,19 @@ input[type="range"] { accent-color: var(--emerald); }
 .clients-view-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text-muted); font-size:12px; }
 @media(max-width:560px) { .clients-header-actions { width:100%; } .clients-header-actions .btn { flex:1 1 auto; justify-content:center; } }
 
-/* Contratos no celular: mais espaço entre as informações de cada linha (mantém a rolagem lateral) */
+/* Contratos no celular: leitura no estilo da referência (linhas altas, colunas bem separadas, rolagem lateral) */
 @media (max-width: 820px) {
-  .contracts-table th, .contracts-table td { padding: 12px 14px; }
-  .contracts-table td { gap: 6px; }
-  .contracts-table td .stacked-cell, .contracts-table td .date-cell, .contracts-table td .progress-cell { gap: 4px; }
-  .contracts-table td.actions-col .row-actions { gap: 6px; }
+  .contracts-table thead th { font-size: 11px; letter-spacing: .06em; padding: 16px 20px; white-space: nowrap; }
+  .contracts-table tbody tr { height: auto; }
+  .contracts-table td { padding: 20px; vertical-align: middle; white-space: nowrap; }
+  .contracts-table td:first-child, .contracts-table td:nth-child(1) { min-width: 210px; }
+  .contracts-table td:nth-child(2) { min-width: 140px; }
+  .contracts-table td:nth-child(3) { min-width: 160px; }
+  .contracts-table td:nth-child(4) { min-width: 150px; }
+  .contracts-table td:nth-child(5) { min-width: 150px; }
+  .contracts-table td:nth-child(6) { min-width: 120px; }
+  .contracts-table td.actions-col { min-width: 150px; }
+  .contracts-table .stacked-cell { gap: 6px; }
+  .contracts-table .stacked-cell span, .contracts-table .date-cell span { font-size: 12px; }
+  .contracts-table .progress-cell { min-width: 130px; }
 }
