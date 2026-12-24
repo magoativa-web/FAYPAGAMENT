@@ -22,7 +22,7 @@ import { brl, firstName, round2 } from '../lib/format'
 import { addDays, timestampNow, todayISO } from '../lib/dates'
 import { useAuth } from '../context/AuthContext'
 import { supabase, supabaseEnabled } from '../lib/supabase'
-import { showBrowserNotification } from '../lib/browserNotifications'
+import { showBrowserNotifications } from '../lib/browserNotifications'
 
 const STORAGE_KEY = 'faypagament.db.v2'
 
@@ -277,9 +277,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
     const fresh = db.notifications.filter((item) => !knownNotificationIds.current.has(item.id))
     knownNotificationIds.current = currentIds
-    for (const item of fresh) {
-      void showBrowserNotification(item.title, item.message, item.href)
-    }
+    if (fresh.length) void showBrowserNotifications(fresh)
   }, [db.notifications, remoteReady])
 
   // Gera lembretes internos para parcelas que vencem amanhã, hoje ou já estão atrasadas.
@@ -812,7 +810,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
             makeNotification(
               'payment',
               'Pagamento recebido',
-              `${firstName(client?.name ?? 'Cliente')} • ${allocations.length} parcela(s) contemplada(s) • ${brl(received)} via ${input.method}.`,
+              `${firstName(client?.name ?? 'Cliente')} pagou ${brl(received)} via ${input.method} • parcela${allocations.length > 1 ? 's' : ''} ${allocations.map(({ installment }) => installment.number).join(', ')}.`,
               '/recebimentos',
             ),
             ...prev.notifications,
