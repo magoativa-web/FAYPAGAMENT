@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, CalendarClock, CheckCircle2, MessageCircle, Sparkles } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CheckCircle2, FilePlus2, MessageCircle, Sparkles } from 'lucide-react'
 import type { NotificationType } from '../types'
 import { classNames } from '../lib/format'
 
 export function NotificationIcon({
   type,
+  title,
   size = 'md',
 }: {
   type: NotificationType
+  title?: string
   size?: 'sm' | 'md'
 }): ReactNode {
   const Icon =
@@ -19,7 +21,9 @@ export function NotificationIcon({
           ? CheckCircle2
           : type === 'whatsapp'
             ? MessageCircle
-            : Sparkles
+            : title === 'Novo contrato criado'
+              ? FilePlus2
+              : Sparkles
   return (
     <span className={classNames('notification-icon', `notification-icon--${type}`, size === 'sm' && 'notification-icon--sm')}>
       <Icon size={size === 'sm' ? 15 : 17} />

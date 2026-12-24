@@ -69,7 +69,7 @@ export function Notificacoes(): ReactNode {
                 key={item.id}
                 className={classNames('notification-item', !item.read && 'notification-item--unread')}
               >
-                <NotificationIcon type={item.type} />
+                <NotificationIcon type={item.type} title={item.title} />
                 <button
                   type="button"
                   className="notification-item__body"
