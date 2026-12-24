@@ -3131,3 +3131,11 @@ input[type="range"] { accent-color: var(--emerald); }
   .modal { max-height: calc(100dvh - 20px); }
   .modal__body { min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }
+
+/* Lista de indicadores do score: espaçamento entre ícone, rótulo e valor */
+.client-score__metrics { display:flex; flex-direction:column; gap:12px; margin-top:4px; }
+.client-score__metrics > div { display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-muted); }
+.client-score__metrics > div > svg { flex:none; color:var(--emerald-bright, #34d399); }
+.client-score__metrics > div > span { flex:1; min-width:0; }
+.client-score__metrics strong { margin-left:auto; color:var(--text-primary); font-size:13px; font-weight:700; padding-left:12px; }
+@media(max-width:560px) { .client-score__metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; } .client-score__metrics > div { align-items:flex-start; flex-wrap:wrap; } .client-score__metrics strong { margin-left:0; padding-left:25px; width:100%; } }
