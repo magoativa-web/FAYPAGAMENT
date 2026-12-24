@@ -151,7 +151,6 @@ export function PaymentModal({
               step="0.01"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
-              autoFocus
             />
           </div>
         </Field>
