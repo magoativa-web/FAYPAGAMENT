@@ -3161,3 +3161,19 @@ input[type="range"] { accent-color: var(--emerald); }
   .contracts-table .stacked-cell span, .contracts-table .date-cell span { font-size: 12px; }
   .contracts-table .progress-cell { min-width: 130px; }
 }
+
+/* Clientes no celular: mesma leitura da tabela de Contratos (linhas altas, colunas separadas, rolagem lateral) */
+@media (max-width: 820px) {
+  .clients-table { min-width: 960px; table-layout: auto; }
+  .clients-table th, .clients-table td { width: auto; }
+  .clients-table thead th { font-size: 11px; letter-spacing: .06em; padding: 16px 20px; white-space: nowrap; }
+  .clients-table td { padding: 20px; vertical-align: middle; white-space: nowrap; }
+  .clients-table td:nth-child(1) { min-width: 230px; }
+  .clients-table td:nth-child(2) { min-width: 170px; }
+  .clients-table td:nth-child(3) { min-width: 160px; }
+  .clients-table td:nth-child(4) { min-width: 160px; }
+  .clients-table td:nth-child(5) { min-width: 150px; }
+  .clients-table td.actions-col { min-width: 84px; padding-right: 14px; }
+  .clients-table .stacked-cell { gap: 6px; }
+  .clients-table .stacked-cell span, .clients-table .client-cell span { font-size: 12px; }
+}
