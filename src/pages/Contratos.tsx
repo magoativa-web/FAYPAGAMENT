@@ -559,7 +559,7 @@ export function Contratos(): ReactNode {
                   const paidCount = installments.filter((item) => installmentStatus(item) === 'paga').length
                   return (
                     <tr key={contract.id}>
-                      <td data-label="Cliente">
+                      <td>
                         <button type="button" className="client-cell client-cell--button" onClick={() => setDetailsId(contract.id)}>
                           <Avatar name={client?.name ?? 'Cliente'} size="sm" />
                           <div>
@@ -568,11 +568,11 @@ export function Contratos(): ReactNode {
                           </div>
                         </button>
                       </td>
-                      <td data-label="Emprestado" className="num">
+                      <td className="num">
                         <strong className="money">{brl(contract.principal)}</strong>
                         <span className="cell-sub">{contract.rate.toString().replace('.', ',')}% {contract.interestMode === 'total' ? 'total' : 'a.m.'}</span>
                       </td>
-                      <td data-label="Parcelas">
+                      <td>
                         <div className="progress-cell">
                           <div className="progress-cell__top">
                             <span>{paidCount}/{contract.installmentsCount} pagas</span>
@@ -581,8 +581,8 @@ export function Contratos(): ReactNode {
                           <Progress value={progress} tone={derived === 'atrasado' ? 'red' : 'emerald'} />
                         </div>
                       </td>
-                      <td data-label="Saldo devedor" className="num"><strong className="money">{brl(contractOpenValue(contract, db.installments))}</strong></td>
-                      <td data-label="Próximo venc.">
+                      <td className="num"><strong className="money">{brl(contractOpenValue(contract, db.installments))}</strong></td>
+                      <td>
                         {next ? (
                           <div className={classNames('date-cell', installmentStatus(next) === 'atrasada' && 'date-cell--late')}>
                             <strong>{formatDate(next.dueDate, 'numeric')}</strong>
@@ -592,7 +592,7 @@ export function Contratos(): ReactNode {
                           <div className="date-cell"><strong>—</strong><span>Finalizado</span></div>
                         )}
                       </td>
-                      <td data-label="Status">
+                      <td>
                         <Badge
                           tone={
                             derived === 'ativo' ? 'emerald' : derived === 'atrasado' ? 'red' : derived === 'concluido' ? 'blue' : 'neutral'
@@ -602,7 +602,7 @@ export function Contratos(): ReactNode {
                           {contractStatusLabel(derived)}
                         </Badge>
                       </td>
-                      <td className="actions-col" data-label="Ações">
+                      <td className="actions-col">
                         <div className="row-actions">
                           <IconButton label="Ver contrato" onClick={() => setDetailsId(contract.id)}><Eye size={15} /></IconButton>
                           {view === 'ativos' ? (

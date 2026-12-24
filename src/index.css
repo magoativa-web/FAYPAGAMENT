@@ -3145,19 +3145,10 @@ input[type="range"] { accent-color: var(--emerald); }
 .clients-view-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--text-muted); font-size:12px; }
 @media(max-width:560px) { .clients-header-actions { width:100%; } .clients-header-actions .btn { flex:1 1 auto; justify-content:center; } }
 
-/* Contratos no celular: cada contrato vira um bloco de leitura, sem rolagem lateral */
+/* Contratos no celular: mais espaço entre as informações de cada linha (mantém a rolagem lateral) */
 @media (max-width: 820px) {
-  .contracts-table thead { display: none; }
-  .contracts-table, .contracts-table tbody { display: block; width: 100%; }
-  .contracts-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; padding: 16px 14px; border-bottom: 1px solid var(--border); }
-  .contracts-table tr:last-child { border-bottom: 0; }
-  .contracts-table td { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 0; border: 0; text-align: left; }
-  .contracts-table td::before { content: attr(data-label); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
-  .contracts-table td[data-label="Cliente"] { grid-column: 1 / -1; }
-  .contracts-table td[data-label="Cliente"]::before { display: none; }
-  .contracts-table td.actions-col { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
-  .contracts-table td.actions-col::before { display: none; }
-  .contracts-table td.num { align-items: flex-start; }
-  .contracts-table td .progress-cell { width: 100%; }
-  .contracts-table .stacked-cell, .contracts-table .date-cell { align-items: flex-start; }
+  .contracts-table th, .contracts-table td { padding: 12px 14px; }
+  .contracts-table td { gap: 6px; }
+  .contracts-table td .stacked-cell, .contracts-table td .date-cell, .contracts-table td .progress-cell { gap: 4px; }
+  .contracts-table td.actions-col .row-actions { gap: 6px; }
 }
