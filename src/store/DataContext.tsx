@@ -311,6 +311,9 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           if (existingKeys.has(eventKey)) continue
           const contract = prev.contracts.find((item) => item.id === installment.contractId)
           const client = prev.clients.find((item) => item.id === contract?.clientId)
+          // Arquivado ou na lixeira: nenhum aviso automático de cobrança.
+          if (!contract || contract.archivedAt || contract.deletedAt) continue
+          if (!client || client.archivedAt || client.deletedAt) continue
           const balance = Math.max(0, round2(installment.amount - installment.paidAmount))
           const dueLabel = installment.dueDate.split('-').reverse().join('/')
           const message = `${client?.name ?? 'Cliente'} • Parcela ${installment.number} • ${brl(balance)} • Vencimento: ${dueLabel}.`
@@ -534,6 +537,19 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           item.id === id ? { ...item, ...patch, updatedAt: timestampNow() } : item,
         ),
       }))
+      // O cron de cobrança no servidor lê a tabela clientes: ele precisa saber do arquivo/lixeira.
+      if (supabase && userId && supabaseEnabled) {
+        void supabase
+          .from('clientes')
+          .update({
+            arquivado_em: patch.archivedAt ?? null,
+            excluido_em: patch.deletedAt ?? null,
+          } as unknown as Record<string, unknown>)
+          .eq('id', id)
+          .then(({ error }) => {
+            if (error) console.error('[FayPagament] Falha ao salvar arquivo/lixeira do cliente:', error.message)
+          })
+      }
     }
 
     const deleteClient = async (id: string): Promise<void> => {

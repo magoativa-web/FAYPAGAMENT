@@ -490,7 +490,7 @@ async function rotinaEnviosAutomaticos() {
             // Buscar dados do cliente e contrato
             const { data: cliente, error: error2 } = await supabase
               .from('clientes')
-              .select('nome, email, telefone')
+              .select('nome, email, telefone, arquivado_em, excluido_em')
               .eq('id', item.clientId)
               .single()
 
@@ -501,6 +501,8 @@ async function rotinaEnviosAutomaticos() {
               .single()
 
             if (error2 || error3 || !cliente || !contrato) continue
+            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
+            if (cliente.arquivado_em || cliente.excluido_em) continue
 
             // Montar variáveis
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
@@ -560,7 +562,7 @@ async function rotinaEnviosAutomaticos() {
 
               const { data: cliente, error: error2 } = await supabase
                 .from('clientes')
-                .select('nome, email, telefone')
+                .select('nome, email, telefone, arquivado_em, excluido_em')
                 .eq('id', item.clientId)
                 .single()
 
@@ -571,6 +573,8 @@ async function rotinaEnviosAutomaticos() {
                 .single()
 
               if (error2 || error3 || !cliente || !contrato) continue
+            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
+            if (cliente.arquivado_em || cliente.excluido_em) continue
 
               const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
               const mensagem = gerarMensagem(tipo, {
@@ -623,7 +627,7 @@ async function rotinaEnviosAutomaticos() {
 
             const { data: cliente, error: error2 } = await supabase
               .from('clientes')
-              .select('nome, email, telefone')
+              .select('nome, email, telefone, arquivado_em, excluido_em')
               .eq('id', item.clientId)
               .single()
 
@@ -634,6 +638,8 @@ async function rotinaEnviosAutomaticos() {
               .single()
 
             if (error2 || error3 || !cliente || !contrato) continue
+            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
+            if (cliente.arquivado_em || cliente.excluido_em) continue
 
             const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
             const mensagem = gerarMensagem(tipo, {
@@ -712,4 +718,3 @@ async function shutdown(signal) {
 process.on('SIGINT', () => void shutdown('SIGINT'))
 process.on('SIGTERM', () => void shutdown('SIGTERM'))
 
-[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
