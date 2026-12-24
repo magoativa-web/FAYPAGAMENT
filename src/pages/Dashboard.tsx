@@ -32,6 +32,7 @@ import {
 import { monthlyFlow, portfolioComposition, sumBy } from '../lib/analytics'
 import type { Installment } from '../types'
 import { classNames } from '../lib/format'
+import { visibleDb } from '../lib/visibleDb'
 
 const PERIODS: Array<{ value: PeriodPreset; label: string }> = [
   { value: 'hoje', label: 'Hoje' },
@@ -43,6 +44,7 @@ const PERIODS: Array<{ value: PeriodPreset; label: string }> = [
 
 export function Dashboard(): ReactNode {
   const { db } = useData()
+  const dbv = visibleDb(db)
   const [period, setPeriod] = useState<PeriodPreset>('mes')
   const [customFrom, setCustomFrom] = useState(presetRange('mes').from)
   const [customTo, setCustomTo] = useState(todayISO())
@@ -50,21 +52,21 @@ export function Dashboard(): ReactNode {
 
   const range = presetRange(period, customFrom, customTo)
   const previous = previousRange(range)
-  const activeContracts = db.contracts.filter((item) => item.status === 'ativo')
+  const activeContracts = dbv.contracts.filter((item) => item.status === 'ativo')
   const activeContractIds = new Set(activeContracts.map((item) => item.id))
   const today = todayISO()
 
   // Ranking de pontualidade: uma parcela só conta como pontual quando foi quitada
   // integralmente com recebimentos registrados até a data original do vencimento.
   const punctualityStats = new Map<string, { name: string; due: number; onTime: number }>()
-  for (const installment of db.installments) {
+  for (const installment of dbv.installments) {
     if (!activeContractIds.has(installment.contractId) || installment.dueDate > today) continue
-    const contract = db.contracts.find((item) => item.id === installment.contractId)
+    const contract = dbv.contracts.find((item) => item.id === installment.contractId)
     const client = db.clients.find((item) => item.id === contract?.clientId)
     if (!client) continue
     const stats = punctualityStats.get(client.id) ?? { name: client.name, due: 0, onTime: 0 }
     stats.due += 1
-    const paidByDueDate = db.payments
+    const paidByDueDate = dbv.payments
       .filter((payment) =>
         payment.installmentId === installment.id &&
         !payment.interestOnly &&
@@ -84,32 +86,32 @@ export function Dashboard(): ReactNode {
     .sort((a, b) => b.score - a.score || b.onTime - a.onTime || b.due - a.due || a.name.localeCompare(b.name, 'pt-BR'))
     .slice(0, 5)
 
-  const paymentsInRange = db.payments.filter((item) => item.date >= range.from && item.date <= range.to)
+  const paymentsInRange = dbv.payments.filter((item) => item.date >= range.from && item.date <= range.to)
   const received = sumBy(paymentsInRange, (item) => item.amount)
   const receivedPrevious = sumBy(
-    db.payments.filter((item) => item.date >= previous.from && item.date <= previous.to),
+    dbv.payments.filter((item) => item.date >= previous.from && item.date <= previous.to),
     (item) => item.amount,
   )
   const receivedTrend = receivedPrevious > 0 ? ((received - receivedPrevious) / receivedPrevious) * 100 : 0
 
-  const openInstallments = db.installments.filter(
+  const openInstallments = dbv.installments.filter(
     (item) => activeContractIds.has(item.contractId) && remainingAmount(item) > 0,
   )
   const overdueItems = openInstallments
     .filter((item) => installmentStatus(item) === 'atrasada')
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-  const overdueValue = overduePortfolio(db.contracts, db.installments)
-  const totalOpen = totalPortfolio(db.contracts, db.installments)
+  const overdueValue = overduePortfolio(dbv.contracts, dbv.installments)
+  const totalOpen = totalPortfolio(dbv.contracts, dbv.installments)
   // Capital principal ainda na rua: parcela do principal proporcional ao saldo das parcelas em aberto.
   const capitalNaRua = activeContracts.reduce((total, contract) => {
-    const contractInstallments = db.installments.filter((item) => item.contractId === contract.id)
+    const contractInstallments = dbv.installments.filter((item) => item.contractId === contract.id)
     const contractReceivable = contractInstallments.reduce((sum, item) => sum + item.amount, 0)
     const contractOutstanding = contractInstallments.reduce((sum, item) => sum + remainingAmount(item), 0)
     if (contractReceivable <= 0 || contractOutstanding <= 0) return total
     return total + contract.principal * Math.min(1, contractOutstanding / contractReceivable)
   }, 0)
   const composition = portfolioComposition(db)
-  const cashflow = monthlyFlow(db.payments, db.expenses, 6)
+  const cashflow = monthlyFlow(dbv.payments, db.expenses, 6)
   const upcoming = [...openInstallments]
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 6)
@@ -276,7 +278,7 @@ export function Dashboard(): ReactNode {
                 </thead>
                 <tbody>
                   {upcoming.map((item) => {
-                    const contract = db.contracts.find((entry) => entry.id === item.contractId)
+                    const contract = dbv.contracts.find((entry) => entry.id === item.contractId)
                     const client = db.clients.find((entry) => entry.id === contract?.clientId)
                     const late = installmentStatus(item) === 'atrasada'
                     return (

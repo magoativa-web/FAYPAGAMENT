@@ -14,6 +14,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { Badge, Button, Card, CardHeading, PageTitle, StatCard } from '../components/ui'
 import { useData } from '../store/DataContext'
+import { visibleDb } from '../lib/visibleDb'
 import { useToast } from '../components/Toast'
 import { exportCsv, slugDate } from '../lib/csv'
 import { brl } from '../lib/format'
@@ -45,16 +46,17 @@ interface ReportCard {
 
 export function Relatorios(): ReactNode {
   const { db } = useData()
+  const dbv = visibleDb(db)
   const { push } = useToast()
-  const cashflow = monthlyFlow(db.payments, db.expenses, 6)
-  const activeContracts = db.contracts.filter((item) => item.status === 'ativo')
-  const overdue = db.installments.filter(
+  const cashflow = monthlyFlow(dbv.payments, db.expenses, 6)
+  const activeContracts = dbv.contracts.filter((item) => item.status === 'ativo')
+  const overdue = dbv.installments.filter(
     (item) => installmentStatus(item) === 'atrasada' && activeContracts.some((contract) => contract.id === item.contractId),
   )
-  const open = db.installments.filter(
+  const open = dbv.installments.filter(
     (item) => remainingAmount(item) > 0 && activeContracts.some((contract) => contract.id === item.contractId),
   )
-  const monthPayments = db.payments.filter((item) => isSameMonth(item.date))
+  const monthPayments = dbv.payments.filter((item) => isSameMonth(item.date))
 
   const reports: ReportCard[] = [
     {
@@ -72,7 +74,7 @@ export function Relatorios(): ReactNode {
       description: 'Valores emprestados, taxas, prazos e saldo devedor.',
       icon: FileText,
       tone: 'emerald',
-      metric: brl(totalPortfolio(db.contracts, db.installments)),
+      metric: brl(totalPortfolio(dbv.contracts, dbv.installments)),
       detail: `${activeContracts.length} contratos ativos`,
     },
     {
@@ -81,7 +83,7 @@ export function Relatorios(): ReactNode {
       description: 'Parcelas atrasadas, dias em atraso e valores atualizados.',
       icon: AlertTriangle,
       tone: 'red',
-      metric: brl(overduePortfolio(db.contracts, db.installments)),
+      metric: brl(overduePortfolio(dbv.contracts, dbv.installments)),
       detail: `${overdue.length} parcelas em atraso`,
     },
     {
@@ -114,12 +116,12 @@ export function Relatorios(): ReactNode {
   ]
 
   const generate = (kind: ReportKind) => {
-    const contractsRows = db.contracts.map((contract) => {
+    const contractsRows = dbv.contracts.map((contract) => {
       const client = db.clients.find((item) => item.id === contract.clientId)
       return {
         contract,
         client,
-        status: contractDerivedStatus(contract, db.installments),
+        status: contractDerivedStatus(contract, dbv.installments),
       }
     })
 
@@ -140,7 +142,7 @@ export function Relatorios(): ReactNode {
           `${contract.rate.toString().replace('.', ',')}%`,
           String(contract.installmentsCount),
           contractTotalValue(contract).toFixed(2).replace('.', ','),
-          contractOpenValue(contract, db.installments).toFixed(2).replace('.', ','),
+          contractOpenValue(contract, dbv.installments).toFixed(2).replace('.', ','),
           contractStatusLabel(status),
         ]),
       ])
@@ -150,7 +152,7 @@ export function Relatorios(): ReactNode {
       exportCsv(`inadimplencia-${slugDate()}.csv`, [
         ['Cliente', 'Contrato', 'Parcela', 'Vencimento', 'Dias em atraso', 'Valor em aberto'],
         ...overdue.map((installment) => {
-          const contract = db.contracts.find((item) => item.id === installment.contractId)
+          const contract = dbv.contracts.find((item) => item.id === installment.contractId)
           const client = contract ? db.clients.find((item) => item.id === contract.clientId) : undefined
           return [
             client?.name ?? '',
@@ -167,9 +169,9 @@ export function Relatorios(): ReactNode {
     if (kind === 'recebimentos') {
       exportCsv(`recebimentos-${slugDate()}.csv`, [
         ['Data', 'Cliente', 'Contrato', 'Forma', 'Valor'],
-        ...db.payments.map((payment) => {
+        ...dbv.payments.map((payment) => {
           const client = db.clients.find((item) => item.id === payment.clientId)
-          const contract = db.contracts.find((item) => item.id === payment.contractId)
+          const contract = dbv.contracts.find((item) => item.id === payment.contractId)
           return [payment.date, client?.name ?? '', contract?.id.replace('ct-', 'CT-').toUpperCase() ?? '', payment.method, payment.amount.toFixed(2).replace('.', ',')]
         }),
       ])
@@ -188,7 +190,7 @@ export function Relatorios(): ReactNode {
         ...open
           .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
           .map((installment) => {
-            const contract = db.contracts.find((item) => item.id === installment.contractId)
+            const contract = dbv.contracts.find((item) => item.id === installment.contractId)
             const client = contract ? db.clients.find((item) => item.id === contract.clientId) : undefined
             return [
               client?.name ?? '',
@@ -219,9 +221,9 @@ export function Relatorios(): ReactNode {
       />
 
       <section className="stats-grid">
-        <StatCard label="Total a receber" value={brl(totalPortfolio(db.contracts, db.installments))} icon={<FileText size={18} />} tone="emerald" hint={`${activeContracts.length} contratos ativos`} />
+        <StatCard label="Total a receber" value={brl(totalPortfolio(dbv.contracts, dbv.installments))} icon={<FileText size={18} />} tone="emerald" hint={`${activeContracts.length} contratos ativos`} />
         <StatCard label="Recebido no mês" value={brl(sumBy(monthPayments, (item) => item.amount))} icon={<ReceiptText size={18} />} tone="blue" hint={`${monthPayments.length} lançamentos`} />
-        <StatCard label="Inadimplência" value={brl(overduePortfolio(db.contracts, db.installments))} icon={<AlertTriangle size={18} />} tone="red" hint={`${overdue.length} parcelas em atraso`} />
+        <StatCard label="Inadimplência" value={brl(overduePortfolio(dbv.contracts, dbv.installments))} icon={<AlertTriangle size={18} />} tone="red" hint={`${overdue.length} parcelas em atraso`} />
         <StatCard label="Clientes ativos" value={String(db.clients.filter((item) => item.status === 'ativo').length)} icon={<Users size={18} />} tone="gold" hint="Base da operação" />
       </section>
 
@@ -269,9 +271,9 @@ export function Relatorios(): ReactNode {
         <CardHeading title="Resumo executivo" subtitle="Visão rápida para reuniões e impressão" />
         <div className="report-print-grid">
           <div><span>Contratos ativos</span><strong>{activeContracts.length}</strong></div>
-          <div><span>Saldo a receber</span><strong>{brl(totalPortfolio(db.contracts, db.installments))}</strong></div>
+          <div><span>Saldo a receber</span><strong>{brl(totalPortfolio(dbv.contracts, dbv.installments))}</strong></div>
           <div><span>Recebido no mês</span><strong>{brl(sumBy(monthPayments, (item) => item.amount))}</strong></div>
-          <div><span>Em atraso</span><strong>{brl(overduePortfolio(db.contracts, db.installments))}</strong></div>
+          <div><span>Em atraso</span><strong>{brl(overduePortfolio(dbv.contracts, dbv.installments))}</strong></div>
           <div><span>Despesas do mês</span><strong>{brl(sumBy(db.expenses.filter((item) => isSameMonth(item.date)), (item) => item.amount))}</strong></div>
           <div><span>Saldo do período</span><strong>{brl(cashflow.reduce((total, item) => total + item.saldo, 0))}</strong></div>
         </div>

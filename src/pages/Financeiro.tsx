@@ -18,17 +18,19 @@ import {
   sumBy,
 } from '../lib/analytics'
 import { overduePortfolio, totalPortfolio } from '../lib/loan'
+import { visibleDb } from '../lib/visibleDb'
 
 export function Financeiro(): ReactNode {
   const { db } = useData()
+  const dbv = visibleDb(db)
   const { push } = useToast()
-  const cashflow = monthlyFlow(db.payments, db.expenses, 6)
+  const cashflow = monthlyFlow(dbv.payments, db.expenses, 6)
   const receitas = sumBy(cashflow, (item) => item.receitas)
   const despesas = sumBy(cashflow, (item) => item.despesas)
   const resultado = receitas - despesas
-  const carteira = totalPortfolio(db.contracts, db.installments)
-  const atraso = overduePortfolio(db.contracts, db.installments)
-  const totalRecebido = sumBy(db.payments, (item) => item.amount)
+  const carteira = totalPortfolio(dbv.contracts, dbv.installments)
+  const atraso = overduePortfolio(dbv.contracts, dbv.installments)
+  const totalRecebido = sumBy(dbv.payments, (item) => item.amount)
   const totalDespesas = sumBy(db.expenses, (item) => item.amount)
 
   const exportReport = () => {

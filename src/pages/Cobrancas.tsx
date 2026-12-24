@@ -45,11 +45,13 @@ import {
   remainingAmount,
 } from '../lib/loan'
 import { sumBy } from '../lib/analytics'
+import { visibleDb } from '../lib/visibleDb'
 
 type QueueFilter = 'prioridade' | 'atrasadas' | 'hoje' | 'proximas'
 
 export function Cobrancas(): ReactNode {
   const { db, updateSettings } = useData()
+  const dbv = visibleDb(db)
   const { push } = useToast()
   const navigate = useNavigate()
   const [filter, setFilter] = useState<QueueFilter>('prioridade')
@@ -58,13 +60,13 @@ export function Cobrancas(): ReactNode {
   const [paymentTarget, setPaymentTarget] = useState<Installment | null>(null)
 
   const today = todayISO()
-  const activeIds = new Set(db.contracts.filter((item) => item.status === 'ativo').map((item) => item.id))
-  const open = db.installments.filter((item) => activeIds.has(item.contractId) && remainingAmount(item) > 0)
+  const activeIds = new Set(dbv.contracts.filter((item) => item.status === 'ativo').map((item) => item.id))
+  const open = dbv.installments.filter((item) => activeIds.has(item.contractId) && remainingAmount(item) > 0)
   const overdue = open.filter((item) => installmentStatus(item) === 'atrasada').sort((a, b) => daysLate(b) - daysLate(a))
   const dueToday = open.filter((item) => item.dueDate === today)
   const nextDays = open.filter((item) => item.dueDate > today && item.dueDate <= addDays(today, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   const next = open.filter((item) => item.dueDate > addDays(today, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-  const monthPayments = db.payments.filter((item) => isSameMonth(item.date))
+  const monthPayments = dbv.payments.filter((item) => isSameMonth(item.date))
 
   const queue = (() => {
     let items: Installment[]
@@ -75,7 +77,7 @@ export function Cobrancas(): ReactNode {
     const term = search.trim().toLowerCase()
     if (term) {
       items = items.filter((item) => {
-        const contract = db.contracts.find((entry) => entry.id === item.contractId)
+        const contract = dbv.contracts.find((entry) => entry.id === item.contractId)
         const client = contract ? db.clients.find((entry) => entry.id === contract.clientId) : undefined
         return `${client?.name ?? ''} ${contract?.id ?? ''}`.toLowerCase().includes(term)
       })
@@ -83,7 +85,7 @@ export function Cobrancas(): ReactNode {
     return items
   })()
 
-  const totalOverdue = overduePortfolio(db.contracts, db.installments)
+  const totalOverdue = overduePortfolio(dbv.contracts, dbv.installments)
   const todayValue = dueToday.reduce((total, item) => total + remainingAmount(item), 0)
   const nextValue = nextDays.reduce((total, item) => total + remainingAmount(item), 0)
   const recovered = sumBy(monthPayments, (item) => item.amount)
@@ -228,7 +230,7 @@ export function Cobrancas(): ReactNode {
               </thead>
               <tbody>
                 {queue.map((item) => {
-                  const contract = db.contracts.find((entry) => entry.id === item.contractId)
+                  const contract = dbv.contracts.find((entry) => entry.id === item.contractId)
                   const client = contract ? db.clients.find((entry) => entry.id === contract.clientId) : undefined
                   const status = installmentStatus(item)
                   const late = status === 'atrasada'

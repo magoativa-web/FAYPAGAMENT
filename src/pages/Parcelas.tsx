@@ -40,11 +40,13 @@ import {
   totalPortfolio,
 } from '../lib/loan'
 import { sumBy } from '../lib/analytics'
+import { visibleDb } from '../lib/visibleDb'
 
 type FilterKey = 'todas' | 'abertas' | 'hoje' | 'atrasadas' | 'pagas'
 
 export function Parcelas(): ReactNode {
   const { db } = useData()
+  const dbv = visibleDb(db)
   const { push } = useToast()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<FilterKey>('todas')
@@ -53,15 +55,15 @@ export function Parcelas(): ReactNode {
   const [receipt, setReceipt] = useState<Payment | null>(null)
 
   const activeContracts = new Set(
-    db.contracts.filter((item) => item.status === 'ativo').map((item) => item.id),
+    dbv.contracts.filter((item) => item.status === 'ativo').map((item) => item.id),
   )
-  const rows = db.installments.filter((item) => activeContracts.has(item.contractId))
+  const rows = dbv.installments.filter((item) => activeContracts.has(item.contractId))
 
   const enriched = rows.map((installment) => {
-    const contract = db.contracts.find((item) => item.id === installment.contractId)
+    const contract = dbv.contracts.find((item) => item.id === installment.contractId)
     const client = contract ? db.clients.find((item) => item.id === contract.clientId) : undefined
     const status = installmentStatus(installment)
-    const lastPayment = db.payments
+    const lastPayment = dbv.payments
       .filter((item) => item.installmentId === installment.id)
       .sort((a, b) => b.date.localeCompare(a.date))[0]
     return { installment, contract, client, status, lastPayment }
@@ -96,9 +98,9 @@ export function Parcelas(): ReactNode {
       return a.installment.dueDate.localeCompare(b.installment.dueDate)
     })
 
-  const openTotal = totalPortfolio(db.contracts, db.installments)
-  const overdueTotal = overduePortfolio(db.contracts, db.installments)
-  const receivedTotal = sumBy(db.payments, (item) => item.amount)
+  const openTotal = totalPortfolio(dbv.contracts, dbv.installments)
+  const overdueTotal = overduePortfolio(dbv.contracts, dbv.installments)
+  const receivedTotal = sumBy(dbv.payments, (item) => item.amount)
   const dueSoon = enriched.filter(
     (item) =>
       remainingAmount(item.installment) > 0 &&
@@ -156,7 +158,7 @@ export function Parcelas(): ReactNode {
 
       <section className="stats-grid">
         <StatCard label="Total a receber" value={brl(openTotal)} icon={<Wallet size={18} />} tone="emerald" hint={`${counts.abertas + counts.atrasadas} parcelas em aberto`} />
-        <StatCard label="Recebido" value={brl(receivedTotal)} icon={<CircleDollarSign size={18} />} tone="blue" hint={`${db.payments.length} recebimentos registrados`} />
+        <StatCard label="Recebido" value={brl(receivedTotal)} icon={<CircleDollarSign size={18} />} tone="blue" hint={`${dbv.payments.length} recebimentos registrados`} />
         <StatCard label="Em atraso" value={brl(overdueTotal)} icon={<AlertCircle size={18} />} tone="red" hint={`${counts.atrasadas} parcelas para cobrar`} />
         <StatCard label="A vencer em 7 dias" value={String(dueSoon)} icon={<CalendarCheck size={18} />} tone="gold" hint="Envie lembretes antecipados" />
       </section>

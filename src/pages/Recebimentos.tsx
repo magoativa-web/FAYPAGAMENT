@@ -28,6 +28,7 @@ import { brl, classNames } from '../lib/format'
 import { addDays, formatDate, isSameMonth, startOfMonth, todayISO } from '../lib/dates'
 import { sumBy } from '../lib/analytics'
 import { formatMethod } from '../lib/loan'
+import { visibleDb } from '../lib/visibleDb'
 
 type Period = 'mes' | '30d' | '90d' | 'todos'
 
@@ -40,6 +41,7 @@ const PERIODS: Array<{ value: Period; label: string }> = [
 
 export function Recebimentos(): ReactNode {
   const { db, deletePayment } = useData()
+  const dbv = visibleDb(db)
   const { push } = useToast()
   const [period, setPeriod] = useState<Period>('mes')
   const [method, setMethod] = useState('todas')
@@ -56,12 +58,12 @@ export function Recebimentos(): ReactNode {
           ? addDays(todayISO(), -89)
           : '1900-01-01'
 
-  const rows = db.payments
+  const rows = dbv.payments
     .filter((payment) => {
       if (payment.date < rangeStart) return false
       if (method !== 'todas' && payment.method !== method) return false
       const client = db.clients.find((item) => item.id === payment.clientId)
-      const contract = db.contracts.find((item) => item.id === payment.contractId)
+      const contract = dbv.contracts.find((item) => item.id === payment.contractId)
       const term = search.trim().toLowerCase()
       if (!term) return true
       return `${client?.name ?? ''} ${contract?.id ?? ''} ${payment.method}`.toLowerCase().includes(term)
@@ -69,19 +71,19 @@ export function Recebimentos(): ReactNode {
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 
   const total = sumBy(rows, (item) => item.amount)
-  const allTotal = sumBy(db.payments, (item) => item.amount)
-  const monthPayments = db.payments.filter((item) => isSameMonth(item.date))
+  const allTotal = sumBy(dbv.payments, (item) => item.amount)
+  const monthPayments = dbv.payments.filter((item) => isSameMonth(item.date))
   const monthTotal = sumBy(monthPayments, (item) => item.amount)
-  const average = db.payments.length ? allTotal / db.payments.length : 0
-  const methods = [...new Set(db.payments.map((item) => item.method))]
+  const average = dbv.payments.length ? allTotal / dbv.payments.length : 0
+  const methods = [...new Set(dbv.payments.map((item) => item.method))]
 
   const exportList = () => {
     exportCsv(`recebimentos-${slugDate()}.csv`, [
       ['Data', 'Cliente', 'Contrato', 'Parcela', 'Forma de pagamento', 'Valor', 'Observação'],
       ...rows.map((payment) => {
         const client = db.clients.find((item) => item.id === payment.clientId)
-        const contract = db.contracts.find((item) => item.id === payment.contractId)
-        const installment = db.installments.find((item) => item.id === payment.installmentId)
+        const contract = dbv.contracts.find((item) => item.id === payment.contractId)
+        const installment = dbv.installments.find((item) => item.id === payment.installmentId)
         return [
           payment.date,
           client?.name ?? '',
@@ -120,7 +122,7 @@ export function Recebimentos(): ReactNode {
         <StatCard label="Recebido no período" value={brl(total)} icon={<CircleDollarSign size={18} />} tone="emerald" hint={`${rows.length} lançamentos`} />
         <StatCard label="Recebido no mês" value={brl(monthTotal)} icon={<Wallet size={18} />} tone="blue" hint={`${monthPayments.length} pagamentos`} />
         <StatCard label="Ticket médio" value={brl(average)} icon={<TrendingUp size={18} />} tone="gold" hint="Média por recebimento" />
-        <StatCard label="Total histórico" value={brl(allTotal)} icon={<ReceiptText size={18} />} tone="violet" hint={`${db.payments.length} recibos emitidos`} />
+        <StatCard label="Total histórico" value={brl(allTotal)} icon={<ReceiptText size={18} />} tone="violet" hint={`${dbv.payments.length} recibos emitidos`} />
       </section>
 
       <Card className="table-card">
@@ -163,8 +165,8 @@ export function Recebimentos(): ReactNode {
               <tbody>
                 {rows.map((payment) => {
                   const client = db.clients.find((item) => item.id === payment.clientId)
-                  const contract = db.contracts.find((item) => item.id === payment.contractId)
-                  const installment = db.installments.find((item) => item.id === payment.installmentId)
+                  const contract = dbv.contracts.find((item) => item.id === payment.contractId)
+                  const installment = dbv.installments.find((item) => item.id === payment.installmentId)
                   return (
                     <tr key={payment.id}>
                       <td>
