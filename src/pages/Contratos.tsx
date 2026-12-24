@@ -110,10 +110,12 @@ function printContractReceipt(contract: Contract, client: NonNullable<ReturnType
 }
 
 type ContractView = 'ativos' | 'arquivados' | 'lixeira'
+type PendingAction = { title: string; message: string; confirmLabel: string; run: () => void }
 
 export function Contratos(): ReactNode {
   const { db, saveContract, editContract, renewContract, cancelContract, deleteContract, setContractVisibility } = useData()
   const [view, setView] = useState<ContractView>('ativos')
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const { push } = useToast()
   const whatsapp = useWhatsAppGateway()
   const [createdContractId, setCreatedContractId] = useState<string | null>(null)
@@ -447,6 +449,27 @@ export function Contratos(): ReactNode {
     push('Contrato voltou para a lista de contratos.', 'success')
   }
 
+  const askArchiveContract = (contract: Contract) => setPendingAction({
+    title: 'Arquivar contrato',
+    message: 'Arquivar este contrato? Ele sai da lista principal e pode ser restaurado depois em Arquivados.',
+    confirmLabel: 'Arquivar',
+    run: () => archiveContract(contract),
+  })
+
+  const askMoveContractToTrash = (contract: Contract) => setPendingAction({
+    title: 'Mover para a lixeira',
+    message: 'Mover este contrato para a lixeira? Ele sai da lista. Você pode restaurar depois na Lixeira.',
+    confirmLabel: 'Mover para lixeira',
+    run: () => moveContractToTrash(contract),
+  })
+
+  const askRestoreContract = (contract: Contract) => setPendingAction({
+    title: 'Restaurar contrato',
+    message: 'Restaurar este contrato para a lista de contratos?',
+    confirmLabel: 'Restaurar',
+    run: () => restoreContract(contract),
+  })
+
   // Exclusão definitiva: só a partir da Lixeira, com confirmação.
   const confirmDelete = () => {
     if (!deleteTarget) return
@@ -598,19 +621,19 @@ export function Contratos(): ReactNode {
                               {next ? (
                                 <IconButton label="Cobrar pelo WhatsApp" onClick={() => setChargeTarget(next)}><MessageCircle size={15} /></IconButton>
                               ) : null}
-                              <IconButton label="Arquivar contrato" onClick={() => archiveContract(contract)}><Archive size={15} /></IconButton>
-                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => moveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
+                              <IconButton label="Arquivar contrato" onClick={() => askArchiveContract(contract)}><Archive size={15} /></IconButton>
+                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => askMoveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
                             </>
                           ) : null}
                           {view === 'arquivados' ? (
                             <>
-                              <IconButton label="Restaurar contrato" onClick={() => restoreContract(contract)}><ArchiveRestore size={15} /></IconButton>
-                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => moveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
+                              <IconButton label="Restaurar contrato" onClick={() => askRestoreContract(contract)}><ArchiveRestore size={15} /></IconButton>
+                              <IconButton label="Mover para a lixeira" className="icon-btn--danger" onClick={() => askMoveContractToTrash(contract)}><Trash2 size={15} /></IconButton>
                             </>
                           ) : null}
                           {view === 'lixeira' ? (
                             <>
-                              <IconButton label="Restaurar contrato" onClick={() => restoreContract(contract)}><RotateCcw size={15} /></IconButton>
+                              <IconButton label="Restaurar contrato" onClick={() => askRestoreContract(contract)}><RotateCcw size={15} /></IconButton>
                               <IconButton label="Excluir definitivamente" className="icon-btn--danger" onClick={() => setDeleteTarget(contract)}><Trash2 size={15} /></IconButton>
                             </>
                           ) : null}
@@ -948,6 +971,16 @@ export function Contratos(): ReactNode {
         message="As parcelas em aberto deste contrato deixarão de ser cobradas e o contrato será marcado como cancelado. Os recebimentos já registrados serão mantidos."
         confirmLabel="Cancelar contrato"
         icon={<Ban size={18} />}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        onConfirm={() => { pendingAction?.run(); setPendingAction(null) }}
+        title={pendingAction?.title ?? ''}
+        message={pendingAction?.message ?? ''}
+        confirmLabel={pendingAction?.confirmLabel ?? 'Confirmar'}
+        tone={pendingAction?.confirmLabel === 'Restaurar' ? 'primary' : 'danger'}
       />
 
       <ConfirmDialog

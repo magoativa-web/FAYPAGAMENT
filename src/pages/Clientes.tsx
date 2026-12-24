@@ -68,6 +68,7 @@ const EMPTY_FORM: ClientForm = {
 }
 
 type ClientView = 'ativos' | 'arquivados' | 'lixeira'
+type PendingAction = { title: string; message: string; confirmLabel: string; run: () => void }
 
 export function Clientes(): ReactNode {
   const { db, saveClient, deleteClient, setClientVisibility } = useData()
@@ -89,6 +90,7 @@ export function Clientes(): ReactNode {
   const [actionsMenuId, setActionsMenuId] = useState<string | null>(null)
   const [actionsMenuPosition, setActionsMenuPosition] = useState<{ top: number; left: number } | null>(null)
   const [view, setView] = useState<ClientView>('ativos')
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
 
   const toggleActionsMenu = (event: MouseEvent<HTMLButtonElement>, clientId: string) => {
     if (actionsMenuId === clientId) {
@@ -282,6 +284,27 @@ export function Clientes(): ReactNode {
     push(`${client.name} voltou para Clientes.`, 'success')
   }
 
+  const askArchiveClient = (client: Client) => setPendingAction({
+    title: 'Arquivar cliente',
+    message: `Arquivar ${client.name}? Ele sai da lista principal e pode ser restaurado depois em Arquivados.`,
+    confirmLabel: 'Arquivar',
+    run: () => archiveClient(client),
+  })
+
+  const askMoveClientToTrash = (client: Client) => setPendingAction({
+    title: 'Mover para a lixeira',
+    message: `Mover ${client.name} para a lixeira? Ele sai da lista. Você pode restaurar depois na Lixeira.`,
+    confirmLabel: 'Mover para lixeira',
+    run: () => moveClientToTrash(client),
+  })
+
+  const askRestoreClient = (client: Client) => setPendingAction({
+    title: 'Restaurar cliente',
+    message: `Restaurar ${client.name} para a lista de Clientes?`,
+    confirmLabel: 'Restaurar',
+    run: () => restoreClient(client),
+  })
+
   // Exclusão definitiva: só acontece a partir da Lixeira, com confirmação.
   const confirmDelete = async () => {
     if (!deleteTarget) return
@@ -463,21 +486,21 @@ export function Clientes(): ReactNode {
                                   <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
                                   <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); openForm(client) }}><Pencil size={15} className="action-icon action-icon--gold" />Editar cliente</button>
                                   <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); navigate(`/contratos?novo=1&cliente=${encodeURIComponent(client.id)}`) }}><FilePlus2 size={15} className="action-icon action-icon--violet" />Novo contrato</button>
-                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); archiveClient(client) }}><Archive size={15} className="action-icon action-icon--gold" />Arquivar cliente</button>
-                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); moveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); askArchiveClient(client) }}><Archive size={15} className="action-icon action-icon--gold" />Arquivar cliente</button>
+                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); askMoveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
                                 </>
                               ) : null}
                               {view === 'arquivados' ? (
                                 <>
                                   <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
-                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); restoreClient(client) }}><ArchiveRestore size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
-                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); moveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); askRestoreClient(client) }}><ArchiveRestore size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
+                                  <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); askMoveClientToTrash(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Mover para lixeira</button>
                                 </>
                               ) : null}
                               {view === 'lixeira' ? (
                                 <>
                                   <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDetailsId(client.id) }}><Eye size={15} className="action-icon action-icon--blue" />Ver cliente</button>
-                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); restoreClient(client) }}><RotateCcw size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
+                                  <button type="button" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); askRestoreClient(client) }}><RotateCcw size={15} className="action-icon action-icon--green" />Restaurar cliente</button>
                                   <button type="button" className="client-actions-danger" onClick={() => { setActionsMenuId(null); setActionsMenuPosition(null); setDeleteTarget(client) }}><Trash2 size={15} className="action-icon action-icon--red" />Excluir definitivamente</button>
                                 </>
                               ) : null}
@@ -712,6 +735,16 @@ export function Clientes(): ReactNode {
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        onConfirm={() => { pendingAction?.run(); setPendingAction(null) }}
+        title={pendingAction?.title ?? ''}
+        message={pendingAction?.message ?? ''}
+        confirmLabel={pendingAction?.confirmLabel ?? 'Confirmar'}
+        tone={pendingAction?.confirmLabel.startsWith('Restaurar') ? 'primary' : 'danger'}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
