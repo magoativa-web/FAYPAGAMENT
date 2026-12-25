@@ -231,38 +231,11 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     }
   }, [userId])
 
-  // Mantém os dispositivos da mesma conta sincronizados em tempo real.
-  // O registro user_data já é protegido por RLS; o filtro limita o canal ao usuário autenticado.
-  useEffect(() => {
-    if (!supabase || !userId || !remoteReady) return
-    const client = supabase
-    const channel = client
-      .channel(`faypagament-user-data-${userId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'user_data', filter: `user_id=eq.${userId}` },
-        (payload) => {
-          const remote = (payload.new as { data?: unknown }).data
-          if (!isValidDb(remote) || pendingLocalWrite.current) return
-          // Também protege a janela entre o clique local e a execução do efeito
-          // de persistência: o evento antigo não pode ressuscitar registros apagados.
-          const currentLocalFingerprint = JSON.stringify(latestDbRef.current)
-          if (persistedFingerprint.current && currentLocalFingerprint !== persistedFingerprint.current) return
-          const normalized = normalizeDb(remote)
-          const fingerprint = JSON.stringify(normalized)
-          if (fingerprint === persistedFingerprint.current) return
-          // Só aplica atualizações externas quando este dispositivo não tem gravação pendente.
-          persistedFingerprint.current = fingerprint
-          setDb(normalized)
-        },
-      )
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.error('[FayPagament] Falha na sincronização em tempo real:', status)
-        }
-      })
-    return () => { void client.removeChannel(channel) }
-  }, [userId, remoteReady])
+  // A assinatura postgres_changes do documento JSON completo foi desativada.
+  // pg_stat_statements mostrou mais de 1,1 milhão de chamadas internas do Realtime.
+  // O app mantém cache local e persistência remota, sem transmitir o JSON inteiro
+  // em cada alteração originada em outro dispositivo.
+
 
   // Exibe no dispositivo apenas notificações criadas depois que os dados remotos foram carregados.
   const notificationBaselineReady = useRef(false)
@@ -367,7 +340,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
             console.error('[FayPagament] Erro inesperado ao salvar dados:', error)
           }
         })
-    }, 250)
+    }, 1200)
 
     return () => window.clearTimeout(timer)
   }, [db, userId, remoteReady])
@@ -909,6 +882,8 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         setRemoteFailed(true)
         throw error
       }
+      persistedFingerprint.current = JSON.stringify(nextDb)
+      pendingLocalWrite.current = false
       setRemoteFailed(false)
     }
 
@@ -948,6 +923,9 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         throw new Error('O Supabase não confirmou a gravação dos dados. Nenhuma confirmação foi exibida.')
       }
 
+      // Evita que o efeito automático repita uma gravação já confirmada.
+      persistedFingerprint.current = JSON.stringify(nextDb)
+      pendingLocalWrite.current = false
       // Atualiza a interface e o cache somente depois de ler a gravação confirmada no Supabase.
       setDb(nextDb)
       try {
