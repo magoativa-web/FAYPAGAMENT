@@ -19,6 +19,7 @@ function db() {
   }
   return pool
 }
+export function getLocalPool() { return db() }
 function tokenFor(user) {
   return jwt.sign({ sub: user.id }, secret, { expiresIn: '30d', issuer: 'faypagament' })
 }
