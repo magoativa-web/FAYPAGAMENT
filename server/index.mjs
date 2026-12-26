@@ -19,6 +19,7 @@ import {
 } from './evolution.mjs'
 import cron from 'node-cron'
 import { createClient } from '@supabase/supabase-js'
+import { installLocalAuth, authenticateLocalToken } from './local-auth.mjs'
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -67,51 +68,17 @@ app.use(
       if (ALLOWED_ORIGINS.has(origin)) return callback(null, true)
       return callback(null, false)
     },
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   }),
 )
 app.use(express.json({ limit: '64kb' }))
 
+installLocalAuth(app)
+
 // ---------- Autenticação Bearer + Supabase + profiles.is_master ----------
 
-async function authenticateToken(req, res, next) {
-  const header = req.headers.authorization || ''
-  const match = /^Bearer\s+(.+)$/i.exec(header)
-  if (!match) return res.status(401).json({ ok: false, error: 'Token ausente.' })
-
-  const token = match[1].trim()
-  try {
-    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    })
-    const { data: userData, error: userError } = await userClient.auth.getUser(token)
-    if (userError || !userData?.user) {
-      return res.status(401).json({ ok: false, error: 'Sessão inválida ou expirada.' })
-    }
-
-    const { data: profile, error: profileError } = await userClient
-      .from('profiles')
-      .select('is_master')
-      .eq('id', userData.user.id)
-      .maybeSingle()
-
-    if (profileError) {
-      console.error('[whatsapp] erro ao consultar profiles:', profileError.message)
-      return res.status(500).json({ ok: false, error: 'Não foi possível validar o perfil.' })
-    }
-    if (!profile) {
-      return res.status(403).json({ ok: false, error: 'Perfil não encontrado para esta conta.' })
-    }
-
-    req.user = { ...userData.user, is_master: Boolean(profile.is_master) }
-    next()
-  } catch (err) {
-    console.error('[websocket] falha na autenticação:', err?.message || err)
-    return res.status(500).json({ ok: false, error: 'Falha ao validar a autenticação.' })
-  }
-}
+function authenticateToken(req, res, next) { return authenticateLocalToken(req, res, next) }
 
 // Webhook Evolution: recebe eventos diretamente na VPS. A chave compartilhada
 // é validada antes de aceitar qualquer evento; conteúdo de mensagens não vai para logs.
@@ -718,3 +685,5 @@ async function shutdown(signal) {
 process.on('SIGINT', () => void shutdown('SIGINT'))
 process.on('SIGTERM', () => void shutdown('SIGTERM'))
 
+
+[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]

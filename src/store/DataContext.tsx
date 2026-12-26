@@ -348,7 +348,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   // Carrega clientes do Supabase quando o usuário está autenticado.
   useEffect(() => {
     const client = supabase
-    if (!client || !userId || supabaseEnabled === false || !remoteReady) return
+    if (!client || !userId || !remoteReady) return
     let active = true
     void (async () => {
       try {
@@ -1050,3 +1050,5 @@ export function useData(): DataContextValue {
   if (!context) throw new Error('useData deve ser usado dentro de DataProvider')
   return context
 }
+
+[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
