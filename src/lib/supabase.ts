@@ -109,5 +109,3 @@ export const supabaseEnabled = true
 export const supabaseInitError: string | null = null
 export const url = API
 export const anonKey = ''
-
-[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]

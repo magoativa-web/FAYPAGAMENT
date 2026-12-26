@@ -97,5 +97,3 @@ export async function authenticateLocalToken(req,res,next) {
     return next()
   } catch { return res.status(401).json({ok:false,error:'Sessão inválida ou expirada.'}) }
 }
-
-[executed on device: NEXOSGESTOR (ab0218b6-bf38-404a-bcd8-9c6fc9924df2)]
