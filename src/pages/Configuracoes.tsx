@@ -36,7 +36,7 @@ export function Configuracoes(): ReactNode {
   }
 
   // O perfil só é hidratado após o DataContext carregar o registro remoto.
-  // Sem isso, a tela podia abrir com valores vazios do cache inicial e sobrescrever o Supabase.
+  // Sem isso, a tela podia abrir com valores vazios do cache inicial e sobrescrever os dados persistidos no servidor.
   useEffect(() => {
     if (!profileDirty.current) setUser(getSavedProfile())
   }, [db.settings, userName, userEmail, authUser])
