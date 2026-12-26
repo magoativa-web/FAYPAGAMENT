@@ -159,7 +159,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   const persistedFingerprint = useRef<string | null>(null)
   const pendingLocalWrite = useRef(false)
 
-  // Cache local: mantém o sistema utilizável mesmo sem conexão com o Supabase.
+  // Cache local: mantém o sistema utilizável mesmo sem conexão com o servidor.
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
@@ -172,7 +172,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     document.documentElement.dataset.theme = db.settings.theme
   }, [db.settings.theme])
 
-  // Carrega o documento deste usuário no Supabase.
+  // Carrega o documento deste usuário no PostgreSQL local.
   useEffect(() => {
     if (!supabaseEnabled || !supabase) return
     if (!userId) {
@@ -208,7 +208,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           setDb(normalized)
         } else {
           // Se ainda não existe cópia remota, preserva o cache deste navegador
-          // e cria a primeira cópia persistente no Supabase.
+          // e cria a primeira cópia persistente no PostgreSQL local.
           const fresh = loadDb()
           persistedFingerprint.current = JSON.stringify(fresh)
           setDb(fresh)
@@ -326,7 +326,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           if (error) {
             setRemoteFailed(true)
             pendingLocalWrite.current = true
-            console.error('[FayPagament] Falha ao salvar dados no Supabase:', error.message)
+            console.error('[FayPagament] Falha ao salvar dados no PostgreSQL local:', error.message)
             return
           }
           persistedFingerprint.current = fingerprint
@@ -345,7 +345,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
     return () => window.clearTimeout(timer)
   }, [db, userId, remoteReady])
 
-  // Carrega clientes do Supabase quando o usuário está autenticado.
+  // Carrega clientes do PostgreSQL local quando o usuário está autenticado.
   useEffect(() => {
     const client = supabase
     if (!client || !userId || !remoteReady) return
@@ -359,7 +359,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           .order('created_at', { ascending: false })
         if (!active) return
         if (error) return
-        const clientesDoSupabase: Client[] = (data ?? []).map((item) => ({
+        const clientesDoBanco: Client[] = (data ?? []).map((item) => ({
           id: item.id,
           user_id: item.user_id ? String(item.user_id) : undefined,
           name: item.nome,
@@ -374,13 +374,13 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
           updatedAt: item.updated_at,
         }))
         setDb((prev) => {
-          // O Supabase é a fonte de verdade dos dados de contato.
+          // O banco local é a fonte de verdade dos dados de contato.
           // Substitui registros em cache pelo registro remoto de mesmo ID,
           // preservando apenas clientes locais que ainda não existem na tabela.
-          const idsRemotos = new Set(clientesDoSupabase.map((c) => c.id))
+          const idsRemotos = new Set(clientesDoBanco.map((c) => c.id))
           const locaisSemRegistroRemoto = prev.clients.filter((c) => !idsRemotos.has(c.id))
           // Arquivado / lixeira não vem do banco de contatos: mantém o estado local.
-          const remotosComEstado = clientesDoSupabase.map((remote) => {
+          const remotosComEstado = clientesDoBanco.map((remote) => {
             const local = prev.clients.find((c) => c.id === remote.id)
             return {
               ...remote,
@@ -418,7 +418,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
 
       if (supabase && userId && supabaseEnabled) {
         try {
-          // A coluna clientes.id no Supabase é UUID. IDs antigos gerados como
+          // A coluna clientes.id no PostgreSQL é UUID. IDs antigos gerados como
           // "cl-..." não são UUIDs válidos; migra esse cliente para um UUID real.
           const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(client.id)
           const previousId = client.id
@@ -486,7 +486,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
             return dbClient
           }
           if (error) throw error
-          throw new Error('O Supabase não retornou o cliente salvo.')
+          throw new Error('O banco local não retornou o cliente salvo.')
         } catch (error) {
           // Não confirma uma edição que falhou no banco remoto.
           throw error
@@ -513,7 +513,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       return client
     }
 
-    // Arquivar / lixeira ficam só no cliente dentro do db (user_data), sem colunas novas no Supabase.
+    // Arquivar / lixeira ficam só no cliente dentro do db (user_data), sem colunas novas no banco.
     const setClientVisibility = (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }): void => {
       setDb((prev) => ({
         ...prev,
@@ -541,7 +541,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
         try {
           await supabase.from('clientes').delete().eq('id', id)
         } catch {
-          // Falha no Supabase, continua com localStorage como fallback.
+          // Falha no banco, continua com localStorage como fallback.
         }
       }
 
@@ -714,7 +714,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       }))
     }
 
-    // Arquivar / lixeira de contratos: só o campo no contrato (user_data), sem colunas novas no Supabase.
+    // Arquivar / lixeira de contratos: só o campo no contrato (user_data), sem colunas novas no banco.
     const setContractVisibility = (id: string, patch: { archivedAt?: string | null; deletedAt?: string | null }): void => {
       setDb((prev) => ({
         ...prev,
@@ -920,13 +920,13 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
       }
       if (!savedRow || savedRow.user_id !== userId || !isValidDb(savedRow.data)) {
         setRemoteFailed(true)
-        throw new Error('O Supabase não confirmou a gravação dos dados. Nenhuma confirmação foi exibida.')
+        throw new Error('O banco local não confirmou a gravação dos dados. Nenhuma confirmação foi exibida.')
       }
 
       // Evita que o efeito automático repita uma gravação já confirmada.
       persistedFingerprint.current = JSON.stringify(nextDb)
       pendingLocalWrite.current = false
-      // Atualiza a interface e o cache somente depois de ler a gravação confirmada no Supabase.
+      // Atualiza a interface e o cache somente depois de ler a gravação confirmada no banco local.
       setDb(nextDb)
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb))

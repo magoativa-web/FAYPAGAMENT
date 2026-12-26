@@ -143,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const value = useMemo<AuthContextValue>(() => {
     const login = async (identifier: string, password: string): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
-        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+        return { error: 'Servidor de dados indisponível. Tente novamente em instantes.' }
       }
       try {
         const digits = identifier.replace(/\D/g, '')
@@ -157,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
 
     const loginWithProvider = async (provider: OAuthProvider): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
-        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+        return { error: 'Servidor de dados indisponível. Tente novamente em instantes.' }
       }
       try {
         const { error } = await supabase.auth.signInWithOAuth({
@@ -180,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
       emailInput = '',
     ): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
-        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+        return { error: 'Servidor de dados indisponível. Tente novamente em instantes.' }
       }
       try {
         const digits = whatsapp.replace(/\D/g, '')
@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
 
     const resetPassword = async (email: string): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
-        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+        return { error: 'Servidor de dados indisponível. Tente novamente em instantes.' }
       }
       try {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -224,7 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
 
     const updatePassword = async (password: string): Promise<AuthResult> => {
       if (!supabaseEnabled || !supabase) {
-        return { error: 'Supabase não configurado. Verifique as variáveis de ambiente.' }
+        return { error: 'Servidor de dados indisponível. Tente novamente em instantes.' }
       }
       try {
         const { error } = await supabase.auth.updateUser({ password })

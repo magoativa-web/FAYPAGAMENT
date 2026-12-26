@@ -72,7 +72,7 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   }),
 )
-app.use(express.json({ limit: '64kb' }))
+app.use(express.json({ limit: '2mb' }))
 
 installLocalAuth(app)
 
