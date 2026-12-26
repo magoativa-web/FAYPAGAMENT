@@ -18,8 +18,7 @@ import {
   verifyEvolutionWebhook,
 } from './evolution.mjs'
 import cron from 'node-cron'
-import { createClient } from '@supabase/supabase-js'
-import { installLocalAuth, authenticateLocalToken } from './local-auth.mjs'
+import { getLocalPool, installLocalAuth, authenticateLocalToken } from './local-auth.mjs'
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
@@ -32,13 +31,10 @@ dotenv.config({ path: path.join(__dirname, '.env') })
 const PORT = Number(process.env.PORT || 3001)
 const WHATSAPP_PROVIDER = (process.env.WHATSAPP_PROVIDER || 'baileys').trim().toLowerCase()
 const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGIN || '').split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim()
-const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim()
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR?.trim()
   ? path.resolve(process.env.WHATSAPP_AUTH_DIR.trim())
   : path.join(__dirname, 'auth_info')
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 const app = express()
 app.disable('x-powered-by')
@@ -76,7 +72,7 @@ app.use(express.json({ limit: '2mb' }))
 
 installLocalAuth(app)
 
-// ---------- Autenticação Bearer + Supabase + profiles.is_master ----------
+// ---------- Autenticação Bearer local + profiles.is_master ----------
 
 function authenticateToken(req, res, next) { return authenticateLocalToken(req, res, next) }
 
@@ -220,429 +216,117 @@ const TEMPLATES = {
     `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.${optionalFooter(vars) ? `\n\n${optionalFooter(vars)}` : ''}`,
 }
 
-async function buscarChavePix(usuarioId) {
-  if (!usuarioId) return ''
-  const { data, error } = await supabase
-    .from('user_data')
-    .select('data')
-    .eq('user_id', usuarioId)
-    .maybeSingle()
-  if (error) {
-    console.error('[cron] não foi possível carregar a chave Pix:', error.message)
-    return ''
+const localPool = getLocalPool()
+
+function dataLocalISO(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+}
+
+function horaLocal(date = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
+}
+
+function diasEntre(dataA, dataB) {
+  return Math.round((Date.parse(`${dataB}T12:00:00Z`) - Date.parse(`${dataA}T12:00:00Z`)) / 86400000)
+}
+
+async function jaEnviouHoje(userId, installmentId, tipo, referenceDate) {
+  const result = await localPool.query(
+    'select 1 from public.lembrete_envios_local where user_id=$1 and installment_id=$2 and tipo=$3 and reference_date=$4 limit 1',
+    [userId, String(installmentId), tipo, referenceDate],
+  )
+  return result.rowCount > 0
+}
+
+async function registrarEnvio(userId, installmentId, tipo, referenceDate) {
+  await localPool.query(
+    `insert into public.lembrete_envios_local(user_id, installment_id, tipo, reference_date)
+     values($1,$2,$3,$4) on conflict(user_id, installment_id, tipo, reference_date) do nothing`,
+    [userId, String(installmentId), tipo, referenceDate],
+  )
+}
+
+function montarMensagemLembrete(tipo, vars, customMessage = '') {
+  if (customMessage.trim()) {
+    return customMessage
+      .replaceAll('{cliente}', vars.cliente)
+      .replaceAll('{valor}', vars.valor)
+      .replaceAll('{vencimento}', vars.vencimento)
+      .replaceAll('{dias}', String(vars.dias))
+      .replaceAll('{parcela}', String(vars.parcela))
+      .replaceAll('{contrato}', vars.contrato)
   }
-  return String(data?.data?.settings?.pixKey ?? '').trim()
+  const footer = [vars.chave_pix ? `Chave Pix: ${vars.chave_pix}` : '', vars.empresa].filter(Boolean).join('\n\n')
+  const suffix = footer ? `\n\n${footer}` : ''
+  if (tipo === 'vencimento') return `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence hoje, ${vars.vencimento}.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nObrigado!${suffix}`
+  if (tipo === 'atrasado') return `Olá, ${vars.cliente}!\n\nIdentificamos que a parcela no valor de ${vars.valor}, com vencimento em ${vars.vencimento}, está em aberto.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nCaso já tenha pago, desconsidere esta mensagem. Se precisar de ajuda, fale com a gente.${suffix}`
+  return `Olá, ${vars.cliente}!\n\nSua parcela no valor de ${vars.valor} vence em ${vars.vencimento}, daqui a ${vars.dias} dias.\n\nContrato: ${vars.contrato}\nParcela: ${vars.parcela}\n\nQualquer dúvida, fale com a gente.${suffix}`
 }
-
-// ---------- Verifica se já enviou mensagem para esta parcela neste dia ----------
-
-async function jaEnviouHoje(supabase, parcelaId, tipo, usuarioId) {
-  const { data } = await supabase
-    .from('envios_lembretes')
-    .select('id')
-    .eq('parcela_id', parcelaId)
-    .eq('tipo', tipo)
-    .eq('usuario_id', usuarioId)
-    .maybeSingle()
-  return data ? true : false
-}
-
-// ---------- Registra o envio de lembrete ----------
-
-async function registrarEnvio(supabase, parcelaId, tipo, usuarioId) {
-  await supabase.from('envios_lembretes').insert({
-    parcela_id: parcelaId,
-    tipo,
-    usuario_id: usuarioId,
-  })
-}
-
-// ---------- Gera a mensagem substituindo as variáveis ----------
-
-function gerarMensagem(tipo, vars) {
- return TEMPLATES[tipo] ? TEMPLATES[tipo](vars) : ''
-}
-
-// ---------- Função startSocket: inicializa a sessão Baileys ----------
-
-async function startSocket() {
-  if (sock || connecting) return
-
-  connecting = true
-  lastError = null
-  manualLogout = false
-
-  try {
-    await fs.mkdir(AUTH_DIR, { recursive: true })
-    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
-
-    let version
-    try {
-      const latest = await fetchLatestBaileysVersion()
-      version = latest.version
-    } catch {
-      // Baileys usa a versão padrão quando não consegue consultar a versão atual.
-    }
-
-    const socket = makeWASocket({
-      version,
-      auth: state,
-      printQRInTerminal: false,
-      browser: ['FayPagament', 'Chrome', '1.0.0'],
-      logger: pino({ level: 'silent' }),
-      getMessage: async () => undefined,
-      connectTimeoutMs: 60_000,
-    })
-
-    sock = socket
-    socket.ev.on('creds.update', saveCreds)
-    socket.ev.on('connection.update', (update) => {
-      const { connection, lastDisconnect, qr: newQr } = update
-      if (newQr) {
-        qr = newQr
-        lastError = null
-      }
-      if (connection === 'connecting') connecting = true
-
-      if (connection === 'open') {
-        connected = true
-        connecting = false
-        qr = null
-        lastError = null
-        reconnectAttempts = 0
-        clearReconnect()
-        const rawId = socket.user?.id || ''
-        phone = rawId.split(':')[0]?.split('@')[0] || null
-        console.log(`[whatsapp] conectado como ${phone || 'número desconhecido'}`)
-      }
-
-      if (connection === 'close') {
-        connected = false
-        connecting = false
-        qr = null
-        sock = null
-        phone = null
-
-        if (manualLogout) {
-          manualLogout = false
-          return
-        }
-
-        const code = lastDisconnect?.error?.output?.statusCode
-        if (code === DisconnectReason.loggedOut) {
-          lastError = 'Sessão encerrada no celular. Escaneie um novo QR Code.'
-          void fs.rm(AUTH_DIR, { recursive: true, force: true }).catch(() => {})
-          return
-        }
-
-        lastError = lastDisconnect?.error?.message || 'Conexão perdida. Tentando reconectar.'
-        // Backoff exponencial
-        const delay = Math.min(5000 * 2 ** reconnectAttempts, 60_000)
-        reconnectAttempts += 1
-        console.log(`[whatsapp] reconectando em ${Math.round(delay / 1000)}s...`)
-        setTimeout(() => {
-          reconnectTimer = null
-          void startSocket()
-        }, delay)
-      }
-    })
-  } catch (error) {
-    lastError = error?.message || 'Falha ao iniciar o WhatsApp.'
-    sock = null
-    connecting = false
-    // Tentar reconectar após atraso
-    reconnectAttempts += 1
-    const delay = Math.min(5000 * 2 ** reconnectAttempts, 60_000)
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = null
-      void startSocket()
-    }, delay)
-  }
-}
-
-// ---------- Função stopSocket: encerra a sessão Baileys ----------
-
-async function stopSocket() {
-  clearReconnect()
-  reconnectAttempts = 0
-  const current = sock
-  sock = null
-  manualLogout = Boolean(current)
-
-  if (current) {
-    try {
-      await current.logout()
-    } catch {
-      // Sessão já inválida no WhatsApp.
-    }
-    try {
-      current.end(new Error('logout'))
-    } catch {
-      // Socket já fechado.
-    }
-  }
-
-  await fs.rm(AUTH_DIR, { recursive: true, force: true }).catch(() => {})
-  connected = false
-  connecting = false
-  qr = null
-  phone = null
-  lastError = null
-}
-
-// Usa a instância vinculada ao usuário dono da cobrança.
-async function enviarWhatsAppDoUsuario(userId, telefone, mensagem) {
-  if (!userId) throw new Error('Cobrança sem identificação do usuário responsável.')
-  if (WHATSAPP_PROVIDER === 'evolution') {
-    const masterId = String(process.env.EVOLUTION_MASTER_USER_ID || '')
-    const isMaster = Boolean(masterId && String(userId) === masterId)
-    const instance = evolutionInstanceForUser(userId, isMaster)
-    return evolutionSendText(telefone, mensagem, instance)
-  }
-  if (!connected || !sock) throw new Error('WhatsApp não conectado.')
-  const digits = String(telefone || '').replace(/\D/g, '')
-  if (digits.length < 10 || digits.length > 15) throw new Error('Telefone inválido.')
-  const number = digits.startsWith('55') ? digits : '55' + digits
-  return sock.sendMessage(number + '@s.whatsapp.net', { text: mensagem })
-}
-
-// ---------- Rotina diária de envio de lembretes automáticos ----------
 
 async function rotinaEnviosAutomaticos() {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    console.log('[cron] Supabase não configurado. Pulei a rotina de envios.')
-    return
-  }
-
+  const hoje = dataLocalISO()
+  const horarioAtual = horaLocal()
   try {
-    const { data: lembretesAtivos, error: lembreteError } = await supabase
-      .from('lembretes')
-      .select('*')
-      .eq('ativo', true)
-
-    if (lembreteError) {
-      console.error('[cron] erro ao ler lembretes:', lembreteError.message)
-      return
-    }
-
-    if (!lembretesAtivos || lembretesAtivos.length === 0) {
-      console.log('[cron] nenhum lembrete ativo encontrado.')
-      return
-    }
-
-    for (const lembrete of lembretesAtivos) {
-      const tipo = lembrete.tipo
-      const dias = lembrete.dias || 0
-      const horario = lembrete.horario || '09:00'
-
-      if (tipo === 'vencimento') {
-        const { data: vencendoHoje, error: error1 } = await supabase
-          .from('instalments')
-          .select('*')
-          .eq('status', 'ativo')
-          .gt('due_date', null)
-          .lte('due_date', new Date().toISOString().split('T')[0])
-
-        if (error1) {
-          console.error('[cron] erro ao buscar vencendo hoje:', error1.message)
-          continue
-        }
-
-        if (vencendoHoje && vencendoHoje.length > 0) {
-          for (const item of vencendoHoje) {
-            // Verificar se já enviou hoje
-            const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
-            if (jaEnviou) continue
-
-            // Buscar dados do cliente e contrato
-            const { data: cliente, error: error2 } = await supabase
-              .from('clientes')
-              .select('nome, email, telefone, arquivado_em, excluido_em')
-              .eq('id', item.clientId)
-              .single()
-
-            const { data: contrato, error: error3 } = await supabase
-              .from('contratos')
-              .select('principal, installmentsCount, rate')
-              .eq('id', item.contractId)
-              .single()
-
-            if (error2 || error3 || !cliente || !contrato) continue
-            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
-            if (cliente.arquivado_em || cliente.excluido_em) continue
-
-            // Montar variáveis
-            const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = gerarMensagem(tipo, {
-              cliente: cliente.nome,
-              valor,
-              parcela: item.number.toString(),
-              contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
-              vencimento: item.dueDate,
-              dias: '',
-              chave_pix: await buscarChavePix(item.user_id),
-              empresa: cliente.email ? 'FayPagament' : '',
-            })
-
-            // Enviar via WhatsApp se conectado
-            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
-              const digits = String(cliente.telefone || '').replace(/\D/g, '')
-              const number = digits.startsWith('55') ? digits : `55${digits}`
-
-              if (digits.length >= 10) {
-                try {
-                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
-                  await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
-                  console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
-                } catch (sendError) {
-                  console.error('[cron] erro ao enviar mensagem:', sendError.message)
-                }
-              }
-            } else {
-              console.log('[cron] WhatsApp não conectado. Pulei envio para parcela', item.id)
-            }
+    const { rows } = await localPool.query('select user_id, data from public.user_data')
+    for (const row of rows) {
+      const data = row.data || {}
+      const settings = data.settings || {}
+      if (settings.remindersEnabled !== true) continue
+      const configs = Array.isArray(settings.lembretes) ? settings.lembretes : []
+      const ativos = configs.filter((item) => item?.ativo === true && (item.horario || '09:00') === horarioAtual)
+      if (!ativos.length) continue
+      const clients = Array.isArray(data.clients) ? data.clients : []
+      const contracts = Array.isArray(data.contracts) ? data.contracts : []
+      const installments = Array.isArray(data.installments) ? data.installments : []
+      for (const config of ativos) {
+        for (const installment of installments) {
+          const contract = contracts.find((item) => item.id === installment.contractId)
+          if (!contract || contract.status !== 'ativo' || contract.archivedAt || contract.deletedAt) continue
+          const client = clients.find((item) => item.id === contract.clientId)
+          if (!client || client.status !== 'ativo' || client.archivedAt || client.deletedAt) continue
+          const remaining = Math.max(0, Number(installment.amount || 0) - Number(installment.paidAmount || 0))
+          if (remaining <= 0.009 || !installment.dueDate) continue
+          const delta = diasEntre(hoje, installment.dueDate)
+          let shouldSend = false
+          if (config.tipo === 'vencimento') shouldSend = delta === 0
+          else if (config.tipo === 'antecipado') shouldSend = delta >= 1 && delta <= Math.max(1, Number(config.dias || 1))
+          else if (config.tipo === 'atrasado') {
+            const every = Math.max(1, Number(settings.overdueEveryDays || 1))
+            shouldSend = delta < 0 && Math.abs(delta) % every === 0
           }
-        }
-      } else if (tipo === 'antecipado') {
-        // Parcelas vencendo em 'dias' dias a partir de hoje
-        for (let d = 1; d <= dias; d++) {
-          const dataAlvo = new Date()
-          dataAlvo.setDate(dataAlvo.getDate() + d)
-          const dataStr = dataAlvo.toISOString().split('T')[0]
-
-          const { data: vencendoNaData, error: error1 } = await supabase
-            .from('instalments')
-            .select('*')
-            .eq('status', 'ativo')
-            .lte('due_date', dataStr)
-            .gte('due_date', dataStr)
-
-          if (error1) {
-            console.error('[cron] erro ao buscar vencendo na data:', error1.message)
-            continue
+          if (!shouldSend || await jaEnviouHoje(row.user_id, installment.id, config.tipo, hoje)) continue
+          const phoneDigits = String(client.phone || '').replace(/\D/g, '')
+          if (phoneDigits.length < 10 || phoneDigits.length > 15) continue
+          const vars = {
+            cliente: String(client.name || 'Cliente'),
+            valor: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(remaining),
+            vencimento: String(installment.dueDate).split('-').reverse().join('/'),
+            dias: Math.max(0, delta),
+            parcela: installment.number || '',
+            contrato: String(contract.id || '').replace('ct-', 'CT-').toUpperCase(),
+            chave_pix: String(settings.pixKey || '').trim(),
+            empresa: String(settings.companyName || '').trim(),
           }
-
-          if (vencendoNaData && vencendoNaData.length > 0) {
-            for (const item of vencendoNaData) {
-              const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
-              if (jaEnviou) continue
-
-              const { data: cliente, error: error2 } = await supabase
-                .from('clientes')
-                .select('nome, email, telefone, arquivado_em, excluido_em')
-                .eq('id', item.clientId)
-                .single()
-
-              const { data: contrato, error: error3 } = await supabase
-                .from('contratos')
-                .select('principal, installmentsCount, rate')
-                .eq('id', item.contractId)
-                .single()
-
-              if (error2 || error3 || !cliente || !contrato) continue
-            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
-            if (cliente.arquivado_em || cliente.excluido_em) continue
-
-              const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-              const mensagem = gerarMensagem(tipo, {
-                cliente: cliente.nome,
-                valor,
-                parcela: item.number.toString(),
-                contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
-                vencimento: item.dueDate,
-                dias: d.toString(),
-                chave_pix: await buscarChavePix(item.user_id),
-                empresa: '',
-              })
-
-              if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
-                const digits = String(cliente.telefone || '').replace(/\D/g, '')
-                const number = digits.startsWith('55') ? digits : `55${digits}`
-
-                if (digits.length >= 10) {
-                  try {
-                    await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
-                    await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
-                    console.log(`[cron] lembrete ${tipo} (em ${d} dias) enviado para parcela ${item.id}`)
-                  } catch (sendError) {
-                    console.error('[cron] erro ao enviar mensagem:', sendError.message)
-                  }
-                }
-              } else {
-                console.log('[cron] WhatsApp não conectado. Pulei envio para parcela', item.id)
-              }
-            }
-          }
-        }
-      } else if (tipo === 'atrasado') {
-        // Parcelas já em atraso (vencimento passado)
-        const { data: atrasadas, error: error1 } = await supabase
-          .from('instalments')
-          .select('*')
-          .eq('status', 'ativo')
-          .lt('due_date', new Date().toISOString().split('T')[0])
-
-        if (error1) {
-          console.error('[cron] erro ao buscar atrasadas:', error1.message)
-          continue
-        }
-
-        if (atrasadas && atrasadas.length > 0) {
-          for (const item of atrasadas) {
-            const jaEnviou = await jaEnviouHoje(supabase, item.id, tipo, item.user_id)
-            if (jaEnviou) continue
-
-            const { data: cliente, error: error2 } = await supabase
-              .from('clientes')
-              .select('nome, email, telefone, arquivado_em, excluido_em')
-              .eq('id', item.clientId)
-              .single()
-
-            const { data: contrato, error: error3 } = await supabase
-              .from('contratos')
-              .select('principal, installmentsCount, rate')
-              .eq('id', item.contractId)
-              .single()
-
-            if (error2 || error3 || !cliente || !contrato) continue
-            // Cliente arquivado ou na lixeira: nunca enviar cobrança automática.
-            if (cliente.arquivado_em || cliente.excluido_em) continue
-
-            const valor = (contrato.principal * contrato.installmentsCount).toFixed(2).replace('.', ',')
-            const mensagem = gerarMensagem(tipo, {
-              cliente: cliente.nome,
-              valor,
-              parcela: item.number.toString(),
-              contrato: item.contractId.replace('ct-', 'CT-').toUpperCase(),
-              vencimento: item.dueDate,
-              dias: '',
-              empresa: '',
-            })
-
-            if (WHATSAPP_PROVIDER === 'evolution' || (connected && sock)) {
-              const digits = String(cliente.telefone || '').replace(/\D/g, '')
-              const number = digits.startsWith('55') ? digits : `55${digits}`
-
-              if (digits.length >= 10) {
-                try {
-                  await enviarWhatsAppDoUsuario(item.user_id, cliente.telefone, mensagem)
-                  await registrarEnvio(supabase, item.id, tipo, item.user_id || '')
-                  console.log(`[cron] lembrete ${tipo} enviado para parcela ${item.id}`)
-                } catch (sendError) {
-                  console.error('[cron] erro ao enviar mensagem:', sendError.message)
-                }
-              }
-            } else {
-              console.log('[cron] WhatsApp não conectado. Pulei envio para parcela', item.id)
-            }
+          const message = montarMensagemLembrete(config.tipo, vars, String(config.mensagem || ''))
+          try {
+            await enviarWhatsAppDoUsuario(row.user_id, client.phone, message)
+            await registrarEnvio(row.user_id, installment.id, config.tipo, hoje)
+            console.log(`[cron-local] lembrete ${config.tipo} enviado para usuário ${row.user_id}, parcela ${installment.id}`)
+          } catch (error) {
+            console.error('[cron-local] falha no envio:', error?.message || error)
           }
         }
       }
     }
-  } catch (err) {
-    console.error('[cron] erro inesperado na rotina:', err)
+  } catch (error) {
+    console.error('[cron-local] erro na rotina:', error?.message || error)
   }
 }
+
+// Verifica a cada minuto os horários individuais configurados no PostgreSQL local.
+const TZ = 'America/Sao_Paulo'
+cron.schedule('* * * * *', rotinaEnviosAutomaticos, { timezone: TZ })
+console.log(`[cron-local] Rotina de lembretes conectada ao PostgreSQL (${TZ}).`)
 
 // Agendar a rotina para rodar diariamente no horário configurado (padrão 09:00 do fuso de Brasília)
 // Nota: O node-cron usa o fuso horário do sistema. Em produção, certifique-se de que o TZ esteja definido.
@@ -655,9 +339,6 @@ const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`[whatsapp] API ouvindo em http://0.0.0.0:${PORT}`)
   if (ALLOWED_ORIGINS.size === 0) {
     console.warn('[whatsapp] ALLOWED_ORIGIN não definido: requisições de navegador serão bloqueadas pelo CORS.')
-  }
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    console.warn('[whatsapp] SUPABASE_URL/SUPABASE_ANON_KEY ausentes: rotas protegidas responderão 503.')
   }
   if (WHATSAPP_PROVIDER === 'evolution') {
     console.log('[whatsapp] provedor Evolution API selecionado; instâncias isoladas por usuário.')
