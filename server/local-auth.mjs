@@ -59,7 +59,7 @@ export function installLocalAuth(app) {
         await client.query('begin')
         await client.query("insert into auth.users(id,email,encrypted_password,email_confirmed_at,raw_user_meta_data,created_at,updated_at) values($1,$2,$3,now(),$4::jsonb,now(),now())",[id,email,hash,JSON.stringify({nome,whatsapp:digits})])
         const referrer=referralCode ? (await client.query('select id from public.profiles where referral_code=$1',[referralCode])).rows[0]?.id || null : null
-        await client.query("insert into public.profiles(id,nome,email,whatsapp,is_master,plan_status,created_at,trial_started_at,trial_ends_at,referral_code,referred_by) values($1,$2,$3,$4,false,'trial',now(),now()+interval '7 days',now()+interval '7 days',$5,$6)",[id,nome,email,digits,referral,referrer])
+        await client.query("insert into public.profiles(id,nome,email,whatsapp,is_master,plan_status,created_at,trial_started_at,trial_ends_at,referral_code,referred_by) values($1,$2,$3,$4,false,'trial',now(),now(),now()+interval '7 days',$5,$6)",[id,nome,email,digits,referral,referrer])
         await client.query("insert into public.user_data(user_id,data) values($1,'{}'::jsonb)",[id])
         await client.query('commit')
       } catch(e) { await client.query('rollback'); if(e.code==='23505') return res.status(409).json({error:'Já existe uma conta com esse WhatsApp ou e-mail.'}); throw e } finally { client.release() }
