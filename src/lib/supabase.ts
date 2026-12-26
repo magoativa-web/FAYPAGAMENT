@@ -37,6 +37,7 @@ class Query {
   maybeSingle() { this.wantsSingle = true; return this.execute() }
   single() { this.wantsSingle = true; return this.execute() }
   upsert(payload: AnyRow, _options?: any) { this.operation = 'upsert'; this.payload = payload; return this }
+  update(payload: AnyRow) { this.operation = 'update'; this.payload = payload; return this }
   delete() { this.operation = 'delete'; return this }
   then(resolve: (value: Result) => any, reject?: (reason: any) => any) { return this.execute().then(resolve, reject) }
   private async execute(): Promise<Result> {
@@ -48,6 +49,11 @@ class Query {
         if (this.table === 'user_data') data = (await request(suffix, { method: 'PUT', body: JSON.stringify({ data: this.payload?.data }) })).data
         else if (this.table === 'clientes') data = (await request(suffix, { method: 'POST', body: JSON.stringify(this.payload) })).data
         else throw new Error('Operação não permitida.')
+      } else if (this.operation === 'update') {
+        if (this.table !== 'clientes') throw new Error('Atualização não permitida nesta tabela.')
+        const id = this.filters.id
+        if (!id) throw new Error('ID do cliente não informado.')
+        data = (await request(`${suffix}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(this.payload) })).data
       } else if (this.operation === 'delete') {
         if (this.table !== 'clientes') throw new Error('Exclusão não permitida.')
         const id = this.filters.id
@@ -85,7 +91,7 @@ const auth = {
     catch (error) { return { data: { user: null, session: null }, error: { message: error instanceof Error ? error.message : 'Falha no login' } } }
   },
   async signUp({ email, password, options }: any) {
-    try { const meta = options?.data || {}; const result = await request('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password, nome: meta.nome, whatsapp: meta.whatsapp }) }); localStorage.setItem(TOKEN_KEY, result.token); notify('SIGNED_IN', makeSession(result)); return { data: { user: currentSession.user, session: currentSession }, error: null } }
+    try { const meta = options?.data || {}; const result = await request('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password, nome: meta.nome, whatsapp: meta.whatsapp, referral_code: meta.referral_code }) }); localStorage.setItem(TOKEN_KEY, result.token); notify('SIGNED_IN', makeSession(result)); return { data: { user: currentSession.user, session: currentSession }, error: null } }
     catch (error) { return { data: { user: null, session: null }, error: { message: error instanceof Error ? error.message : 'Falha no cadastro' } } }
   },
   async signOut() { localStorage.removeItem(TOKEN_KEY); notify('SIGNED_OUT', null); return { error: null } },
@@ -101,8 +107,8 @@ const client = {
   from: (table: string) => new Query(table),
   channel: () => ({ on() { return this }, subscribe(callback?: (status: string) => void) { callback?.('SUBSCRIBED'); return this } }),
   async removeChannel() { return 'ok' },
-  async rpc(name: string) { return { data: null, error: { message: `A função ${name} ainda não foi migrada para a API local.` } } },
-  functions: { async invoke(name: string) { return { data: null, error: { message: `A função ${name} ainda não foi migrada para a API local.` } } } },
+  async rpc(name: string, args: AnyRow = {}) { try { const endpoint = name === 'get_referrer_name' ? '/api/public/referrer-name' : `/api/rpc/${encodeURIComponent(name)}`; return { data: (await request(endpoint, { method: 'POST', body: JSON.stringify(args) })).data, error: null } } catch (error) { return { data: null, error: { message: error instanceof Error ? error.message : 'Falha na função local.' } } } },
+  functions: { async invoke(name: string, options: AnyRow = {}) { try { return { data: (await request(`/api/functions/${encodeURIComponent(name)}`, { method: 'POST', body: JSON.stringify(options.body || {}) })).data, error: null } } catch (error) { return { data: null, error: { message: error instanceof Error ? error.message : 'Falha na função local.' } } } } },
 }
 export const supabase = client as unknown as SupabaseClient
 export const supabaseEnabled = true
