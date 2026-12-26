@@ -348,7 +348,7 @@ export function DataProvider({ children }: { children: ReactNode }): ReactNode {
   // Carrega clientes do Supabase quando o usuário está autenticado.
   useEffect(() => {
     const client = supabase
-    if (!client || !userId || supabaseEnabled === false || !remoteReady) return
+    if (!client || !userId || !remoteReady) return
     let active = true
     void (async () => {
       try {
